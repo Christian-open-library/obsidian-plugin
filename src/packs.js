@@ -6,6 +6,7 @@ const PACKS = {
   "douay": { "size": 1219513, "sha": "3fc5987cf3b1fa93798a8dfaa459f4fec590729e92f03126eadbe7067882c098" },
   "geneva": { "size": 1242027, "sha": "ac5210df8ed8454315d4e66e0e9fad175ad3e394c86ecec641611554c441a000" },
   "kjv": { "size": 1327152, "sha": "a2d2b23b7eeae7b3372b6299393ddc466ed0b0e503844ea21051e14b96d980ef" },
+  "valera": { "size": 1240758, "sha": "c98409a5a71dcd0114da00dc37f1a87177e73fa34af6a28a3d1f68d94544156f" },
   "vulgate": { "size": 1204436, "sha": "ee04374e583eb6985214d351c2411892bf9c1878963f573e5e740ac050c30250" },
   "webster": { "size": 1239870, "sha": "5010eaf8deb24249c52ca1fe793bd7c3cdae6c161c5cedf4d6885a6322202518" },
   "ylt": { "size": 1796361, "sha": "81963da0c14111131470d0bc03d5716a396711a3d33df2f5223ea1d235642060" },

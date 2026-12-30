@@ -6,7 +6,7 @@ const FREE = [
   ["bsb", "Berean Standard Bible", "Modern English, 2023"], ["kjv", "King James Version", "1769"],
   ["asv", "American Standard Version", "1901"], ["ylt", "Young's Literal Translation", "1898, word for word"], ["geneva", "Geneva Bible", "1599, in its old spelling"],
   ["darby", "Darby Bible", "1889"], ["webster", "Webster Bible", "1833"], ["douay", "Douay-Rheims Bible", "Catholic, Challoner's revision. The 66 books"],
-  ["vulgate", "Latin Vulgate", "Clementine edition. The 66 books"],
+  ["valera", "Reina-Valera", "1909, in Spanish"], ["vulgate", "Latin Vulgate", "Clementine edition. The 66 books"],
 ];
 const PACK_FILE = /^(?:(?:bibles|layout|links)\/[a-z]+\.json|words\/(?:\d\d|lexicon)\.json|xrefs\.json|photo\/(?:det\.ort|rec\.ort|chars\.txt))$/;
 const megabytes = (ids) => `${(ids.reduce((n, id) => n + (PACKS[id]?.size || 0), 0) / 1e6).toFixed(1)} MB`;

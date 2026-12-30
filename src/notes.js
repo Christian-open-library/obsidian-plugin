@@ -141,7 +141,7 @@ class VerseSuggest extends (EditorSuggest || class {}) {
 }
 
 // The note someone is working on: the last one they were in, while it is still open. "Add to" puts verses and quotes
-// at the end of it, so a sermon or a study fills up as they read.
+// at the end of it, so a sermon or a study fills up as they read. In a sermon note they go with what is saved for it.
 const OpenNote = {
   app: null, last: "",
   pathOf: (leaf) => leaf?.view?.file?.path || leaf?.getViewState?.().state?.file || "",
@@ -153,7 +153,7 @@ const OpenNote = {
   async add(md) {
     const file = this.file();
     if (!file) return void new Notice("Open a note first, then add to it.");
-    try { await this.app.vault.process(file, (t) => `${t.trimEnd()}${t.trim() ? "\n\n" : ""}${md.trim()}\n`); new Notice(`Added to ${file.basename}`); } catch (e) { console.error("Library: add to note", e); new Notice("That couldn't be added to the note."); }
+    try { await this.app.vault.process(file, (t) => (SermonNote.on(this.app, file) || savedPart(t) ? intoSaved(t, md) : `${t.trimEnd()}${t.trim() ? "\n\n" : ""}${md.trim()}\n`)); new Notice(`Added to ${file.basename}`); } catch (e) { console.error("Library: add to note", e); new Notice("That couldn't be added to the note."); }
   },
 };
 
@@ -188,4 +188,4 @@ function notesSettings(el, tab) {
     .addToggle((t) => t.setValue(offersVerses(plugin)).onChange((v) => { plugin.data.notes.type = v; if (v && otherVerses(plugin.app)) plugin.data.notes.both = true; else delete plugin.data.notes.both; plugin.keep(); }));
 }
 
-Object.assign(module.exports.test, { noteRefs, NOTE_ASK, offersVerses });
+Object.assign(module.exports.test, { noteRefs, NOTE_ASK, offersVerses, OpenNote });

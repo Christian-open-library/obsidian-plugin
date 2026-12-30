@@ -56,6 +56,7 @@ const BIBLES = [
   { id: "webster", name: "Webster Bible 1833", tag: "Webster" },
   { id: "darby", name: "Darby Bible 1889", tag: "Darby" },
   { id: "douay", name: "Douay-Rheims Bible", tag: "Douay" },
+  { id: "valera", name: "Reina-Valera 1909", tag: "RV1909", lang: "es" },
   { id: "vulgate", name: "Latin Vulgate", tag: "Vulgate" },
   { id: "orig", name: "Greek and Hebrew", tag: "Greek", orig: true },
   { id: "inter", name: "Interlinear", tag: "Interlinear", orig: true },
@@ -80,7 +81,7 @@ function allBibles() {
   Object.assign(HOME, { name: HOME_NAME, tag: HOME_TAG, file: "" });
   BIBLE.clear(); BIBLE_ALIAS.clear();
   for (const b of ALL_BIBLES) { BIBLE.set(b.id, b); BIBLE_ALIAS.set(b.id, b.id); }
-  for (const [k, v] of [["gnv", "geneva"], ["berean", "bsb"], ["greek", "orig"], ["hebrew", "orig"], ["interlinear", "inter"], ["dra", "douay"], ["dr", "douay"], ["rheims", "douay"], ["latin", "vulgate"], ["dby", "darby"]]) BIBLE_ALIAS.set(k, v);
+  for (const [k, v] of [["gnv", "geneva"], ["berean", "bsb"], ["greek", "orig"], ["hebrew", "orig"], ["interlinear", "inter"], ["dra", "douay"], ["dr", "douay"], ["rheims", "douay"], ["latin", "vulgate"], ["dby", "darby"], ["rv1909", "valera"], ["rvr1909", "valera"], ["reina-valera", "valera"], ["spanish", "valera"]]) BIBLE_ALIAS.set(k, v);
 }
 allBibles();
 // Takes a version off every list when its text isn't on this computer.
@@ -124,22 +125,47 @@ const ALIAS = new Map();
 BOOKS.forEach(([name, short], i) => [squash(name), ...short.split(" ")].forEach((a) => ALIAS.set(a, i)));
 ALIAS.set("songofsongs", 21);
 
+// The books in Spanish: the names, then the short forms, which count only as they stand here. An English name or short form goes first.
+const SPANISH = new Map(), SPANISH_NAME = new Set();
+`genesis gn|exodo ex|levitico lv|numeros nm|deuteronomio dt|josue jos|jueces jue juec|rut rt|1samuel 1s|2samuel 2s|1reyes 1r 1re 1rey|2reyes 2r 2re 2rey|1cronicas 1cr 1cro 1cron|2cronicas 2cr 2cro 2cron
+esdras esd|nehemias neh|ester est|job jb|salmos salmo sal slm|proverbios prov pr|eclesiastes ecl ecles qohelet|cantares cantar cantardeloscantares cantardecantares cantardesalomon cnt cant ct|isaias is|jeremias jer jr|lamentaciones lamentacionesdejeremias lam lm
+ezequiel ez ezeq|daniel dn|oseas os|joel jl|amos am|abdias abd|jonas jon|miqueas mi miq mq|nahum nah|habacuc hab|sofonias sof sf|hageo ageo hag ag|zacarias zac za|malaquias mal ml
+mateo mt|marcos mr mc marc|lucas lc luc|juan jn|hechos hechosdelosapostoles hch hech hec|romanos rom ro|1corintios 1co|2corintios 2co|galatas gal ga|efesios ef efe|filipenses fil flp filip|colosenses col
+1tesalonicenses 1ts 1tes|2tesalonicenses 2ts 2tes|1timoteo 1ti|2timoteo 2ti|tito tit tt|filemon flm filem|hebreos heb he|santiago stg sant st|1pedro 1p 1ped|2pedro 2p 2ped|1juan 1jn|2juan 2jn|3juan 3jn|judas jud
+apocalipsis ap apoc apocalipsisdejuan apocalipsisdesanjuan`.split(/[|\n]/).forEach((x, i) => x.split(" ").forEach((a, n) => { SPANISH.set(a, i); if (!n) SPANISH_NAME.add(a); }));
+for (const a of ["salmo", "cantar", "cantardeloscantares", "ageo", "hechosdelosapostoles"]) SPANISH_NAME.add(a);
+// Letters without their accents, and "1ª" as "1".
+const unaccented = (s) => (/[^\x00-\x7f]/.test(s) ? s.normalize("NFD").replace(/[\u0300-\u036fªº°]/g, "") : s);
+// "Primera carta de San Pablo a los Corintios" is 1corintios, and "Evangelio según San Juan" juan.
+const SPANISH_NTH = { i: 1, ii: 2, iii: 3, primer: 1, primero: 1, primera: 1, segundo: 2, segunda: 2, tercer: 3, tercera: 3, "1a": 1, "2a": 2, "3a": 3, "1ra": 1, "2da": 2, "3ra": 3, "1o": 1, "2o": 2 };
+const BEFORE_NAME = /^(?:el|la|los|las|de|del|a|al|s|san|pablo|santo|apostol|evangelio|libro|carta|epistola|profeta|segun)$/;
+function spanishKey(s) {
+  const w = unaccented(s).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean), skip = () => { while (w.length > 1 && BEFORE_NAME.test(w[0])) w.shift(); };
+  skip();
+  const n = w.length > 1 && (SPANISH_NTH[w[0]] || (/^[123]$/.test(w[0]) && w[0]));
+  if (n) { w.shift(); skip(); }
+  return `${n || ""}${w.join("")}`;
+}
+
 function findBook(s) {
+  s = unaccented(s);
   const key = squash(s).replace(/^(iii|ii|i)(?=(sam|kin|kg|chr|cor|the|tim|pet|joh|jn))/, (m) => String(m.length));
   if (ALIAS.has(key)) return ALIAS.get(key);
+  const es = SPANISH.get(spanishKey(s));
+  if (es !== undefined) return es;
   if (key.replace(/^\d/, "").length < 3) return -1;
   return BOOKS.findIndex(([name]) => squash(name).startsWith(key));
 }
 
 function parseRef(q) {
-  q = String(q).slice(0, 400).replace(/\s+/g, " ");
+  q = unaccented(String(q).slice(0, 400)).replace(/\s+/g, " ");
   if (q.length > 80) return null; // no passage is that long, and a page full of letters must not be tried letter by letter
   const m = /^\s*((?:[1-3]|i{1,3}\s)?\s*[a-z][a-z .]*?)\.?\s*(?:(\d+)(?:\s*[:.\s]\s*(\d+)(?:\s*[-–]\s*(\d+))?)?)?\s*$/i.exec(q);
   if (!m) return null;
   const book = findBook(m[1]);
   if (book < 0) return null;
   // A bare word is a reference only when it is the book's whole name.
-  if (!m[2]) return squash(m[1]) === squash(bookName(book)) || /^psalms$/i.test(m[1].trim()) ? { book, chapter: 1, from: 0, to: 0, bare: true } : null;
+  if (!m[2]) return squash(m[1]) === squash(bookName(book)) || /^psalms$/i.test(m[1].trim()) || SPANISH_NAME.has(spanishKey(m[1])) ? { book, chapter: 1, from: 0, to: 0, bare: true } : null;
   let chapter = +m[2], from = m[3] ? +m[3] : 0, to = m[4] ? +m[4] : from;
   if (!from && oneChapter(book) && chapter > 1) { from = to = chapter; chapter = 1; }
   if (chapter < 1 || chapter > BOOKS[book][2]) return null;
@@ -484,7 +510,7 @@ function parseQuery(raw) {
   if (spot) return { q, bibles, ref: spot, terms: [] };
   if (ref && !ref.bare) return { q, bibles: [], ref, terms: [] };
   // "calvin luke 15": words plus a passage.
-  const m = /^(.+?)\s+((?:[1-3]\s?)?[a-z]+\.?\s*\d+(?:[:.]\d+(?:[-–]\d+)?)?)$/i.exec(q);
+  const m = /^(.+?)\s+((?:[1-3]\s?)?[a-zà-öø-ÿ]+\.?\s*\d+(?:[:.]\d+(?:[-–]\d+)?)?)$/i.exec(q);
   const tail = m && !/"/.test(q) ? parseRef(m[2]) : null;
   if (tail) return { q, bibles: [], ref: null, tail, terms: parseTerms(m[1]) };
   return { q, bibles: [], ref, terms: parseTerms(q) };
@@ -612,7 +638,7 @@ const pause = () => new Promise((r) => setTimeout(r, 0));
 const LABEL = /^(wcf|wlc|wsc|chapter|chap\.?|part|book|section|lesson|study|week|day|unit|appendix|lecture|sermon|session|question)?\s*(\d{1,3}|[ivxlc]{1,7}|[a-h]|(?:twenty|thirty|forty|fifty)?[- ]?(?:one|two|three|four|five|six|seven|eight|nine)|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty)?[.:]?$/i;
 
 // "CENTURY1": a footnote's number left on the end of a heading.
-const unstick = (t) => t.replace(/\b([A-Za-z]{4,})\d{1,2}(?=[\s.,;:]|$)/g, (all, w) => (findBook(w) < 0 ? w : all));
+const unstick = (t) => t.replace(/\b([A-Za-z]{4,})\d{1,2}(?=[\s.,;:]|$)/g, (all, w) => (SPANISH.has(w.toLowerCase()) || findBook(w) < 0 ? w : all));
 // "Verse 4" or "CHAPTER II." on a line of its own, where a heading would be.
 const PLAIN_HEAD = /^[*_]{0,3}(?:(?:verses?|ver\.?)[ \t]+\d{1,3}(?:[ \t]*[-–,&][ \t]*\d{1,3})*|(?:chapter|chap\.?|part|book|section|lecture|sermon)[ \t]+(?:\d{1,3}|[IVXLC]{1,7}))\.?[*_]{0,3}[ \t]*$/gim;
 const plainHeads = (text, from) => [...text.matchAll(PLAIN_HEAD)].filter((m) => m.index >= from && /(?:^|\n)[ \t]*\r?\n$/.test(text.slice(Math.max(0, m.index - 40), m.index)) && /^\r?\n[ \t]*(?:\r?\n|$)/.test(text.slice(m.index + m[0].length, m.index + m[0].length + 40)));

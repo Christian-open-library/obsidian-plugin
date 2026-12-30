@@ -26,7 +26,7 @@ function nextChapter(b, c, d) {
   return { book: b, chapter: c };
 }
 // Lexicon entries carry only <b> and <i>.
-const tongue = (lang) => (lang ? { lang, dir: lang === "el" ? "ltr" : "rtl" } : null); // a Bible of someone's own in Greek or Hebrew
+const tongue = (lang) => (lang ? { lang, dir: /^(?:he|ar)$/.test(lang) ? "rtl" : "ltr" } : null); // a Bible in another language
 function rich(text) {
   const out = [];
   let tag = null;
@@ -45,7 +45,7 @@ function noteText(text) {
 
 // Marks, in each English version after the first, the words the first one doesn't have at that place.
 function markDiffs(sec) {
-  const cols = sec.texts.flatMap((t, i) => (BIBLE.get(t.id).orig || t.id === "vulgate" ? [] : [i])), out = (sec.diffs = []);
+  const cols = sec.texts.flatMap((t, i) => (BIBLE.get(t.id).orig || BIBLE.get(t.id).lang || t.id === "vulgate" ? [] : [i])), out = (sec.diffs = []);
   const words = (p) => { const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT), all = []; for (let n; (n = w.nextNode()); ) for (const m of n.data.matchAll(/[\p{L}\p{N}]+(?:[’'][\p{L}]+)*/gu)) all.push({ n, s: m.index, e: m.index + m[0].length, k: m[0].toLowerCase().replace(/'/g, "’") }); return all; };
   for (const row of sec.el.querySelectorAll(".lib-row")) {
     if (row.dataset.v === "0") continue;

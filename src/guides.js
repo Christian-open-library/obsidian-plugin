@@ -25,7 +25,24 @@ Object.assign(Reader.prototype, {
     const kinds = h("div.lib-kinds", null, Object.entries(GUIDES).map(([k, [, short]]) => h("button.lib-kind", { type: "button", "aria-pressed": String(k === which), text: short, onclick: () => go({ which: k }) })));
     this.barEl.replaceChildren(...[h("div.lib-bar1", null, this.nav(), this.boxEl, onTouch() ? "" : kinds,
       this.moreTool([["Read it in the Bible", "book-open", () => view.go({ kind: "bible", ...ref })], ["Start a sermon note", "file-plus-2", () => this.sermonNote(ref, read)]])), onPhone() && h("div.lib-bar2", null, kinds)].filter(Boolean));
-    const page = h("article.lib-guide", null, h("header", null, onTablet() ? kinds : h("h2", { text: GUIDES[which][0] }), which === "sermon" ? h("button.lib-btn.lib-main", { type: "button", text: "Start a sermon note", onclick: () => this.sermonNote(ref, read) }) : ""));
+    // The sermon guide can save what it shows into the sermon note. The button at the top starts that note, or opens it.
+    const start = h("button.lib-btn.lib-main", { type: "button", onclick: () => { const f = SermonNote.find(this.app, ref); return f ? view.openNote(f.path) : this.sermonNote(ref, read); } });
+    const named = () => { start.textContent = SermonNote.find(this.app, ref) ? "Open your sermon note" : "Start a sermon note"; };
+    let kept = "";
+    if (which === "sermon") { named(); const f = SermonNote.find(this.app, ref); if (f) kept = savedIn(await this.app.vault.read(f).catch(() => "")); if (!live()) return; }
+    const keep = (el, key, make) => {
+      if (which !== "sermon" || !el) return el;
+      const b = h("button.lib-save", { type: "button", onclick: async () => {
+        if (b.getAttribute("aria-disabled") === "true") return;
+        b.setAttribute("aria-disabled", "true");
+        done(await SermonNote.save(this, ref, read, key, make)); named();
+      } }), done = (is) => { b.textContent = is ? "Saved" : "Save"; b.setAttribute("aria-disabled", String(is)); };
+      done(holds(kept, key));
+      return h("div.lib-keep", null, el, b);
+    };
+    const keepHit = (x, at) => keep(this.hitRow(x, ref, { at }), liveLink(x.ref), () => { const text = flat(x.text); return this.hitNote(x, text.slice(at ?? tasteAt(text, x, ref))); });
+    const keepDoc = (d, el) => { const said = el.querySelector(".lib-hit-p")?.textContent.trim(), link = d.path.startsWith("/") ? escMd(d.title) : `[[${d.path.replace(/\.md$/, "")}|${d.title.replace(/[[\]|]/g, " ").trim()}]]`; return said ? keep(el, link, () => `${asQuote(escMd(said))}\n>\n> — ${link}`) : el; };
+    const page = h("article.lib-guide", null, h("header", null, onTablet() ? kinds : h("h2", { text: GUIDES[which][0] }), which === "sermon" ? start : ""));
     const wait = h("p.lib-empty.lib-busy", { text: "Gathering…" });
     // Parts are set out in order at once and filled as each is ready.
     const jobs = [], part = (title, job, key) => {
@@ -39,7 +56,7 @@ Object.assign(Reader.prototype, {
     };
     const text = async (id) => (id === "prime" ? all : (await lib.bible(id))[ref.book]?.[ref.chapter - 1] || []), nums = Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
     const row = (title, side, under, words, open) => h("button.lib-hit", { type: "button", onclick: (e) => open(Keymap.isModEvent(e)) }, h("span.lib-hit-t", null, h("b", { text: title }), h("i", { text: side || "" })), under ? h("span.lib-hit-m", { text: under }) : "", words ? h("span.lib-hit-p", null, words) : "");
-    const docRow = (d) => row(d.title, dayText(d.date), [d.author, d.part ? `Part ${d.part}` : ""].filter(Boolean).join(" · "), d.snippet ? marked(d.snippet, []) : "", (mod) => view.go({ kind: "doc", path: d.path, at: d.best ? d.best.at : 0, hits: d.hits, terms: [], ref }, { newTab: mod }));
+    const docRow = (d) => keepDoc(d, row(d.title, dayText(d.date), [d.author, d.part ? `Part ${d.part}` : ""].filter(Boolean).join(" · "), d.snippet ? marked(d.snippet, []) : "", (mod) => view.go({ kind: "doc", path: d.path, at: d.best ? d.best.at : 0, hits: d.hits, terms: [], ref }, { newTab: mod })));
     const found = (src, r = ref) => lib.searchDocs({ terms: [], ref: r }, src, live, () => {}).then((x) => (x || []).filter((d) => d.hits.length || d.score >= 100).sort((a, b) => b.score - a.score || (a.date < b.date ? 1 : -1)));
 
     const verses = async () => { const t = await text(read); return [h("p.lib-guide-v", { role: "button", title: "Read it in the Bible", onclick: () => view.go({ kind: "bible", ...ref }) }, nums.slice(0, 12).flatMap((v) => [h("sup", { text: String(v) }), `${t[v - 1] || ""} `]), nums.length > 12 ? "…" : "")]; };
@@ -48,7 +65,7 @@ Object.assign(Reader.prototype, {
     const commentaries = async () => {
       const near = lib.onChapter(ref.book, ref.chapter), list = [...near.notes, ...near.books], rows = await Promise.all(list.map(async (x, i) => {
         const w = lib.workOf(x.path), hit = i < 4 && w ? await lib.placeIn(w, { ...ref, from: first }) : null, said = hit ? tidy((await lib.read(hit.path)).slice(hit.at, hit.at + 900)).slice(0, 420) : "";
-        return row(x.title, "", x.author, said, async (mod) => { const at = hit || (w && (await lib.placeIn(w, { ...ref, from: first }))); return view.go({ kind: "doc", path: at?.path || x.path, at: at?.at || 0 }, { newTab: mod }); });
+        return keepDoc(x, row(x.title, "", x.author, said, async (mod) => { const at = hit || (w && (await lib.placeIn(w, { ...ref, from: first }))); return view.go({ kind: "doc", path: at?.path || x.path, at: at?.at || 0 }, { newTab: mod }); }));
       }));
       const theirs = view.shelfOn({ ...ref, from: first }).map((x) => row(x.title, "", [x.author, x.who.split(", ")[0]].filter(Boolean).join(", "), "", (mod) => view.openBook(x, { ...ref, from: first, to: last }, { newTab: mod })));
       return [...rows.slice(0, 4), ...some([...rows.slice(4), ...theirs], Math.max(3, 7 - Math.min(4, rows.length)))];
@@ -68,7 +85,7 @@ Object.assign(Reader.prototype, {
         if (hits.length < 3 && got.more && got.onText > got.hits.length) hits = [...hits, ...preached((await this.live.writers(ref, {}, got.hits.length).catch(() => ({ hits: [] }))).hits)];
       }
       if (!hits.length) return sermons || !got.hits.length ? null : [everyone("Old writers on this passage")];
-      return [...hits.map((x) => this.hitRow(x, ref)).filter(Boolean), everyone(`All the old writers on ${name}`)];
+      return [...hits.map((x) => keepHit(x)).filter(Boolean), everyone(`All the old writers on ${name}`)];
     };
     const crossRefs = async () => {
       const each = await Promise.all(nums.slice(0, 20).map((v) => lib.crossRefs(ref.book, ref.chapter, v))), out = [], seen = new Set();
@@ -76,7 +93,7 @@ Object.assign(Reader.prototype, {
       if (!out.length) { const d = await lib.pageFor(read, ref.book, ref.chapter); out.push(...joinRefs((d?.verses || []).filter((v) => v.v >= first && v.v <= last).flatMap((v) => v.xrefs))); }
       return out;
     };
-    const refs = crossRefs(), passages = async () => { const [l, near, prime] = await Promise.all([refs, read === "prime" ? lib.prime() : lib.bible(read), lib.prime()]); return some(l.slice(0, 40).map((x) => view.refRow(x, near, prime)), 6); };
+    const refs = crossRefs(), passages = async () => { const [l, near, prime] = await Promise.all([refs, read === "prime" ? lib.prime() : lib.bible(read), lib.prime()]); return some(l.slice(0, 40).map((x) => keep(view.refRow(x, near, prime), refText(x), async () => (await compose(lib, [read], [{ lo: code(x.book, x.chapter, x.from || 1), hi: code(x.book, x.chapter, x.to || x.from || 1) }], { ...copyOpts(view.plugin.data), layout: "run", ref: "after" }))?.note)), 6); };
 
     // The words of the passage: [verse, form, in English letters, meaning here, parsing, lexicon entry, its number]
     const words = (async () => {
@@ -157,18 +174,22 @@ Object.assign(Reader.prototype, {
 
   // A new note for a sermon on the passage, with its text at the top and room to write.
   async sermonNote(ref, id) {
-    const { vault } = this.app, all = (SOURCES.find((s) => s.id === "sermons")?.folders || []).filter(Boolean), folder = all.find((f) => vault.getAbstractFileByPath(f)) || all[0] || "Sermons";
+    try { this.view.openNote(await this.newSermonNote(ref, id)); } catch (e) { console.error("Library: sermon note", e); new Notice("The note couldn't be made."); }
+  },
+  // Its day is the Sunday that is coming, until the reader puts another.
+  async newSermonNote(ref, id) {
+    const { vault } = this.app, folder = SermonNote.folder(vault);
     const verses = (await this.lib.prime())[ref.book][ref.chapter - 1].length, lo = code(ref.book, ref.chapter, ref.from || 1), hi = code(ref.book, ref.chapter, ref.from ? Math.min(ref.to, verses) : verses);
-    try {
-      const text = (await compose(this.lib, [id], [{ lo, hi }], { ...copyOpts(this.view.plugin.data), layout: "run", ref: "after" }))?.note || "";
-      const base = `${folder}/${refText(ref).replace(/:/g, ".")}`, d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      let path = `${base}.md`;
-      for (let i = 2; vault.getAbstractFileByPath(path); i++) path = `${base} (${i}).md`;
-      if (!vault.getAbstractFileByPath(folder)) await vault.createFolder(folder);
-      const near = (await this.lib.crossRefs(ref.book, ref.chapter, ref.from || 1)).slice(0, 5).map((x) => `- ${refText(x)}`).join("\n");
-      await vault.create(path, `---\npassage: "${refText(ref)}"\nchapter: ${yamlText(chapterLink(this.app, ref.book, ref.chapter) || `[[Notes on ${bookName(ref.book)} ${ref.chapter}]]`)}\ndate: ${day}\n---\n\n${text}\n\n## Main point\n\n\n## Outline\n\n\n## Illustrations\n\n\n## Application\n\n${near ? `\n## Passages that go with it\n\n${near}\n` : ""}`);
-      this.view.openNote(path);
-    } catch (e) { console.error("Library: sermon note", e); new Notice("The note couldn't be made."); }
+    let text = ""; // from the Bible that is being read, or from one that has the passage when that one doesn't
+    for (const one of new Set([id, "prime", "bsb"])) if ((text = (await compose(this.lib, [one], [{ lo, hi }], { ...copyOpts(this.view.plugin.data), layout: "run", ref: "after" }).catch(() => null))?.note?.trim() || "")) break;
+    const base = `${folder}/${refText(ref).replace(/:/g, ".")}`, day = dayOf(nextSunday());
+    let path = `${base}.md`;
+    for (let i = 2; vault.getAbstractFileByPath(path); i++) path = `${base} (${i}).md`;
+    if (!vault.getAbstractFileByPath(folder)) await vault.createFolder(folder);
+    const near = (await this.lib.crossRefs(ref.book, ref.chapter, ref.from || 1)).slice(0, 5).map((x) => `- ${refText(x)}`).join("\n");
+    await vault.create(path, `---\npassage: "${refText(ref)}"\nchapter: ${yamlText(chapterLink(this.app, ref.book, ref.chapter) || `[[Notes on ${bookName(ref.book)} ${ref.chapter}]]`)}\ndate: ${day}\n---\n\n${text}\n\n## Main point\n\n\n## Outline\n\n\n## Illustrations\n\n\n## Application\n\n${near ? `\n## Passages that go with it\n\n${near}\n` : ""}`);
+    SermonNote.made.set(path, ref);
+    return path;
   },
 });
 

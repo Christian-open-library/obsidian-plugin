@@ -223,8 +223,8 @@ async function fromPdf(buf, name) {
 // ------------------------------------------------------------ an e-book itself: only its title and writer are read
 
 const EBOOK = /\.(?:epub|kepub|azw\d?|azw|kfx|mobi|prc|pdb|fb2|djvu?|lit|lrf|ibooks|acsm|cbz|cbr|m4b|aax|aa)$/i;
-// "John Stott - The Cross of Christ (z-lib.org).epub" says what it is well enough when nothing inside does.
-const byName = (name) => name.replace(/^.*[/\\]/, "").replace(/(?:\.kepub)?\.[a-z0-9]{2,6}$/i, "").replace(/[_+]+/g, " ").replace(/\s*[([](?:z-?lib[^)\]]*|[a-z0-9.]+\.(?:org|com|net)|\d+)[)\]]/gi, "").replace(/\s+/g, " ").trim();
+// "John Bunyan - Grace Abounding (scan).epub" says what it is well enough when nothing inside does.
+const byName = (name) => name.replace(/^.*[/\\]/, "").replace(/(?:\.kepub)?\.[a-z0-9]{2,6}$/i, "").replace(/[_+]+/g, " ").replace(/\s*[([](?:[a-z]-?lib[^)\]]*|[a-z0-9.]+\.(?:org|com|net)|\d+)[)\]]/gi, "").replace(/\s+/g, " ").trim();
 async function readEbook(buf, name) {
   const plainName = { title: byName(name), author: "" };
   try {
@@ -580,6 +580,7 @@ class OwnedModal extends (Modal || class {}) {
         const bible = await bibleInFiles(raw).catch((e) => { console.error("Library: not a Bible", e); return null; });
         if (mine !== run) return;
         if (bible) { this.close(); new BibleModal(plugin, bible, (id) => { this.done?.(); this.plugin.app.workspace.getLeavesOfType(VIEW)[0]?.view?.go?.({ kind: "bible", ...firstIn(bible.books, strip(plugin.data.last || { book: 42, chapter: 1, from: 0, to: 0 })), bibles: [id] }); }, () => { const rest = raw.filter((f) => !bible.used?.has(f)); if (all && rest.some((f) => TAKEN.test(f.name) || perhapsBible(f))) new OwnedModal(plugin, this.done, rest).open(); }).open(); return; }
+        const lost = lostBooks(); if (lost.length > 2 && !all) { busy = false; note.classList.remove("lib-busy"); file.value = ""; draw(); note.textContent = `This looks like a Bible, but the names of its books weren't understood: ${lostList(lost)}. ${BOOK_NAMES_THAT_WORK}`; return; }
       }
       const live = () => mine === run && contentEl.isConnected, many = files.length > 12;
       for (const [i, f] of files.entries()) {
@@ -754,4 +755,4 @@ function setUpOwned(plugin) {
   plugin.addCommand({ id: "add-owned-books", name: "Add books and files (a photo of your shelf, e-books, PDFs, a list)", callback: () => new OwnedModal(plugin).open() });
   plugin.addCommand({ id: "my-books", name: "Show my books and where they are", callback: async () => (await plugin.show()).go({ kind: "mine" }) });
 }
-Object.assign(module.exports.test, { stillWords, mergeOwnNote, pageNote, inflate, readBookList, readBookFile, ownedBooks, readOwnNote, writeOwnNote, reflyRef, spineTitle, fileNote, toRead, readEbook, bringIn });
+Object.assign(module.exports.test, { stillWords, mergeOwnNote, pageNote, inflate, readBookList, readBookFile, ownedBooks, readOwnNote, writeOwnNote, reflyRef, spineTitle, fileNote, toRead, readEbook, bringIn, OwnedModal });

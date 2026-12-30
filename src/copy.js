@@ -64,7 +64,7 @@ function parsePassages(text, prime) {
   const codes = [];
   let book = -1, chapter = 0, comma = false;
   const last = (b, c) => prime[b]?.[c - 1]?.length || 0;
-  for (const bit of text.split(/([;,])/)) {
+  for (const bit of unaccented(text).split(/([;,])/)) {
     if (bit === ";" || bit === ",") { comma = bit === ","; continue; }
     const s = bit.trim();
     if (!s) continue;

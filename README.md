@@ -10,12 +10,13 @@ The library pays for every search. The last page of the setup guide says what th
 
 ## What it does
 
-- Nine free Bibles, one at a time or side by side, with headings, paragraphs and poetry in the Berean, King James and American Standard. "Differences" marks where versions part ways.
+- Ten free Bibles, one of them in Spanish (the Reina-Valera of 1909), one at a time or side by side, with headings, paragraphs and poetry in the Berean, King James and American Standard. "Differences" marks where versions part ways.
 - The Greek and Hebrew, word by word, with meanings, every place a word is used, and cross-references.
 - Who wrote about the verse you are on, by tradition or by century, with the printed page where there is a scan.
 - Every book of the library on your shelves, next to your own: more than 60,000, by subject, writer, tradition and century. The commentaries on the chapter you are reading stand beside it, and one click opens the book at that verse.
 - Choose any words and a small bar comes up: copy, search, the Greek or Hebrew behind them, a note, highlight colors.
 - Right-click a verse for the Greek or Hebrew word under the pointer, its grammar and Strong's number, a passage guide, an exegesis guide, a sermon guide, or a picture of the verse to share.
+- In the sermon guide, press Save beside anything you want to keep. It goes into your sermon note, under "Saved for this sermon".
 - A search of your notes and your Bible that can stay inside one testament or one book.
 - Verses in your notes: point at "Romans 8:28" in any note to read it, or type `--rom 8:28` to put it in.
 - Highlights, in six colors. Each one is also a line in "My highlights", a plain note you can open in any app.
@@ -68,11 +69,13 @@ It needs Obsidian 1.11.4 or later.
 
 An iPad or an iPhone needs iOS or iPadOS 16.4 or later. The books icon is in the menu under the three lines on a phone, and at the left on a tablet. Tap a verse to see what there is on it. Hold a word to choose it: a bar comes up at the foot of the page, and "More" in it opens the menu a computer has under the right mouse button. On a tablet two pages stand side by side, and on a phone they are tabs.
 
-To sign in, the browser opens and afterwards asks to open Obsidian again. Each device is signed in by itself. If your vault is on more than one device, your highlights and settings go along with it, while the open tabs stay with each device. So does the size of the letters on a phone or a tablet. Obsidian Sync doesn't carry the Bibles, so the plugin asks for them once on each device. All of them with the Greek and Hebrew take about 75 MB, and what the photo reader needs another 20.
+To sign in, the browser opens and afterwards asks to open Obsidian again. Each device is signed in by itself. If your vault is on more than one device, your highlights and settings go along with it, while the open tabs stay with each device. So does the size of the letters on a phone or a tablet. Obsidian Sync doesn't carry the Bibles, so the plugin asks for them once on each device. All of them with the Greek and Hebrew take about 80 MB, and what the photo reader needs another 20.
 
 Folders outside the vault, "Find books on this computer", reading new PDFs and Copilot are for a computer only.
 
-The Bibles are the 66 books. The Douay-Rheims and the Vulgate are here without the deuterocanonical books and the longer endings of Esther and Daniel.
+The Bibles are the 66 books. The Douay-Rheims and the Vulgate are here without the deuterocanonical books and the longer endings of Esther and Daniel. In 13 places the Reina-Valera's verses have the numbers of the English Bibles, so that a verse stands beside the same verse. No word of it is changed.
+
+The names of the books are understood in English and in Spanish, in the search box and in a Bible file of your own: Juan 3:16, Éxodo 20, 1 Corintios 13.
 
 ## What it sends, and where
 
@@ -95,7 +98,7 @@ The plugin reads the notes, PDFs and dictionaries in your vault to search them a
 
 With Copilot for Obsidian you can ask an AI about what you read. This is for a computer, and you can leave it out. The Copilot step of the setup guide shows how to connect the AI you use and how to add the library to it. Without the library it still answers, but not from these books.
 
-"Copilot's sources open here", in that step and in the settings, asks the AI to put a link after each quotation. The link opens the book at the passage. The library's own source link stands beside it, for people without the plugin.
+"Copilot's sources open here", in that step and in the settings, asks the AI to put a link after each quotation. The link opens the book at the passage. The library's own source link stands beside it, for people without the plugin. It also tells the AI where your sermon notes are, so you can say "Add this to my Sunday sermon" or ask what you are preaching next month. It goes by the `date` at the top of each sermon note.
 
 Such a link looks like `obsidian://christian-library?ref=P…`, or `?passage=Romans 8:28` for the writers on a verse. It works in your notes too, on a phone as well. It can open a passage and do nothing else.
 
@@ -105,7 +108,7 @@ Such a link looks like `obsidian://christian-library?ref=P…`, or `?passage=Rom
 
 ## Credits
 
-- Berean Standard Bible: public domain, [berean.bible](https://berean.bible). The BSB, King James and American Standard texts come from [eBible.org](https://ebible.org), by way of [bible-rs](https://github.com/michaelshimeles/bible). The other Bibles come from [CrossWire](https://crosswire.org), by way of [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases). All are in the public domain. In the United Kingdom the rights in the King James Version belong to the Crown.
+- Berean Standard Bible: public domain, [berean.bible](https://berean.bible). The BSB, King James and American Standard texts come from [eBible.org](https://ebible.org), by way of [bible-rs](https://github.com/michaelshimeles/bible). The other Bibles come from [CrossWire](https://crosswire.org), by way of [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases). The Reina-Valera of 1909 comes from [eBible.org](https://ebible.org/Scriptures/details.php?id=spaRV1909), by way of the [Free Use Bible API](https://bible.helloao.org). All are in the public domain. In the United Kingdom the rights in the King James Version belong to the Crown.
 - Greek and Hebrew texts and lexicons: Tyndale House, Cambridge, and [STEPBible.org](https://github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted.
 - Links between the words of the Berean and Young's Bibles and the Greek and Hebrew: [Clear Bible's Alignments](https://github.com/Clear-Bible/Alignments), CC BY 4.0, reworked.
 - Hebrew definitions: James Strong's dictionary (1890), as prepared by [OpenScriptures](https://github.com/openscriptures/HebrewLexicon), CC BY 4.0.

@@ -45,7 +45,20 @@ This vault has the Christian Open Library plugin. Its links open a book at the p
 - Use only a ref the library gave you in this chat. Without one, give the source link alone.
 - A passage marked "Used by permission" gets only its "Official copy" link.
 - When a question needs the library's books: ${SAY_NONE[0].toLowerCase()}${SAY_NONE.slice(1)}
+${this.sermons()}
 ${this.shut}`;
+  },
+  // "Add this to my Sunday sermon" and "What am I preaching next month?"
+  sermons() {
+    const where = SermonNote.folders().map((f) => `"${f}"`).join(" or ") || '"Sermons"';
+    return `- Sermon notes are in the folder ${where}. At the top of each, \`passage\` is its text and \`date\` is the day it is preached.
+- Asked to add something to a sermon, find its note by that date or passage. Put it at the end of the part "## ${SAVED}", and make that part at the end of the note if it isn't there. Keep a quotation word for word, with its links. Change nothing else in the note. If no note fits, ask which one.
+- Asked what is being preached, go by those dates, and name the Sundays that have no sermon yet.`;
+  },
+  // Lines written before sermons were in them are brought up to date.
+  async renew(app) {
+    const f = await this.file(app), t = f && (await app.vault.read(f)), at = t && this.span(t);
+    if (at && !t.slice(at[0], at[1]).includes(SAVED)) await this.set(app, true);
   },
   // A Mac and Windows take agents.md for the same file.
   async file(app) {
@@ -73,6 +86,7 @@ ${this.shut}`;
 
 function setUpLinks(plugin) {
   const { app } = plugin;
+  app.workspace.onLayoutReady(() => Sources.renew(app).catch((e) => console.error("Library: AGENTS.md", e)));
   plugin.registerObsidianProtocolHandler?.(LIVE_LINK, (q) => openPlace(plugin, q));
   // A click on one goes straight to the page, without a trip through the computer's list of apps. Cmd-click takes a new tab.
   const onClick = (e) => {
@@ -87,7 +101,7 @@ function setUpLinks(plugin) {
 function linkSettings(el, tab) {
   const { app } = tab.plugin;
   if (Copilot.has(app) !== 2) return;
-  new Setting(el).setName("Copilot's sources open here").setDesc("Copilot links each quotation from the library to its page in this plugin. This adds a few lines to the note AGENTS.md, which Copilot reads. Turned off, they are taken out again.").addToggle((t) => {
+  new Setting(el).setName("Copilot's sources open here").setDesc("Copilot links each quotation from the library to its page in this plugin, and can find your sermon notes and add to them. This adds a few lines to the note AGENTS.md, which Copilot reads. Turned off, they are taken out again.").addToggle((t) => {
     Sources.on(app).then((on) => { t.setValue(on); t.onChange(async (v) => { try { await Sources.set(app, v); } catch (e) { console.error("Library: AGENTS.md", e); new Notice("AGENTS.md couldn't be changed."); } }); }, () => {});
   });
 }

@@ -354,16 +354,16 @@ function passageBody(text, ocr) {
     return h("p", null, ocr || lines.length < 2 || cutLines(lines) ? inlineText(lines.join(" ")) : lines.flatMap((l, i) => [i ? h("br") : null, ...inlineText(l)]));
   });
 }
-const flat = (text) => unmark(text.replace(/\s?\[p\. [^\]\n]{1,14}\]/g, "").replace(/\\\*|\*+/g, (x) => (x[0] === "*" ? "" : x)).replace(/^#{1,6} +/gm, "")).replace(/\s+/g, " ").trim();
+const flat = (text) => unmark(text.replace(/\s?\[p\. [^\]\n]{1,14}\]/g, "").replace(/\\\*|\*+/g, (x) => (x[0] === "*" ? "" : x)).replace(/^(?:#{1,6} +|> ?)/gm, "")).replace(/\s+/g, " ").trim();
 // A few lines of a result, from where it names the verse when that comes late in it.
-function taste(x, ref) {
-  const text = flat(x.text);
+function tasteAt(text, x, ref) {
   let at = 0;
   if (ref && !x.on) walk(text, null, (r) => { if (!at && r.book === ref.book && r.c === ref.chapter && (!ref.from || !r.v || (r.v <= ref.to && (r.to || r.v) >= ref.from))) at = r.at; });
-  if (at < 260) return text.slice(0, 700);
-  const cut = text.lastIndexOf(". ", at - 60), from = cut > at - 320 ? cut + 2 : text.indexOf(" ", at - 180) + 1;
-  return `… ${text.slice(from, from + 700)}`;
+  if (at < 260) return 0;
+  const cut = text.lastIndexOf(". ", at - 60);
+  return cut > at - 320 ? cut + 2 : text.indexOf(" ", at - 180) + 1;
 }
+const taste = (x, ref, at) => { const text = flat(x.text), from = at ?? tasteAt(text, x, ref); return `${from ? "… " : ""}${text.slice(from, from + 700)}`; };
 // A scan at the Internet Archive with words to look for in it: { id, q }.
 function inArchive(url) { try { const u = new URL(url), id = /^\/details\/([\w.-]+)(?:\/|$)/.exec(u.pathname)?.[1], q = u.searchParams.get("q"); return u.origin === "https://archive.org" && id && q ? { id, q } : null; } catch { return null; } }
 const leafOf = (url) => { const m = /^https:\/\/archive\.org\/details\/([\w.-]+)\/page\/leaf(\d+)/.exec(url || ""); return m ? { id: m[1], leaf: +m[2] } : null; };
@@ -469,13 +469,13 @@ Object.assign(Reader.prototype, {
     const { tradition, period } = this.opts.live, p = PERIODS.find((x) => x[0] === period);
     return { ...(tradition ? { tradition } : null), ...(p ? { year_from: p[2], year_to: p[3] } : null) };
   },
-  // `bare` leaves out what the passage says; `more` is a word on which passage this is, when the book was listed above.
-  hitRow(x, ref, { bare, more } = {}) {
+  // `at` is where its words begin; `bare` leaves out what the passage says; `more` is a word on which passage this is, when the book was listed above.
+  hitRow(x, ref, { bare, more, at } = {}) {
     if (x.permitted) return "";
     const open = (e) => this.view.openFirst(x, { kind: "live", ref: x.ref, work: x.work, ...(ref?.from ? { verse: ref.from } : null) }, { newTab: Keymap.isModEvent(e) });
     this.lastSeen(x);
     return h("button.lib-hit", { type: "button", "data-ref": x.ref, onclick: open }, h("span.lib-hit-t", null, h("b", { text: x.author || x.title }), h("i", { text: yearsOf(x.who) })),
-      h("span.lib-hit-m", { text: [x.author ? workLine(x) : x.year, x.pages || more].filter(Boolean).join(", ") }), bare ? "" : h("span.lib-hit-p", { text: taste(x, ref) }), this.view.isMine(x) ? h("span.lib-hit-n", { text: "Opens your own copy" }) : "", x.note ? h("span.lib-hit-n", { text: x.note }) : "");
+      h("span.lib-hit-m", { text: [x.author ? workLine(x) : x.year, x.pages || more].filter(Boolean).join(", ") }), bare ? "" : h("span.lib-hit-p", { text: taste(x, ref, at) }), this.view.isMine(x) ? h("span.lib-hit-n", { text: "Opens your own copy" }) : "", x.note ? h("span.lib-hit-n", { text: x.note }) : "");
   },
   lastSeen(x) { (this.lib.liveNames ??= new Map()).set(x.work, { author: x.author, title: x.title, year: x.year }); },
   liveName(p) { return this.lib.liveNames?.get(p.work) || this.remembered(p.work) || { author: "", title: "", year: "" }; },
@@ -755,7 +755,7 @@ Object.assign(Reader.prototype, {
   },
   quoteBy(b) { return [b.author, b.title].filter(Boolean).join(", ") + (b.year ? ` (${b.year})` : "") + (b.page ? `, p. ${b.page}` : ""); },
   quoteNote(text, b) {
-    const by = `${b.author ? `${escMd(b.author)}, ` : ""}*${escMd(b.title)}*${b.year ? ` (${b.year})` : ""}${b.page ? `, p. ${escMd(b.page)}` : ""}`, scan = safeUrl(b.scan);
+    const by = `${b.author ? `${escMd(b.author)}, ` : ""}*${escMd(b.title)}*${b.year ? ` (${b.year})` : ""}${b.page ? `, ${/\d[-–]\d/.test(b.page) ? "pp" : "p"}. ${escMd(b.page)}` : ""}`, scan = safeUrl(b.scan);
     return `${asQuote(escMd(text))}\n>\n> — ${by}. [Open in Library](${liveLink(b.ref)})${scan ? `, [printed page](${scan})` : ""}`;
   },
 });

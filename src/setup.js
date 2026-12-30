@@ -29,7 +29,7 @@ Object.assign(LibraryView.prototype, {
     const { plugin } = this, had = this.contentEl.querySelector(".lib-welcome");
     if (plugin.bare === undefined) return; // which Bibles are here isn't known yet
     if (!this.setup && (plugin.bare || plugin.fresh)) this.setup = { step: typeof plugin.data.setup === "number" ? plugin.data.setup : 0 };
-    if (!this.setup) { had?.remove(); return this.coverUp(false); }
+    if (!this.setup) { had?.remove(); this.coverUp(false); return News.tell(plugin); }
     if (plugin.bare) this.setup.step = 0;
     if (passed(this.setup.step)) this.setup.step++; // left there on a computer
     // A Bible in the vault may be found a moment after this page is first drawn.
@@ -50,7 +50,7 @@ Object.assign(LibraryView.prototype, {
   },
   endSetup() {
     const { plugin } = this;
-    this.stopSetup?.(); this.setup = null; plugin.fresh = false; plugin.data.setup = "done"; plugin.keep();
+    this.stopSetup?.(); this.setup = null; plugin.fresh = false; plugin.data.setup = "done"; plugin.data.news = NEWS[0][0]; plugin.keep();
     for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) view?.welcome?.();
     this.welcome();
   },
@@ -196,7 +196,7 @@ Object.assign(LibraryView.prototype, {
     const kinds = h("div.lib-copy-set", { role: "group", "aria-labelledby": "lib-setup-ai" }, COPILOT_AI.map((x) => h("button.lib-chip", { type: "button", text: x[1], "data-ai": x[0], onclick: () => pick(x[0]) })));
     const here = h("div"), drawHere = (on) => here.replaceChildren(on ? h("p.lib-setup-ok", null, icon("check"), h("span", { text: "Copilot's sources open here." })) : h("p.lib-live-acts", null, h("button.lib-btn", { type: "button", text: "Open sources here", onclick: async (e) => { e.currentTarget.disabled = true; try { await Sources.set(app, true); } catch (x) { console.error("Library: AGENTS.md", x); new Notice("AGENTS.md couldn't be changed."); } drawHere(await Sources.on(app).catch(() => false)); } })));
     how.append(h("p.lib-own-q", { id: "lib-setup-ai", text: "Which AI do you use?" }), kinds, about, steps, h("p.lib-live-acts", null, open), add,
-      h("p.lib-own-q", { text: "Open its sources here" }), h("p.lib-own-p", { text: "Copilot then links each quotation to its page in this plugin. This adds a few lines to the note AGENTS.md, which Copilot reads. You can turn it off in the settings." }), here,
+      h("p.lib-own-q", { text: "Open its sources here" }), h("p.lib-own-p", { text: "Copilot then links each quotation to its page in this plugin. It can also find your sermon notes and add to them when you ask. This adds a few lines to the note AGENTS.md, which Copilot reads. You can turn it off in the settings." }), here,
       h("p.lib-own-p.lib-setup-tip", { text: "While you read, right-click a verse and press Explain. Or choose some words and press Ask." }));
     drawHere(false); Sources.on(app).then(drawHere, () => {});
     body.append(top, how, h("p.lib-own-safe", { text: "Copilot is made by Brevilabs. What you ask it goes to the AI you choose." }));

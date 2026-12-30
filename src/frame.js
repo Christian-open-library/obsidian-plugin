@@ -170,7 +170,7 @@ Object.assign(LibraryView.prototype, {
       bible: () => this.bibleOnly(),
       commentary: () => { this.bibleOnly(); return this.commentary(); },
       guide: () => this.guide("passage", this.bibleOnly()),
-      two: () => { this.bibleOnly(); this.split(true); const a = this.panes[0].cur, b = this.panes[1].cur, more = [...compared(), ...BIBLES.filter((x) => !x.orig && x.id !== "vulgate").map((x) => x.id)].find((x) => !a.bibles.includes(x)); b.link = true; this.focusPane(this.panes[0]); this.drawLinks(); this.saveLayout(); const lead = a.bibles; return b.go({ ...strip(a.place), kind: "bible", ...(more ? { bibles: [more] } : null) }, { keep: true }).then(() => { this.opts.bibles = lead; this.saveLayout(); }); },
+      two: () => { this.bibleOnly(); this.split(true); const a = this.panes[0].cur, b = this.panes[1].cur, more = [...compared(), ...BIBLES.filter((x) => !x.orig && !x.lang && x.id !== "vulgate").map((x) => x.id)].find((x) => !a.bibles.includes(x)); b.link = true; this.focusPane(this.panes[0]); this.drawLinks(); this.saveLayout(); const lead = a.bibles; return b.go({ ...strip(a.place), kind: "bible", ...(more ? { bibles: [more] } : null) }, { keep: true }).then(() => { this.opts.bibles = lead; this.saveLayout(); }); },
     };
   },
   // Signing in or out, by what is so now.

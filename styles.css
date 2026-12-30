@@ -499,7 +499,11 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-own-row:last-child { margin-bottom: 12px; }
 .lib-own > .lib-copy-set { margin: 4px 0 6px; }
 .lib-own h2 { font: 600 19px/1.35 var(--font-interface); }
+.lib-news section { margin-top: 14px; line-height: 1.5; }
+.lib-news h3 { margin: 0; font: 600 15px/1.45 var(--font-interface); }
+.lib-news section p { margin: 2px 0 0; }
 .lib-root .lib-own-p { margin-top: 5px; color: var(--text-muted); line-height: 1.5; }
+.lib-root .lib-own-lost { margin-top: 8px; font-weight: 500; line-height: 1.5; }
 .lib-own-how { margin: 8px 0 0; padding-inline-start: 22px; line-height: 1.55; }
 .lib-own-how li { margin-bottom: 3px; }
 .lib-own input[type="file"] { display: none; }
@@ -686,6 +690,13 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-root .lib-guide .lib-more { margin-inline: 12px; }
 .lib-root .lib-guide .lib-x { padding: 5px 12px; }
 .lib-guide .lib-hit .lib-hit-p { -webkit-line-clamp: 3; }
+.lib-guide [data-part] > div > .lib-btn { margin: 2px 12px 0; }
+.lib-keep { display: flex; align-items: flex-start; }
+.lib-root .lib-keep > :first-child { flex: 1; min-width: 0; }
+.lib-root .lib-save { flex: none; min-width: 56px; padding: 9px 12px; border-radius: 7px; font-size: 13px; line-height: 20px; text-align: end; color: var(--accent); }
+.lib-root .lib-x + .lib-save { padding-block: 4px; }
+.lib-root .lib-save:hover { background: var(--background-modifier-hover); }
+.lib-root .lib-save[aria-disabled="true"] { color: var(--text-muted); background: none; cursor: default; }
 .lib-root .lib-guide-n { padding: 3px 12px; line-height: 1.5; }
 .lib-root .lib-gw { display: grid; grid-template-columns: minmax(6em, 1.1fr) minmax(5em, 1fr) minmax(7em, 1.5fr) minmax(8em, 2fr); gap: 0 14px; align-items: baseline; width: 100%; padding: 4px 12px; border-radius: 6px; line-height: 1.45; }
 .lib-root .lib-gw:hover { background: var(--background-modifier-hover); }
@@ -1252,6 +1263,8 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-root .lib-code .lib-more:is(.is-tablet.is-tablet *) { padding: 0; }
 .lib-root .lib-kind:is(.is-tablet.is-tablet *) { padding: 0 10px; }
 .lib-root .lib-guide .lib-x:is(.is-tablet.is-tablet *) { padding: 5px 12px; }
+.lib-root .lib-save:is(.is-tablet.is-tablet *) { padding: 9px 12px; }
+.lib-root .lib-x + .lib-save:is(.is-tablet.is-tablet *) { padding-block: 4px; }
 .lib-root .lib-gw:is(.is-tablet.is-tablet *) { padding: 4px 12px; }
 @container pane (max-width: 600px) {
 .lib-root .lib-gw:is(.is-tablet.is-tablet *) { padding-block: 6px; }
