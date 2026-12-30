@@ -9060,9 +9060,9 @@ const COPILOT_AI = [
   ["key", "Another AI", "You need a key from its maker, such as Google, OpenAI or OpenRouter. They may charge you for what you use.", ["Under Select your agent, choose OpenCode and press Configure, then Download & install.", "In Obsidian's settings, open Copilot, then BYOK. Press Add a provider, choose yours and paste the key.", "Tick a model and press Save. Then go back to the chat and press Start chat."]],
 ];
 // How the library is added to each. Claude and ChatGPT keep it with the account, so it is done once, on the web. For any other AI Copilot adds it itself
-// (its docs: connectors.md, read 2026-12-30: for paying Supporters). Claude was tried with Copilot; ChatGPT wasn't.
+// (its docs: connectors.md, read 2026-12-30: for paying Supporters).
 const ADD_LIBRARY = {
-  chatgpt: { ask: "Add the library to ChatGPT", steps: ["Press Add to ChatGPT. The page that opens has the same button.", "Choose Connect and sign in the way you do here.", "Come back and start a new chat in Copilot."], button: "Add to ChatGPT", page: "https://christianopenlibrary.org/setup.html#chatgpt", note: "We haven't tried ChatGPT inside Copilot yet. The test question shows if it works." },
+  chatgpt: { ask: "Add the library to ChatGPT", steps: ["Press Add to ChatGPT. The page that opens has the same button.", "Choose Connect and sign in the way you do here.", "Come back and start a new chat in Copilot."], button: "Add to ChatGPT", page: "https://christianopenlibrary.org/setup.html#chatgpt" },
   claude: { ask: "Add the library to Claude", steps: ["Press Add to Claude. The page that opens has the same button.", "Choose Connect and sign in the way you do here.", "Come back and start a new chat in Copilot. When it asks to use the library, press Allow always."], button: "Add to Claude", page: "https://christianopenlibrary.org/setup.html#claude" },
   key: { ask: "Add the library to Copilot", steps: ["Press Copy the library's address.", "In Obsidian's settings, open Copilot, then Connectors. Copilot has this only for its paying Supporters.", "Press Add custom connector, paste, and press Add. Then log in the way you do here.", "Start a new chat in Copilot."], button: "Copy the library's address", copy: JSON.stringify({ mcpServers: { "christian-open-library": { url: `${LIVE_HOST}/mcp` } } }, null, 2) },
 };
@@ -9217,7 +9217,7 @@ Object.assign(LibraryView.prototype, {
       about.textContent = x[2]; steps.replaceChildren(...["Press Open Copilot Chat.", ...x[3]].map((t) => h("li", { text: t })));
       add.replaceChildren(h("p.lib-own-q", { text: a.ask }), h("p.lib-own-p", { text: "Then it can search the books and quote them. You can skip this. Copilot still answers, but not from the library." }), h("ol.lib-own-how", null, a.steps.map((t) => h("li", { text: t }))),
         h("p.lib-live-acts", null, h("button.lib-btn", { type: "button", text: a.button, onclick: async () => { if (a.page) return openBrowser(a.page); await navigator.clipboard.writeText(a.copy); new Notice("Copied. Paste it in Copilot's settings."); } }), link("Ask a test question", async () => Copilot.ask(app, TEST_QUESTION + await askLinks(app)))),
-        h("p.lib-own-p", { text: `If the answer has a link to Ryle's book, the library is connected.${a.note ? ` ${a.note}` : ""}` }));
+        h("p.lib-own-p", { text: `If the answer has a link to Ryle's book, the library is connected.` }));
       for (const b of kinds.children) b.setAttribute("aria-pressed", String(b.dataset.ai === id));
     };
     const kinds = h("div.lib-copy-set", { role: "group", "aria-labelledby": "lib-setup-ai" }, COPILOT_AI.map((x) => h("button.lib-chip", { type: "button", text: x[1], "data-ai": x[0], onclick: () => pick(x[0]) })));

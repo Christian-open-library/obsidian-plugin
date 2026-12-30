@@ -66,7 +66,7 @@ An iPad or an iPhone needs iOS or iPadOS 16.4 or later. The books icon is in the
 
 To sign in, the browser opens and afterwards asks to open Obsidian again. Each device is signed in by itself. If your vault is on more than one device, your highlights and settings go along with it, while the open tabs stay with each device. So does the size of the letters on a phone or a tablet. Obsidian Sync doesn't carry the Bibles, so the plugin asks for them once on each device. All of them with the Greek and Hebrew take about 75 MB, and what the photo reader needs another 20.
 
-Folders outside the vault, "Find books on this computer", reading new PDFs and Copilot are for a computer only. An Android phone or tablet should work in the same way, but it hasn't been tried on a real one yet.
+Folders outside the vault, "Find books on this computer", reading new PDFs and Copilot are for a computer only.
 
 The Bibles are the 66 books. The Douay-Rheims and the Vulgate are here without the deuterocanonical books and the longer endings of Esther and Daniel.
 
