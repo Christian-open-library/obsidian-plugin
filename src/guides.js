@@ -60,7 +60,7 @@ Object.assign(Reader.prototype, {
       const everyone = (t) => h("button.lib-more", { type: "button", text: t, onclick: () => view.writers(ref) });
       if (!asked) return [everyone("Sign in to see what the old writers said")];
       let got;
-      try { got = await asked; } catch (e) { return [e.kind === "offline" ? this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })) : h("p.lib-empty", { text: e instanceof LiveError ? e.message : "The library didn't answer." })]; }
+      try { got = await asked; } catch (e) { if (e.kind === "code") return [everyone("Paste your code to see what the old writers said")]; return [e.kind === "offline" ? this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })) : h("p.lib-empty", { text: e instanceof LiveError ? e.message : "The library didn't answer." })]; }
       let hits = got.hits.slice(0, sermons ? undefined : 4);
       if (sermons) {
         const preached = (l) => l.filter((x) => PREACHED.test(x.title) || PREACHED.test(x.section || ""));
@@ -73,6 +73,7 @@ Object.assign(Reader.prototype, {
     const crossRefs = async () => {
       const each = await Promise.all(nums.slice(0, 20).map((v) => lib.crossRefs(ref.book, ref.chapter, v))), out = [], seen = new Set();
       for (let i = 0; i < 12; i++) for (const l of each) { const x = l[i], k = x && refText(x); if (x && !seen.has(k) && !(x.book === ref.book && x.chapter === ref.chapter)) { seen.add(k); out.push(x); } } // the best of each verse first
+      if (!out.length) { const d = await lib.pageFor(read, ref.book, ref.chapter); out.push(...joinRefs((d?.verses || []).filter((v) => v.v >= first && v.v <= last).flatMap((v) => v.xrefs))); }
       return out;
     };
     const refs = crossRefs(), passages = async () => { const [l, near, prime] = await Promise.all([refs, read === "prime" ? lib.prime() : lib.bible(read), lib.prime()]); return some(l.slice(0, 40).map((x) => view.refRow(x, near, prime)), 6); };
@@ -109,6 +110,7 @@ Object.assign(Reader.prototype, {
       const ids = BIBLES.filter((b) => !b.orig && !b.lang && b.id !== "vulgate"), rows = (await Promise.all(ids.map(async (b) => { const t = await text(b.id).catch(() => []), said = nums.map((v) => t[v - 1]).filter(Boolean).join(" "); return said ? h("button.lib-x", { type: "button", onclick: (e) => view.go({ kind: "bible", ...ref, bibles: [b.id] }, { newTab: Keymap.isModEvent(e) }) }, h("b", { text: b.tag }), h("span", { text: said })) : null; }))).filter(Boolean);
       return rows.length > 1 ? some(rows, 4) : null;
     };
+    const footnotes = async () => { const d = await lib.pageFor(read, ref.book, ref.chapter); return (d?.verses || []).filter((v) => v.v >= first && v.v <= last).flatMap((v) => v.marks.filter((m) => m.kind === "n").map((m) => d.notes.get(m.val)).filter(Boolean).map((n) => h("p.lib-guide-n", null, h("b", { text: `${v.v} ` }), noteText(n)))); };
     const mine = (src, n) => async () => some((await found(src)).slice(0, 40).map(docRow), n);
     const quotes = async () => { // on the passage itself, then on the passages that go with it best
       const own = await found("quotes"), seen = new Set(own.map((d) => d.path)), near = [];
@@ -130,6 +132,7 @@ Object.assign(Reader.prototype, {
       part("How it hangs together", bones);
       part("Words worth a look", worth);
       part("In other versions", versions);
+      part("Footnotes", footnotes);
       part("Passages that go with it", passages);
       part("Commentaries", commentaries);
     } else {

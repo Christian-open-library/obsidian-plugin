@@ -178,12 +178,12 @@ Object.assign(Copying.prototype, {
   },
   verseTarget(runs, id) {
     const { view } = this.reader, name = runsText(runs), tag = copyTag(id, uncode(runs[0].lo).book), ref = runRef(runs[0]), all = this.wholeCodes(runs);
-    return { name, tag, ref, id, runs, copy: () => this.copyVerses("rich", id, runs), ask: this.askWith(async () => ({ what: `${name} (${tag})`, text: await this.plainVerses(runs, id) })), mark: (n) => this.markVerses(all, n), had: () => this.hasMark(all),
+    return { name, tag, ref, id, runs, copy: () => this.copyVerses("rich", id, runs), ask: !isNet(id) && this.askWith(async () => ({ what: `${name} (${tag})`, text: await this.plainVerses(runs, id) })), mark: (n) => this.markVerses(all, n), had: () => this.hasMark(all),
       note: () => this.writeNote(runs), search: () => { view.showSide(); view.setQuery(refText(ref).replace("–", "-")); } };
   },
   wordsTarget(c) {
     const { view } = this.reader, name = runsText(c.runs), tag = copyTag(c.id, uncode(c.runs[0].lo).book), text = String(winNow().getSelection()).replace(/\s+/g, " ").trim();
-    return { name, tag, ref: runRef(c.runs[0]), id: c.id, runs: c.runs, text, copy: () => this.copyChosen("rich", c), ask: this.askWith(async () => ({ what: `these words from ${name} (${tag})`, text: `“${await this.plainVerses(c.runs, c.id, c.cut)}”` })), mark: (n) => this.markWords(c, n), had: () => this.hasMark(c),
+    return { name, tag, ref: runRef(c.runs[0]), id: c.id, runs: c.runs, text, copy: () => this.copyChosen("rich", c), ask: !isNet(c.id) && this.askWith(async () => ({ what: `these words from ${name} (${tag})`, text: `“${await this.plainVerses(c.runs, c.id, c.cut)}”` })), mark: (n) => this.markWords(c, n), had: () => this.hasMark(c),
       note: () => this.writeNote(c.runs, c.whole ? "" : text), search: () => this.searchFor(text) };
   },
   bookTarget() {
@@ -243,7 +243,7 @@ Object.assign(Copying.prototype, {
     toks.slice(0, 3).forEach((i, n) => {
       const f = W.f[here[2 * i]], means = W.g[here[2 * i + 1]], x = lex[f[2]], parse = W.p[f[3]] || "", form = bare(f[0]), num = lexNumber(f[2]);
       const study = [x && x[6] > 1 ? `Word study: all ${nf.format(x[6])} uses` : "Word study", "languages", () => view.go({ kind: "word", id: f[2] })], entries = [`${tongueName} dictionary entries`, "book-a", () => this.lookUp(num)];
-      const ask = this.askWith(async () => ({ what: `the ${tongueName} word ${form} (${f[1]}, Strong's ${num}) in ${at}`, text: `${form}, ${parse}, here “${means}”. The verse: ${await this.plainVerses([{ lo: code(sec.book, sec.chapter, v || 1), hi: code(sec.book, sec.chapter, v || 1) }], this.version())}` }));
+      const ask = this.askWith(async () => ({ what: `the ${tongueName} word ${form} (${f[1]}, Strong's ${num}) in ${at}`, text: `${form}, ${parse}, here “${means}”. The verse: ${await this.plainVerses([{ lo: code(sec.book, sec.chapter, v || 1), hi: code(sec.book, sec.chapter, v || 1) }], isNet(this.version()) ? HOME.id : this.version())}` }));
       out.push({ ic: "text", name: form, say: f[1], lang, under: `${f[1]}, “${means}”`, first: !n, acts: () => [study, entries, ask, null, ["Copy the word", "copy", copyIt(form)], [`${tongueName} word by word`, "table-2", () => view.go({ kind: "bible", book: sec.book, chapter: sec.chapter, from: v, to: v, bibles: ["inter"] })]] });
       if (n || !x) return;
       out.push({ ic: "book-type", in: true, name: x[0], say: `${x[1]}, ${x[2]}`, lang, under: `${x[1]}, “${x[2]}”`, acts: () => [study, entries, null, ["Copy the word", "copy", copyIt(x[0])]] });
@@ -351,17 +351,24 @@ Object.assign(Reader.prototype, {
     this.pane.drawStrip();
     this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), h("div.lib-doc-title", null, h("b", { text: `“${p.term}”` }), h("span", { text: "Bible dictionaries" }))));
     this.liveWait("Looking it up…");
-    let text;
-    try { text = (await this.live.ask("define_term", { term: p.term.slice(0, 100), limit: 8 })).text; } catch (e) { if (live()) this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true }))); return; }
+    const asked = this.live.ask("define_term", { term: p.term.slice(0, 100), limit: 8 }).then((x) => ({ text: x.text }), (error) => ({ error }));
+    // The reader's own dictionaries first: they are here, and need neither the internet nor a sign-in.
+    const mine = await this.view.plugin.helps.named(p.term).catch((e) => { console.error("Library: own dictionaries", e); return []; });
     if (!live()) return;
-    const found = readEntries(text);
-    this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), found.length ? found.map((x) => {
+    const part = h("div", null, h("p.lib-empty.lib-busy", { text: "Looking in the library’s dictionaries…" }));
+    if (mine.length) { this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), helpBox(mine, (path, at) => this.view.go({ kind: "doc", path, at })), part)); this.pageEl.scrollTop = 0; }
+    const { text, error } = await asked;
+    if (!live()) return;
+    if (error) { const el = this.liveTrouble(error, () => this.go({ ...this.place }, { keep: true })); return void (mine.length ? part : this.pageEl).replaceChildren(el); }
+    const found = readEntries(text), rows = found.map((x) => {
       const body = h("div.lib-def", null, passageBody(x.text, true)), long = x.text.length > 1400;
       linkRefs(body, true);
       if (long) body.classList.add("lib-def-cut");
       const more = long ? h("button.lib-more", { type: "button", text: "Show the whole entry", onclick: () => { body.classList.remove("lib-def-cut"); more.remove(); } }) : "";
       return h("section", null, h("h3.lib-h", { text: x.head === p.term ? x.from : `${x.head} · ${x.from}` }), body, more, x.scan ? h("p", null, h("a", { href: x.scan, text: "Printed page" })) : "");
-    }) : h("p.lib-empty", { text: `The dictionaries have no entry for “${p.term}”.` })));
+    });
+    if (mine.length) return void part.replaceWith(...(rows.length ? rows : [h("p.lib-empty", { text: `The library’s dictionaries have no entry for “${p.term}”.` })]));
+    this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), rows.length ? rows : h("p.lib-empty", { text: `The dictionaries have no entry for “${p.term}”.` })));
     this.pageEl.scrollTop = 0;
   },
 });

@@ -118,9 +118,9 @@ function leaveNothing(plugin) {
       await lib.store.remove();
       if (!manifest.dir || await app.vault.adapter.exists(manifest.dir) || here()) return;
       await Sources.set(app, false).catch((e) => console.error("Library: AGENTS.md", e)); // its links would lead nowhere now
-      live.underWay(null); live.hold(null);
+      live.underWay(null); live.hold(null); for (const k of new Set([...lib.online.values()].map((x) => x.about.secret))) app.secretStorage?.deleteSecret?.(k);
       for (const k of [KEYCHAIN, PENDING]) app.secretStorage?.deleteSecret?.(k);
-      for (const k of [SCREEN_KEY, HAD, "christian-library-bibles-read"]) app.saveLocalStorage?.(k, null);
+      for (const k of [SCREEN_KEY, HAD, "christian-library-bibles-read", "christian-open-library-bible-device"]) app.saveLocalStorage?.(k, null);
     } catch (e) { console.error("Library: something was left behind", e); }
   }, 10000);
 }
@@ -211,10 +211,10 @@ Object.assign(LibraryView.prototype, {
     const [t, ic, run] = this.account();
     return [
       row("layout-panel-left", "Layouts", () => this.layoutMenu({ target: this.listEl })),
+      row("settings", "Settings", () => this.settings()),
       row("list-checks", "Setup guide", () => this.startSetup()),
       row("message-square", "Send an idea or a problem", () => new IdeasModal(this.plugin).open()),
       row("heart", "Support the library", () => openBrowser(GIVE.page)),
-      row("settings", "Settings", () => this.settings()),
       row(ic, t, run),
     ];
   },

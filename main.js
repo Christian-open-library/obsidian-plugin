@@ -848,21 +848,6 @@ class Library {
     if (!this.bibles.has(id)) this.bibles.set(id, this.app.vault.adapter.read(this.asset(`bibles/${id}.json`)).then(JSON.parse));
     return this.bibles.get(id);
   }
-  // Where a free Bible's paragraphs, lines of poetry and headings fall, for the ones that come with it. The headings that
-  // fall inside a verse are among the events.
-  async setting(id, b, c) {
-    const file = id === "prime" ? HOME.file : id;
-    if (!SET.has(file)) return null;
-    this._set ??= new Map();
-    if (!this._set.has(file)) this._set.set(file, this.app.vault.adapter.read(this.asset(`layout/${file}.json`)).then(JSON.parse).catch(() => ({})));
-    const [all, books] = await Promise.all([this._set.get(file), this.bible(id)]), [marks, heads = {}] = all[`${b + 1}.${c}`] || [];
-    if (marks === undefined) return null;
-    const events = new Map(), put = (v, e) => { if (!events.has(v)) events.set(v, []); events.get(v).push(e); };
-    for (const [v, l] of Object.entries(heads)) for (const [n, kind, text] of l) if (n) put(+v, { n, k: kind, val: text });
-    for (const m of marks.matchAll(/(\d+):(\d+)(\w)/g)) put(+m[1], { n: +m[2], k: m[3] });
-    const verses = (books[b]?.[c - 1] || []).flatMap((text, i) => (text ? [{ v: i + 1, text, marks: [], xrefs: [], heads: (heads[i + 1] || []).filter((x) => !x[0]).map(([, kind, t]) => ({ kind, text: t })) }] : []));
-    return { verses, events, notes: new Map() };
-  }
   async searchBible(id, terms, max = Infinity) {
     const books = await this.bible(id), hits = [];
     const run = (ts) => {
@@ -888,8 +873,9 @@ class Library {
   // Which original word stands behind each English one, for the Bibles that have that: chapters of verses, [word, original word, …].
   links(id) {
     const file = id === "prime" ? HOME.file : id;
-    if (!LINKED.has(file)) return Promise.resolve(null);
     const m = (this._links ??= new Map());
+    // The others get theirs on this device (match.js). While they are being made there are none.
+    if (!LINKED.has(file)) { if (!this.linkable(id)) return Promise.resolve(null); if (!m.has(id)) m.set(id, this.madeLinks(id).then((l) => { if (!l && m.get(id) === was) m.delete(id); return l; })); const was = m.get(id); return was; }
     if (!m.has(file)) m.set(file, this.app.vault.adapter.read(this.asset(`links/${file}.json`)).then(JSON.parse).catch(() => null));
     return m.get(file);
   }
@@ -1315,14 +1301,44 @@ function parsePassages(text, prime) {
 // ------------------------------------------------------------ from the Bible's data to blocks of text
 // A block is a heading, a table of words, or lines of pieces: {num}, {t, red} or {note}.
 
+// A Bible with a page of its own keeps its paragraphs, poetry, headings and footnotes: they are read from the page the reader itself sets.
+function pageBlocks(b, c, detail, take) {
+  const out = [], used = new Map(), seen = new Set();
+  let heads = [];
+  for (const el of Reader.prototype.typeset({ chapter: c, detail }).children) {
+    const stanza = el.matches(".lib-stanza");
+    if (!stanza && !el.matches(".lib-p")) { heads.push({ kind: el.matches(".lib-head") ? "head" : "sub", text: el.textContent }); continue; }
+    const lines = [];
+    for (const l of stanza ? el.children : [el]) {
+      const line = { in: l.matches(".lib-in1") ? 1 : l.matches(".lib-in2") ? 2 : 0, bits: [] };
+      for (const n of l.children) {
+        const v = +n.dataset.v, w = take(v), at = used.get(v) || 0;
+        if (n.matches(".lib-fn")) { if (w && at >= w[0] && at <= w[1] && (at || !w[0])) line.bits.push({ note: tidy(detail.notes.get(n.dataset.n) || "") }); continue; }
+        if (!n.matches(".lib-v")) continue;
+        const t = n.textContent;
+        used.set(v, at + t.length);
+        const s = w ? Math.max(0, w[0] - at) : 0, e = w ? Math.min(t.length, w[1] - at) : 0;
+        if (e <= s) { heads = []; continue; }
+        if (heads.length) { if (!s) { if (lines.length || line.bits.length) out.push({ kind: "text", stanza, lines: lines.splice(0) }); out.push(...heads); } heads = []; }
+        if (!seen.has(v)) { seen.add(v); line.bits.push({ num: v, c }); }
+        line.bits.push({ t: t.slice(s, e), red: n.matches(".lib-woc") });
+      }
+      if (line.bits.some((x) => x.t)) lines.push(line);
+    }
+    if (lines.length) out.push({ kind: "text", stanza, lines });
+  }
+  return out;
+}
 const origText = (words, toks) => { let s = ""; for (let i = 0; i < (toks || []).length; i += 2) { const w = words.f[toks[i]][0]; s += w + (w.endsWith("\u05be") ? "" : " "); } return s; };
 
 async function runBlocks(lib, id, run, prime, cut) {
   const a = uncode(run.lo), z = uncode(run.hi), b = a.book, out = [], bible = BIBLE.get(id);
-  const words = bible.orig ? await lib.words(b) : null, text = bible.orig ? null : await lib.bible(id);
+  const words = bible.orig ? await lib.words(b) : null, text = bible.orig ? null : bible.net ? await lib.online.get(id).passage(run) : await lib.bible(id);
   for (let c = a.chapter; c <= z.chapter; c++) {
     const lo = c === a.chapter ? a.v : 1, hi = c === z.chapter ? z.v : 999;
     const take = (v) => (v >= lo && v <= hi ? cut?.get(code(b, c, v)) || (cut ? null : [0, Infinity]) : null);
+    const detail = lib.keepsPage(id) ? await lib.pageFor(id, b, c) : null;
+    if (detail) { out.push(...pageBlocks(b, c, detail, take)); continue; }
     const line = { in: 0, bits: [] }, rows = [], n = words ? words.c[c - 1].length : (text[b]?.[c - 1] || []).length;
     for (let v = lo; v <= Math.min(hi, n); v++) {
       const w = take(v), toks = words?.c[c - 1][v - 1]?.[0];
@@ -1822,9 +1838,16 @@ const bare = (w) => w.replace(/[\s.,;·\u0387\u05be\u05c3]+$/, "");
 const tagOf = (id, b) => (id === "orig" ? origName(b) : BIBLE.get(id).tag);
 
 // The links to the Greek and Hebrew number the words of a verse by letters only; figures such as 3,000 are counted apart.
+// Any alphabet will do. Chinese, Thai and their like are written without spaces, so there the system says where a word ends.
+// The worker in match.js uses this too, so it leans on nothing outside itself.
 function letterWords(text) {
-  let k = 0, n = 0;
-  return [...text.matchAll(/[A-Za-z]+|\d[\d,]*|[\u0370-\u03ff\u1f00-\u1fff][\u0300-\u036f\u0370-\u03ff\u1f00-\u1fff\u2019\u02bc]*|[\u05d0-\u05ea][\u0591-\u05bd\u05bf-\u05c7\u05d0-\u05ea]*/g)].map((m) => ({ k: /\d/.test(m[0]) ? -1 - n++ : k++, s: m.index, e: m.index + m[0].length, w: m[0] }));
+  let k = 0, n = 0; const out = [];
+  for (const m of text.matchAll(/\d[\d,]*|[\u0370-\u03ff\u1f00-\u1fff][\u0300-\u036f\u0370-\u03ff\u1f00-\u1fff\u2019\u02bc]*|[\u05d0-\u05ea][\u0591-\u05bd\u05bf-\u05c7\u05d0-\u05ea]*|\p{L}[\p{L}\p{M}]*/gu)) {
+    if (/\d/.test(m[0])) out.push({ k: -1 - n++, s: m.index, e: m.index + m[0].length, w: m[0] });
+    else if (/[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]/.test(m[0]) && typeof Intl.Segmenter === "function") for (const x of new Intl.Segmenter(undefined, { granularity: "word" }).segment(m[0])) out.push({ k: k++, s: m.index + x.index, e: m.index + x.index + x.segment.length, w: x.segment });
+    else out.push({ k: k++, s: m.index, e: m.index + m[0].length, w: m[0] });
+  }
+  return out;
 }
 function nextChapter(b, c, d) {
   c += d;
@@ -1982,7 +2005,7 @@ class Reader {
   nav() {
     const b = iconButton("chevron-left", "Back", () => this.back()), f = iconButton("chevron-right", "Forward", () => this.forward());
     b.disabled = !this.past.length; f.disabled = !this.future.length;
-    return h("div.lib-nav", null, iconButton(onPhone() ? "menu" : "list", onPhone() ? "Menu" : "Back to results", () => this.view.contentEl.classList.remove("lib-reading"), ".lib-only-narrow"), b, f);
+    return h("div.lib-nav", null, iconButton(onPhone() ? "menu" : "list", "Menu", () => this.view.contentEl.classList.remove("lib-reading"), ".lib-only-narrow"), b, f);
   }
   // Everything that isn't needed on the page itself.
   moreTool(items = []) {
@@ -2029,11 +2052,13 @@ class Reader {
         await this.go({ ...this.place, bibles: next }, { keep: true });
         if (beside) this.verEl.open = true; // still choosing
       } }, h("span", { text: b.orig ? (b.id === "orig" ? origName(p.book) : b.name) : b.name.replace(/ \d{4}$/, "") }), icon(on.includes(b.id) ? "check" : "minus"));
-      const spare = this.lib.toAdd();
+      const spare = this.lib.toAdd(), keyed = onlineToAdd(this.view.plugin);
       list.replaceChildren(h("label.lib-beside", { for: many.id }, many, "Side by side"),
         beside && this.english().length > 1 && window.CSS?.highlights ? h("label.lib-diffs", null, (() => { const c = h("input", { type: "checkbox" }); c.checked = !!this.opts.diffs; c.addEventListener("change", () => { this.opts.diffs = c.checked; this.view.plugin.keep(); if (c.checked) for (const s of this.sections) markDiffs(s); this.view.paint(); }); return c; })(), "Underline the differences") : "",
         h("div.lib-vers-l", null, BIBLES.map(row)),
-        spare.length ? h("div.lib-vers-l", null, h("h3.lib-h", { text: `Add to this ${device()}` }), spare.map(([id, t]) => h("button.lib-chip", { type: "button", "data-add": id, onclick: async () => { box.open = false; if (await getPacks(this.view.plugin, [id]) && this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); } }, h("span", { text: t }), h("i", { text: megabytes([id]) })))) : "");
+        this.place?.kind === "bible" ? h("div.lib-vers-l", null, h("h3.lib-h", { text: `Add to this ${device()}` }), spare.map(([id, t]) => h("button.lib-chip", { type: "button", "data-add": id, onclick: async () => { box.open = false; if (await getPacks(this.view.plugin, [id]) && this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); } }, h("span", { text: t }), h("i", { text: megabytes([id]) }))),
+          keyed.map((x) => h("button.lib-chip", { type: "button", "data-add": x.id, onclick: () => { box.open = false; new OnlineModal(this.view.plugin, this.lib.online.get(x.id), (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: x.name }), h("i", { text: "needs a key" }))),
+          h("button.lib-chip", { type: "button", "data-add": "service", onclick: () => { box.open = false; new ServiceModal(this.view.plugin, (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: "Another Bible" }), h("i", { text: "from a service" }))) : "");
     };
     box.addEventListener("toggle", () => { if (box.open) fill(); });
     fill();
@@ -2094,6 +2119,7 @@ class Reader {
       this.scrollTo(first, p.from, 0.16);
     } else if (p.at > 1) this.scrollTo(first, p.at, 0.02);
     await this.grow(1);
+    this.lib.linkSoon(this.bibles);
     if (live() && p.from) this.scrollTo(first, p.from, 0.16); // a verse near the end needed the next chapter below it
   }
   scrollTo(sec, v, share) {
@@ -2107,17 +2133,17 @@ class Reader {
   async section(b, c) {
     const ids = this.bibles, orig = ids.some((i) => BIBLE.get(i).orig);
     const [detail, sets, words, ...texts] = await Promise.all([null, Promise.all(ids.map((i) => this.lib.setting(i, b, c))), orig ? this.lib.lexicon().catch(() => null).then(() => this.lib.words(b)) : null, ...ids.map((i) => (BIBLE.get(i).orig ? null : this.lib.bible(i)))]);
-    const sec = { book: b, chapter: c, detail, sets, words };
+    const sec = { book: b, chapter: c, detail, sets, words, page: ids[0] === "prime" && detail ? detail : sets.find((x) => x?.notes.size || x?.verses.some((v) => v.xrefs.length)) || sets[0] };
     sec.texts = ids.map((id, i) => ({ id, verses: texts[i]?.[b]?.[c - 1] || [] }));
     if (ids.length > 1) sec.el = this.columns(sec, ids.includes("prime"));
-    else sec.el = sets[0] ? this.typeset({ chapter: c, detail: sets[0] }) : this.columns(sec, ids[0] === "prime");
+    else sec.el = sets[0] ? this.typeset({ chapter: c, detail: sets[0], lang: this.lib.ownBible(ids[0]) ? BIBLE.get(ids[0]).lang || "" : BIBLE.get(ids[0])?.net ? this.lib.online.get(ids[0]).about.lang : "en" }) : this.columns(sec, ids[0] === "prime");
     sec.el.dataset.b = b;
     sec.el.dataset.c = c;
     this.copying.show(sec);
     if (this.opts.diffs && this.english().length > 1) { markDiffs(sec); this.view.paint(); }
     return sec;
   }
-  english() { return this.bibles.filter((b) => !BIBLE.get(b).orig && !BIBLE.get(b).lang && b !== "vulgate"); }
+  english() { return this.bibles.filter((b) => !BIBLE.get(b).orig && !BIBLE.get(b).net && !BIBLE.get(b).lang && b !== "vulgate"); }
   // Reading runs on into the next chapter, or back into the one before.
   async grow(d) {
     const edge = this.sections[d > 0 ? this.sections.length - 1 : 0], n = edge && nextChapter(edge.book, edge.chapter, d), id = this.showing;
@@ -2182,8 +2208,8 @@ class Reader {
   }
 
   // One chapter set as in a printed Bible: paragraphs, poetry lines, headings.
-  typeset({ chapter, detail }) {
-    const page = h("article.lib-chapter", { lang: "en" });
+  typeset({ chapter, detail, lang = "en" }) {
+    const page = h("article.lib-chapter", lang ? { lang } : null);
     let block = null, line = null, verse = false, needBlock = true, needLine = false, lineCls = "", cont = false, red = false, added = false, notes = 0, letters = 0;
     const holder = () => {
       if (needBlock || !block) {
@@ -2204,7 +2230,7 @@ class Reader {
         if (!buf) return;
         const to = holder();
         if (!numbered) {
-          to.append(vi === 0 ? h("b.lib-num", { "data-v": v.v, "aria-label": `Chapter ${chapter}`, text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: String(v.v) }), ...held);
+          to.append(vi === 0 && v.v < 3 ? h("b.lib-num", { "data-v": v.v, "aria-label": `Chapter ${chapter}`, text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: String(v.v) }), ...held);
           numbered = true;
         }
         to.append(h(`span.lib-v${red ? ".lib-woc" : ""}${added ? ".lib-added" : ""}`, { "data-v": v.v, text: buf }));
@@ -2293,6 +2319,7 @@ class Reader {
     const k = this.wordAt(e, sec, v, id);
     if (k === null) return null;
     const l = await this.lib.linksAt(id, sec.book, sec.chapter, v);
+    this.coming = l.length ? null : await this.lib.wordsComing(id).then((x) => x && { ...x, k, id, sec, v }); // its links are made now, if they weren't yet
     return [...new Set(l.flatMap((x, i) => (i % 2 === 0 && x === k ? [l[i + 1]] : [])))];
   }
   // One version's words for a verse, piece by piece as they stand on the page.
@@ -2358,23 +2385,31 @@ class Reader {
     const single = this.copying.codes.size <= r.to - r.from + 1; // one passage inside one chapter
     let cites = 0;
     if (r.from && single) for (const rec of lib.recs.values()) if (hasRange(rec.r, lo, hi)) cites++;
-    const mine = this.sections.flatMap((x) => (x.detail?.verses || []).filter((v) => this.copying.has(x, v.v)).map((v) => ({ ...v, from: x.detail.notes }))), own = joinRefs(mine.flatMap((v) => v.xrefs)).slice(0, 80);
+    const mine = this.sections.flatMap((x) => (x.page?.verses || []).filter((v) => this.copying.has(x, v.v)).map((v) => ({ ...v, from: x.page.notes }))), own = joinRefs(mine.flatMap((v) => v.xrefs)).slice(0, 80);
     const refs = own.length || !r.from || !single || r.to - r.from > 9 ? own : (await Promise.all(Array.from({ length: r.to - r.from + 1 }, (_, i) => lib.crossRefs(r.book, r.chapter, r.from + i)))).flat().filter((x, i, all) => all.findIndex((y) => refText(y) === refText(x)) === i).slice(0, 40);
     if (this.sel !== s) return;
     const notes = mine.flatMap((v) => v.marks.filter((m) => m.kind === "n").map((m) => v.from.get(m.val))).filter(Boolean);
     const vs = s.toks && (r.from ? W.c[r.chapter - 1][r.from - 1] : [W.z[r.chapter], []]);
     await this.markAll(sec, s.from, s.toks);
     if (this.sel !== s) return;
-    const cards = (s.toks || []).map((i) => {
+    const helps = [], cards = (s.toks || []).map((i) => {
       const f = W.f[vs[0][2 * i]], g = W.g[vs[0][2 * i + 1]], x = lex[f[2]];
       if (!x) return h("div.lib-card", null, h("p.lib-card-w", null, h("b", { lang: isNT(r.book) ? "el" : "he", text: bare(f[0]) }), h("i", { text: f[1] }), h("span", { text: g })));
-      const uses = x[6], def = x[4].replace(/<\/?[bi]>/g, "").replace(/\s+/g, " ");
+      const uses = x[6], def = x[4].replace(/<\/?[bi]>/g, "").replace(/\s+/g, " "), mine = h("div");
+      helps.push(ownShort(this.view.plugin, f[2], x, (path, at) => this.view.go({ kind: "doc", path, at })).then((l) => mine.replaceWith(...l), (e) => console.error("Library: own dictionaries", e)));
       return h("div.lib-card", null,
         h("p.lib-card-w", null, h("b", { lang: isNT(r.book) ? "el" : "he", text: bare(f[0]) }), h("i", { text: f[1] }), h("span", { text: g })),
         h("p.lib-card-m", { text: W.p[f[3]] || "" }),
-        h("p.lib-card-d", null, "From ", h("b", { lang: isNT(r.book) ? "el" : "he", text: x[0] }), h("i", { text: ` ${x[1]}` }), `, “${x[2]}”`, def && def.length < 240 && def !== x[2] ? `: ${def}` : ""),
+        h("p.lib-card-d", null, "From ", h("b", { lang: isNT(r.book) ? "el" : "he", text: x[0] }), h("i", { text: ` ${x[1]}` }), `, “${x[2]}”`, def && def.length < 240 && def !== x[2] ? `: ${def}` : ""), mine,
         h("button.lib-btn", { type: "button", onclick: () => this.view.go({ kind: "word", id: f[2] }) }, uses > 1 ? `Word study: all ${nf.format(uses)} uses` : "Word study: used only here"));
     });
+    // The word pressed has nothing behind it yet. It is shown as soon as it does, if the same verse is still open.
+    const soon = this.coming; this.coming = null;
+    if (soon && !s.toks && soon.sec === sec && soon.v === s.at) {
+      const line = h("div.lib-card", null, h("p.lib-card-m.lib-soon", { role: "status", text: soon.text })); cards.push(line);
+      soon.then.then(async () => { if (this.sel !== s) return; const l = await this.lib.linksAt(soon.id, sec.book, sec.chapter, soon.v), t = [...new Set(l.flatMap((x, i) => (i % 2 === 0 && x === soon.k ? [l[i + 1]] : [])))]; if (this.sel !== s) return; if (t.length) this.selectVerse(sec, soon.v, "", t, soon.id); else line.remove(); }).catch((e) => console.error("Library: word", e));
+    }
+    if (helps.length) { await Promise.race([Promise.all(helps), new Promise((r) => setTimeout(r, 200))]); if (this.sel !== s) return; } // the owner's own dictionaries, there at once when they were read before
     this.trayEl.replaceChildren(
       h("div.lib-tray-top", null, h("b", { text: r.from ? this.copying.label : `${bookName(r.book)} ${r.chapter}, title` }),
         r.from ? h("button.lib-btn.lib-main", { type: "button", text: "Passage guide", onclick: () => this.view.guide("passage", this.guideRef()) }) : "",
@@ -2396,8 +2431,9 @@ class Reader {
   commentators(ref) {
     const seen = new Set(), short = (a) => a.replace(/ *\([^)]*\)/g, "").replace(/^Carl Friedrich Keil and Franz Delitzsch$/, "Keil and Delitzsch"), list = this.view.shelfOn(ref).filter((x) => x.shelf !== "Sermons" && !/^Anon/.test(x.author) && !seen.has(x.author) && seen.add(x.author));
     if (!list.length) return "";
+    const near = this.lib.onChapter(ref.book, ref.chapter), all = near.notes.length + near.books.length + this.view.shelfOn(ref).length; // what the page it opens lists, two books by one writer too
     return h("div.lib-by", null, h("h3.lib-h", { text: "Commentaries" }), h("p", null, list.slice(0, 7).map((x) => h("button.lib-by-n", { type: "button", title: x.title, text: short(x.author), onclick: (e) => this.view.openBook(x, ref, { newTab: Keymap.isModEvent(e) }) })),
-      list.length > 7 ? h("button.lib-by-n.lib-by-all", { type: "button", text: `All ${list.length}`, onclick: (e) => this.view.go({ kind: "library", q: `${bookName(ref.book)} ${ref.chapter}` }, { newTab: Keymap.isModEvent(e) }) }) : ""));
+      list.length > 7 ? h("button.lib-by-n.lib-by-all", { type: "button", text: `All ${nf.format(all)}`, onclick: (e) => this.view.go({ kind: "library", q: `${bookName(ref.book)} ${ref.chapter}` }, { newTab: Keymap.isModEvent(e) }) }) : ""));
   }
 
   // What to show when the pointer rests on a cross-reference, a footnote or a passage in a book.
@@ -2410,9 +2446,9 @@ class Reader {
       return x ? [...x.childNodes] : null;
     }
     if (el.matches(".lib-ref")) { const r = refOf(el); return [h("b", { text: `${refText(r)}, ${HOME.tag}` }), h("p", { text: verseText(prime, r, 6) })]; }
-    const art = el.closest("[data-c]"), sec = this.sections.find((s) => s.el === art), v = sec?.detail.verses.find((x) => x.v === +el.dataset.v);
+    const art = el.closest("[data-c]"), sec = this.sections.find((s) => s.el === art), v = sec?.page?.verses.find((x) => x.v === +el.dataset.v);
     if (!v) return null;
-    if (el.matches(".lib-fn")) return [h("p", null, noteText(sec.detail.notes.get(el.dataset.n) || ""))];
+    if (el.matches(".lib-fn")) return [h("p", null, noteText(sec.page.notes.get(el.dataset.n) || ""))];
     return joinRefs(v.xrefs.filter((x) => x.mark === el.dataset.x)).map((x) => this.view.refRow(x, prime));
   }
 
@@ -3027,11 +3063,12 @@ class LibraryView extends ItemView {
   }
 
   showStatus() {
-    const p = this.lib.progress || this.plugin.pdfs?.progress, what = this.lib.progress ? EDITION.mine.replace("my", "your") : "your PDFs", { getting, missed } = this.plugin;
+    const p = this.lib.progress || this.plugin.pdfs?.progress, what = this.lib.progress ? EDITION.mine.replace("my", "your") : "your PDFs", { getting, missed, linking } = this.plugin;
     this.statusEl.replaceChildren(getting ? h("div.lib-busy", { text: getting })
       : missed ? h("span", null, "The Greek and Hebrew didn't arrive. ", h("button.lib-more", { type: "button", text: "Try again", onclick: missed }))
       : p
       ? h("div.lib-progress", null, h("span", { text: `Reading ${what}: ${nf.format(p.done)} of ${nf.format(p.of)}` }), h("i", { style: `width:${((p.done / p.of) * 100).toFixed(1)}%` }))
+      : linking ? h("div.lib-busy", { text: linking })
       : !EDITION.vaultFirst || this.lib.recs.size ? "" // nothing to report
       : this.lib.busy !== false ? h("span", { text: "Getting ready" })
       : h("span", null, "Nothing to search yet. ", h("button.lib-more", { type: "button", text: "Add a folder", onclick: () => pick(this.plugin, true) })));
@@ -3118,7 +3155,7 @@ class LibraryView extends ItemView {
   }
 
   // The English versions now in use, for searching and for the label beside a passage.
-  localBibles() { const l = (this.reader?.group === "bible" ? this.reader.bibles : this.opts.bibles).filter((b) => BIBLE.has(b) && !BIBLE.get(b).orig); return l.length ? l : ["prime"]; }
+  localBibles() { const l = (this.reader?.group === "bible" ? this.reader.bibles : this.opts.bibles).filter((b) => BIBLE.has(b) && !BIBLE.get(b).orig && !BIBLE.get(b).net); return l.length ? l : ["prime"]; }
 
   // "Go to": the same choices as the box that opens over any note (quickItems in shelf.js).
   goRows(q) {
@@ -3346,7 +3383,7 @@ class LibraryPlugin extends Plugin {
     this.addSettingTab(new LibrarySettings(this.app, this));
     setUpMyBibles(this); setUpPdfs(this);
     setUpShelves(this);
-    setUpLive(this); setUpGuides(this);
+    setUpLive(this); setUpOnline(this); setUpGuides(this);
     setUpOwned(this); setUpCatalog(this);
     setUpNotes(this);
     setUpMarks(this); setUpHighlights(this);
@@ -3370,6 +3407,7 @@ class LibraryPlugin extends Plugin {
     // Someone's own Bibles stand before the Greek and Hebrew.
     for (let i = ALL_BIBLES.length - 1; i >= 0; i--) if (ALL_BIBLES[i].own) ALL_BIBLES.splice(i, 1);
     const mine = []; for (const x of this.data.myBibles || []) if (await there(`bibles/${x.id}.json`)) mine.push({ id: x.id, name: x.name, tag: x.tag, own: true, lang: x.lang || "" });
+    mine.push(...onlineBibles(this, mine));
     ALL_BIBLES.splice(ALL_BIBLES.findIndex((b) => b.orig), 0, ...mine);
     allBibles();
     oneBsb();
@@ -3409,7 +3447,7 @@ class LibraryPlugin extends Plugin {
     for (const { view } of this.app.workspace.getLeavesOfType(VIEW)) view?.again?.();
   }
   keepLast() { if (this.wrote === null) this.saving ||= {}; return this.keepNow(true); }
-  onunload() { clearTimeout(this.soon); this.keepLast(); document.body.classList.remove("lib-mytheme"); leaveNothing(this); if (window.CSS?.highlights) { for (let n = 1; n < 7; n++) CSS.highlights.delete(`lib-mk${n}`); CSS.highlights.delete("lib-match"); CSS.highlights.delete("lib-word"); CSS.highlights.delete("lib-diff"); } }
+  onunload() { this.gone = true; clearTimeout(this.lib?.linkTimer); this.lib?.linker?.terminate(); clearTimeout(this.soon); this.keepLast(); document.body.classList.remove("lib-mytheme"); leaveNothing(this); if (window.CSS?.highlights) { for (let n = 1; n < 7; n++) CSS.highlights.delete(`lib-mk${n}`); CSS.highlights.delete("lib-match"); CSS.highlights.delete("lib-word"); CSS.highlights.delete("lib-diff"); } }
   keep() { clearTimeout(this.saving); this.saving = setTimeout(() => this.keepNow(), 800); }
   // How far a book was read changes with every scroll, so by itself it is saved only every five minutes, and at the end.
   keepNow(all) { if (!this.saving) return null; clearTimeout(this.saving); this.saving = null; noteGone(this.data, this.saved); const out = toShare(this), text = asText(out); if (text === this.wrote) return null; const loud = asText({ ...out, left: null, opened: null }); if (!all && loud === this.loud) { this.saving = setTimeout(() => this.keepNow(true), Math.max(800, 3e5 - (Date.now() - (this.wroteAt || 0)))); return null; } this.wrote = text; this.loud = loud; this.wroteAt = Date.now(); this.saved = JSON.parse(JSON.stringify(this.data)); return Promise.resolve(this.saveData(out)).catch((e) => { this.wrote = null; throw e; }); } // also when Obsidian closes, so nothing marked in the last moment is lost
@@ -3433,6 +3471,7 @@ class LibrarySettings extends PluginSettingTab {
     liveSettings(el, this);
     bibleSettings(el, this);
     myBibleSettings(el, this);
+    onlineSettings(el, this);
     ownedSettings(el, this);
     highlightSettings(el, this);
     notesSettings(el, this);
@@ -3537,7 +3576,7 @@ Object.assign(Reader.prototype, {
     });
     this.drawTrail();
   },
-  localBible() { return this.bibles.find((b) => BIBLE.has(b) && !BIBLE.get(b).orig) || "prime"; },
+  localBible() { return this.bibles.find((b) => BIBLE.has(b) && !BIBLE.get(b).orig && !BIBLE.get(b).net) || "prime"; },
   drawTrail() {
     const p = this.place;
     if (p?.kind !== "bible" || !this.crumbEl) return;
@@ -3562,11 +3601,11 @@ Object.assign(Reader.prototype, {
         return;
       }
       if (this.place !== p && this.place?.work !== p.work) return;
-      if (hit?.unsure) return say(`Can't tell where ${refText(ref)} is in this book`);
+      if (hit?.unsure || hit?.mention) return say(`Can't tell where ${refText(ref)} is in this book`);
       if (!hit) return say(`Nothing here on ${refText(ref)}`);
-      const el = this.pageEl.querySelector(`[data-ref="${hit.ref}"]`);
-      if (el && hit.work === this.place.work) { this.pageEl.scrollTop += el.getBoundingClientRect().top - this.pageEl.getBoundingClientRect().top - 12; this.place.ref = hit.ref; } else await this.go({ kind: "live", work: hit.work, ref: hit.ref }, { keep: true });
-      say(`At ${refText(ref)}`);
+      const el = this.pageEl.querySelector(`[data-ref="${hit.ref}"]`), at = hit.instead || (hit.part ? { ...ref, from: 0 } : ref);
+      if (el && hit.work === this.place.work) { this.pageEl.scrollTop += (verseSpot(el, at.from) || el).getBoundingClientRect().top - this.pageEl.getBoundingClientRect().top - 12; this.place.ref = hit.ref; } else await this.go({ kind: "live", work: hit.work, ref: hit.ref, verse: at.from }, { keep: true });
+      say(hit.instead ? `Nothing on ${refText(ref)}. At ${refText(at)}` : hit.part ? `At ${refText({ ...ref, from: 0, to: 0 })}` : `At ${refText(ref)}`);
     }, asked ? 200 : 1600);
   },
 });
@@ -3626,15 +3665,15 @@ Object.assign(LibraryView.prototype, {
   // Signing in or out, by what is so now.
   account() {
     const { plugin } = this;
-    return plugin.live.on ? ["Sign out", "log-out", () => plugin.live.signOut()] : ["Sign in to the Christian Open Library", "log-in", async () => { try { await plugin.live.signIn(); new Notice("You're signed in."); } catch (x) { if (x.kind !== "cancel") new Notice(x instanceof LiveError ? x.message : "Signing in didn't work. Try again."); } }];
+    return plugin.live.on ? ["Sign out", "log-out", () => plugin.live.signOut()] : ["Sign in to the Christian Open Library", "log-in", async () => { try { await plugin.live.signIn(); await nowSignedIn(plugin); } catch (x) { if (x.kind !== "cancel") new Notice(x instanceof LiveError ? x.message : "Signing in didn't work. Try again."); } }];
   },
   settings() { this.app.setting?.open?.(); this.app.setting?.openTabById?.(this.plugin.manifest?.id); },
   footEl() {
     const row = (ic, text, run) => h("button.lib-go.lib-big", { type: "button", title: text, onclick: run }, icon(ic), h("span.lib-go-t", { text })), { plugin } = this;
-    return h("div.lib-foot", null, row("layout-panel-left", "Layouts", (e) => this.layoutMenu(e)),
+    return h("div.lib-foot", null, row("layout-panel-left", "Layouts", (e) => this.layoutMenu(e)), row("settings", "Settings", () => this.settings()),
       h("div.lib-foot-row", null,
-        iconButton("ellipsis-vertical", "More", (e) => this.reader.copying.menu(e, [["Add books and files", "plus", () => new OwnedModal(plugin, () => this.refreshStart()).open()], ["Setup guide", "list-checks", () => this.startSetup()], ["Send an idea or a problem", "message-square", () => new IdeasModal(plugin).open()], ["Support the library", "heart", () => openBrowser(GIVE.page)], ["Settings", "settings", () => this.settings()]])),
-        iconButton("circle-user-round", "The Christian Open Library: sign in or out", (e) => this.reader.copying.menu(e, [plugin.live.on && ["Signed in to the Christian Open Library", "check", () => {}], this.account()].filter(Boolean)), ".lib-user"),
+        iconButton("ellipsis-vertical", "More", (e) => this.reader.copying.menu(e, [["Add books and files", "plus", () => new OwnedModal(plugin, () => this.refreshStart()).open()], ["Setup guide", "list-checks", () => this.startSetup()], ["Send an idea or a problem", "message-square", () => new IdeasModal(plugin).open()], ["Support the library", "heart", () => openBrowser(GIVE.page)]])),
+        iconButton("circle-user-round", "The Christian Open Library: sign in or out", (e) => this.reader.copying.menu(e, [plugin.live.on && ["Signed in to the Christian Open Library", "check", () => {}], plugin.live.on && plugin.live.uninvited && [CODE_ASK, "key-round", () => new CodeModal(plugin).open()], this.account()].filter(Boolean)), ".lib-user"),
         iconButton("chevron-left", "Make this menu smaller or larger", () => this.toggleSide(), ".lib-side-btn")));
   },
 
@@ -4232,6 +4271,7 @@ EDITION.parts.push({
 // lately and the place in each, and any quote the reader saves.
 
 const LIVE_HOST = "https://mcp.christianopenlibrary.org", MCP = "2026-07-28", KEYCHAIN = EDITION.keychain, METER = "library-live-meter";
+const INVITE = "library/invitation", INVITED = "org.christianopenlibrary/invitation", TESTERS = "https://christianopenlibrary.org/testers.html";
 const LIVE_LINK = "christian-library"; // obsidian://christian-library?ref=P…
 // Where the plugin stops by itself. Following the Bible stops sooner than reading does.
 const LIVE_MAX = { minute: 24, calls: 380, read: 1400, auto: 400, words: 500 };
@@ -4264,7 +4304,7 @@ class Live {
   }
   get on() { return !!this.key?.refresh || !!this.key?.access; }
   hold(key) {
-    this.key = key; this.shut = null;
+    this.key = key; this.shut = null; if (!key) this.uninvited = null;
     try { this.app.secretStorage.setSecret(KEYCHAIN, key ? JSON.stringify(key) : ""); } catch (e) { console.error("Library: the sign-in couldn't be kept; it lasts until Obsidian closes", e); }
   }
   tell() { for (const f of this.listeners) f(); }
@@ -4311,7 +4351,7 @@ class Live {
     for (const [k, v] of Object.entries({ response_type: "code", client_id: app.client_id, redirect_uri: back, code_challenge: hash, code_challenge_method: "S256", state, ...(at.own ? { provider: "authkit" } : { scope: "openid offline_access", resource: about.resource }) })) go.searchParams.set(k, v);
     return go.href;
   }
-  signedIn(key) { this.hold(key); noteSignedIn(this.plugin, true); this.tell(); }
+  signedIn(key) { this.uninvited = null; this.hold(key); noteSignedIn(this.plugin, true); this.tell(); }
   async signInWith(step, code, done, fail, opened, bySelf, other) {
     const http = node("http"), good = (u) => this.good(u);
     if (!http && (bySelf || !byLink())) throw new LiveError("signin", "Signing in works in Obsidian on a computer.");
@@ -4361,7 +4401,7 @@ class Live {
       } catch (e) { if (e.kind === "signin" && this.key === k) { this.hold(null); this.tell(); } throw e; }
     })().finally(() => { this.renewing = null; }));
   }
-  signOut() { this.cancel?.(); this.finishing = null; if (byLink()) this.underWay(null); noteSignedIn(this.plugin, false); this.hold(null); this.kept.clear(); this.tell(); }
+  signOut() { this.cancel?.(); this.finishing = null; if (byLink()) this.underWay(null); noteSignedIn(this.plugin, false); this.hold(null); this.kept.clear(); this.tocs = null; this.tell(); }
 
   // ------------------------------------------------------------ asking
 
@@ -4373,7 +4413,8 @@ class Live {
     for (;;) {
       const now = Date.now(), times = (kept(`${METER}-minute`) || []).filter((t) => t <= now && now - t < 60000);
       if (times.length < LIVE_MAX.minute) return void keepIt(`${METER}-minute`, [...times, now]);
-      await new Promise((r) => setTimeout(r, 60050 - (now - times[0])));
+      const wait = 60050 - (now - times[0]); this.heldUntil = now + wait; // a page that waits on this says so (liveWait)
+      await new Promise((r) => setTimeout(r, wait));
     }
   }
   // by itself: true for a lookup nobody asked for, made because the Bible moved.
@@ -4386,41 +4427,61 @@ class Live {
     if (this.kept.size > 150) this.kept.delete(this.kept.keys().next().value);
     return got;
   }
+  // One request, with the sign-in renewed when it has run out.
+  async post(method, params, name) {
+    const over = () => new LiveError("signin", "Sign in to read the library."), rest = (e) => { this.quiet = Date.now() + 12e4; return e; }; // what the library can't answer now isn't asked again by itself for two minutes
+    if (this.key && this.key.until - Date.now() < 45000) await this.renew();
+    if (!this.key) throw over();
+    const send = () => { if (name) this.add(1, 0); return this.http(`${this.host}/mcp`, { method: "POST", contentType: "application/json",
+      headers: { Accept: "application/json, text/event-stream", Authorization: `Bearer ${this.key.access}`, "MCP-Protocol-Version": MCP, "Mcp-Method": method, ...(name ? { "Mcp-Name": name } : null) },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": MCP, "io.modelcontextprotocol/clientInfo": { name: "christian-open-library-obsidian", version: this.plugin.manifest?.version || "0" }, "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/ui": {} } } } } }) }).catch((e) => { throw rest(e); }); };
+    let r = await send();
+    if (r.status === 401) { await this.renew(); if (name) await this.pace(); if (!this.key) throw over(); r = await send(); }
+    if (r.status === 401) { this.hold(null); this.tell(); throw new LiveError("signin", "Your sign-in has run out. Sign in again."); }
+    if (r.status === 403) { const why = String(r.json?.error?.message || "This account can't use the library.").slice(0, 300); this.shut = { until: Date.now() + 6e5, why }; throw new LiveError("stopped", why); } // a paused account isn't asked for again and again
+    if (!r.json?.result && !(r.json?.error?.code === -32601)) throw rest(new LiveError("offline", "The library didn't answer. Try again in a moment."));
+    return r.json.result || null;
+  }
+  // While the plugin is being tested the library opens by invitation. Each person gives the code from their email once.
+  // True when this person is in, or when no invitation is needed; otherwise what the library says about it. The code isn't kept.
+  async invitation(code) {
+    const had = this.uninvited, res = await this.post(INVITE, code ? { code } : {});
+    if (!res || res.invited !== false) { this.uninvited = null; if (had || code) this.tell(); return true; }
+    const said = { why: String(res.why || "needed"), message: String(res.message || "You need an invitation to open the library here.").slice(0, 300), at: Date.now() };
+    if (said.why !== "later") this.uninvited = said;
+    return said;
+  }
   async fetch(name, args, itself) {
     if (!this.on) throw new LiveError("signin", "Sign in to read the library.");
     const m = this.meter();
     if (this.shut?.until > Date.now()) throw new LiveError("no", this.shut.why); // switched off by the library: asked again in half an hour
     if (itself && (m.read >= LIVE_MAX.auto || this.quiet > Date.now())) throw new LiveError("rest", "");
     if (m.read >= LIVE_MAX.read || m.calls >= LIVE_MAX.calls) throw new LiveError("limit", `You've reached today's reading limit. It starts again at ${resetsAt()}.`);
+    if (itself && Date.now() - this.uninvited?.at < 6e4) throw new LiveError("code", this.uninvited.message); // nor is somebody without an invitation asked about at every verse
     await this.pace();
-    if (this.key && this.key.until - Date.now() < 45000) await this.renew();
-    if (!this.key) throw new LiveError("signin", "Sign in to read the library.");
-    const send = () => (this.add(1, 0), this.http(`${this.host}/mcp`, { method: "POST", contentType: "application/json",
-      headers: { Accept: "application/json, text/event-stream", Authorization: `Bearer ${this.key.access}`, "MCP-Protocol-Version": MCP, "Mcp-Method": "tools/call", "Mcp-Name": name },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args, _meta: { "io.modelcontextprotocol/protocolVersion": MCP, "io.modelcontextprotocol/clientInfo": { name: "christian-open-library-obsidian", version: this.plugin.manifest?.version || "0" }, "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/ui": {} } } } } }) }));
-    const rest = (e) => { this.quiet = Date.now() + 12e4; return e; }; // what the library can't answer now isn't asked again by itself for two minutes
-    let r = await send().catch((e) => { throw rest(e); });
-    if (r.status === 401) { await this.renew(); await this.pace(); if (!this.key) throw new LiveError("signin", "Sign in to read the library."); r = await send().catch((e) => { throw rest(e); }); }
-    if (r.status === 401) { this.hold(null); this.tell(); throw new LiveError("signin", "Your sign-in has run out. Sign in again."); }
-    if (r.status === 403) { const why = String(r.json?.error?.message || "This account can't use the library.").slice(0, 300); this.shut = { until: Date.now() + 6e5, why }; throw new LiveError("stopped", why); } // a paused account isn't asked for again and again
-    const res = r.json?.result, text = res?.content?.[0]?.text || "";
-    if (!res) throw rest(new LiveError("offline", "The library didn't answer. Try again in a moment."));
+    const res = await this.post("tools/call", { name, arguments: args }, name), text = res?.content?.[0]?.text || "", first = text.split("\n")[0].slice(0, 300);
+    if (!res) throw new LiveError("offline", "The library didn't answer. Try again in a moment.");
+    if (res.isError && res._meta?.[INVITED]) {
+      if (res._meta[INVITED] === "later") throw new LiveError("offline", first);
+      this.uninvited = { why: "needed", message: first, at: Date.now() }; throw new LiveError("code", first);
+    }
+    this.uninvited = null;
     if (res.isError) {
       const over = /limit\b[^.:]{0,60}\breached/i.test(text);
       if (over && /daily|today|per day/i.test(text) && !/inside one book|a minute|per minute|people using this app/i.test(text)) { const n = this.meter(); this.add(Math.max(0, LIVE_MAX.calls - n.calls), 0); } // no more asking until tomorrow
       if (over) throw new LiveError("limit", /per minute|a minute/i.test(text) ? "The library is busy. Try again in a minute." : /inside one book/i.test(text) && !/for the whole library/i.test(text) ? `You've searched inside books as much as one day allows. It starts again at ${resetsAt()}.` : /whole library|together/i.test(text) ? `So many people are reading that the library has reached its limit for today. It starts again at ${resetsAt()}.` : `You've reached today's reading limit. It starts again at ${resetsAt()}.`);
-      if (/switched off/i.test(text)) this.shut = { until: Date.now() + 18e5, why: text.split("\n")[0].slice(0, 300) };
+      if (/switched off/i.test(text)) this.shut = { until: Date.now() + 18e5, why: first };
       if (/^There is no passage P\d/.test(text)) throw new LiveError("no", "That passage isn't in the library. The link may have a wrong number in it."); // an AI can miswrite one
-      throw new LiveError("no", text.split("\n")[0].slice(0, 300));
+      throw new LiveError("no", first);
     }
     this.add(0, name === "find_works" ? 0 : res.structuredContent?.view === "typed" ? 6 : name === "search_library" && args.mode !== "exact" ? 0 : (text.match(/^(?:\[\d+\] )?P\d{6,12}(?= · |$)/gm) || []).length);
     return { text, data: res.structuredContent || null };
   }
 
   async writers(ref, filters, offset, { limit = 8, ...how } = {}) { return readHits((await this.ask("find_scripture_citations", { reference: refText(ref).replace("–", "-"), limit, ...(offset ? { offset } : null), ...filters }, how)).text); }
-  async search(q, filters, exact, offset) { return readHits((await this.ask("search_library", { query: q.slice(0, 480), limit: exact ? 20 : 12, ...(exact ? { mode: "exact", ...(offset ? { offset } : null) } : null), ...filters })).text); }
+  async search(q, filters, exact, offset, { limit = exact ? 20 : 12, ...how } = {}) { return readHits((await this.ask("search_library", { query: q.slice(0, 480), limit, ...(exact ? { mode: "exact", ...(offset ? { offset } : null) } : null), ...filters }, how)).text); }
   // Present-day church documents aren't shown for reading here. The churches have the official copies.
-  async read(at, before, after) { const got = readPassages((await this.ask("read_passage", { ...at, before, after })).text); if (got.book.permitted) { this.closed.add(got.book.work); throw this.closedWork(); } return got; }
+  async read(at, before, after, how) { const got = readPassages((await this.ask("read_passage", { ...at, before, after }, how)).text); if (got.book.permitted) { this.closed.add(got.book.work); throw this.closedWork(); } return got; }
   closedWork() { return new LiveError("closed", "This church document isn't open for reading here. The church that wrote it has the official copy."); }
   // Which picture of a scan has these words, by the search the Internet Archive's own book reader uses.
   async leafBySearch({ id, q }) {
@@ -4434,7 +4495,12 @@ class Live {
     const n = w.length > 6 ? 4 : 3; if (w.length > 4) for (const few of [w.slice(0, n), w.slice(-n)]) { const at = await find(`"${few.join(" ")}"`); if (at.length === 1) return { id, leaf: at[0] }; }
     return null;
   }
-  async contents(ref) { return (await this.ask("show_page", { ref: `T${ref.slice(1)}` })).data?.contents || []; }
+  async contents(ref, how) {
+    const work = Math.floor(+ref.slice(1) / 1e5), had = (this.tocs ??= new Map()).get(work); if (had) return had;
+    const got = (await this.ask("show_page", { ref: `T${ref.slice(1)}` }, how)).data?.contents, list = Array.isArray(got) ? got.filter((x) => Array.isArray(x) && typeof x[0] === "string" && /^P\d{6,12}$/.test(x[2])) : [];
+    this.tocs.set(work, list); if (this.tocs.size > 60) this.tocs.delete(this.tocs.keys().next().value);
+    return list;
+  }
 }
 function openBrowser(url) { const shell = node("electron")?.shell; if (shell?.openExternal) shell.openExternal(url); else window.open(url); }
 
@@ -4452,6 +4518,14 @@ function readLabel(line) {
 }
 // "First Peter › F I R S T P E T E R." says the same thing twice: the second, set in spaced letters in the book, is left out of the heading.
 function onceHeads(s) { const t = (x) => x.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase(); return s.split(" › ").filter((x, i, all) => !(i && /^(?:\p{L}\.? ){3,}\p{L}\W*$/u.test(x) && t(x) === t(all[i - 1]))).join(" › "); }
+// The verses in "(cites Rom 8:38-39)" or "(comments on Gen 1:1, found by verse number)". One that names a whole chapter gives none,
+// and a long row of them is a table of contents or an index.
+function placesIn(bit) {
+  const at = [...bit.matchAll(/(\d+):(\d+)(?:-(?:(\d+):)?(\d+))?/g)].map((m) => ({ chapter: +m[1], from: +m[2], to: m[3] && m[3] !== m[1] ? 999 : +(m[4] || m[2]) }));
+  const short = !at.length && /(?:cites|comments on) (?:Obad\w*|Phi?le?m\w*|[23] John|Jude) (\d[\d, –-]*)/.exec(bit); // "Jude 5-6": books of one chapter are cited without it
+  if (short) for (const m of short[1].matchAll(/(\d+)(?:[-–](\d+))?/g)) at.push({ chapter: 1, from: +m[1], to: +(m[2] || m[1]) });
+  return Object.assign(at, { many: /…/.test(bit) || at.length > 4 });
+}
 function readBlock(block) {
   const lines = block.split("\n"), m = /^(?:\[\d+\] )?P(\d{6,12})(?: · (.*))?$/.exec(lines.shift()), x = { ref: `P${m[1]}`, work: Math.floor(+m[1] / 1e5), pages: "", section: "", match: "", note: "", who: "", ocr: false, source: "", from: "", scan: "", turns: [] };
   let rest = m[2] || "";
@@ -4460,7 +4534,7 @@ function readBlock(block) {
   for (const bit of rest.split(" · ")) {
     if (/^pp?\. \S/.test(bit) && !x.pages) x.pages = bit;
     else if (/^Match: /.test(bit)) x.match = bit.slice(7);
-    else if (/^\((?:cites|comments on) /.test(bit)) x.on = /^\(comments/.test(bit);
+    else if (/^\((?:cites|comments on) /.test(bit)) { x.on = /^\(comments/.test(bit); x.at = placesIn(bit); }
     else if (bit && bit !== "(requested passage)") parts.push(unmark(bit));
   }
   x.section = onceHeads(parts.join(" · "));
@@ -4529,6 +4603,13 @@ function cutLines(lines) {
   const most = Math.max(...lines.map((l) => l.length)), all = lines.slice(0, -1);
   return all.length > 0 && most > 55 && most < 84 && lines.slice(1).some((l) => /^\p{Ll}/u.test(l)) && all.filter((l, i) => l.length + 1 + lines[i + 1].split(" ")[0].length > most - 3).length >= all.length * 0.9;
 }
+// Where in a passage the comment on a verse begins, when it isn't at the top: "28. And we know", "Ver. 28.", "Verse 105.—".
+function verseSpot(el, verse) {
+  if (!verse) return null;
+  const is = new RegExp(`^\\W*(?:(?:verse|ver|v)s?\\b\\.? *)?${verse}(?![\\d:]| *[-–] *\\d)`, "i"), text = (x) => [...x.childNodes].filter((n) => !n.classList?.contains("lib-pn")).map((n) => n.textContent).join("");
+  const all = [...el.querySelectorAll("p, blockquote, h4")].filter((x) => !x.parentElement.closest("blockquote")), at = all.findIndex((x) => is.test(text(x)));
+  return at > 0 ? all[at] : null;
+}
 function passageBody(text, ocr) {
   return text.replace(/^[ \t]*_{6,}[ \t]*$/gm, "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean).map((para) => {
     const head = /^#{1,6} +(.*)$/s.exec(para);
@@ -4558,12 +4639,50 @@ const YEARS = /^(?:(?:c|ca|b|d|fl|r|est)\. |(?:founded|renewed|early|mid|late|tr
 const yearsOf = (who) => who.split("(").map((x) => x.split(/, |\)/)[0].trim()).find((x) => YEARS.test(x)) || "";
 const workLine = (x) => [x.title, x.year].filter(Boolean).join(", ");
 
+// ---------------------------------------------------------------- the code from an invitation
+
+const SAME_ADDRESS = "Sign in with any email address. If you use more than one device, use the same address on each one.";
+const CODE_ASK = "Paste your code", CODE_ABOUT = "It's in your invitation email. You only do this once.", CODE_IN = "You're in. On your other devices, sign in with the same email address.";
+// The box itself. done: once the library has let this person in.
+function codeBox(live, done) {
+  const box = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", autocapitalize: "characters", "aria-label": "Your code", placeholder: "ABCD-1234-EFGH" }), said = h("p.lib-own-said", { role: "status" }), link = (text, onclick) => h("button.lib-more", { type: "button", text, onclick }), out = () => live.signOut();
+  const go = h("button.lib-btn.lib-main", { type: "button", text: "Open the library", onclick: async () => {
+    const typed = box.value.trim(), code = /[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}(?![0-9a-z])/i.exec(typed)?.[0] || typed.slice(0, 100); // copied with the words around it, the code alone is sent
+    if (!code) return void box.focus();
+    go.disabled = true; said.textContent = "One moment…"; let got;
+    try { got = await live.invitation(code); } catch (e) { got = { message: e instanceof LiveError ? e.message : "That didn't work. Try again." }; if (!(e instanceof LiveError)) console.error("Library: code", e); }
+    go.disabled = false;
+    if (got === true) { box.value = ""; said.textContent = ""; return done?.(); }
+    said.textContent = got.message; again.hidden = got.why !== "used"; had.hidden = !again.hidden; box.focus();
+  } }), again = h("button.lib-btn", { type: "button", hidden: true, text: "Sign out", onclick: out }), had = h("p", null, "Used your code already? ", link("Sign out", out), " and sign in with the same email address you used then.");
+  box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !go.disabled) { e.preventDefault(); go.click(); } });
+  return h("div.lib-code", null, box, said, h("p.lib-live-acts", null, go, again), had, h("p", null, "No code? ", link("Sign up to test", () => openBrowser(TESTERS))));
+}
+class CodeModal extends (Modal || class {}) {
+  constructor(plugin, done) { super(plugin.app); this.plugin = plugin; this.done = done; }
+  onOpen() {
+    const { contentEl, plugin: { live } } = this, over = () => { if (!live.on || !live.uninvited) this.close(); };
+    contentEl.classList.add("lib-root", "lib-copy", "lib-own");
+    contentEl.append(h("h2", { text: CODE_ASK }), h("p.lib-own-p", { text: CODE_ABOUT }), codeBox(live, () => new Notice(CODE_IN, 9000)));
+    live.listeners.add(over); this.off = () => live.listeners.delete(over);
+  }
+  onClose() { this.off?.(); this.contentEl.replaceChildren(); this.done?.(); }
+}
+// Signed in from the menu or the settings: it says so, or asks for the code if no open page does.
+async function nowSignedIn(plugin, done) {
+  const got = await plugin.live.invitation().catch(() => true);
+  if (got === true) { new Notice("You're signed in."); return done?.(); }
+  if ([...document.querySelectorAll(".lib-code")].some((x) => x.offsetParent)) return done?.();
+  if (plugin.live.uninvited) new CodeModal(plugin, done).open(); else { new Notice(got.message, 9000); done?.(); }
+}
+
 // ---------------------------------------------------------------- its pages: writers on a verse, searching, a book, its contents, its printed page
 
 Object.assign(Reader.prototype, {
 
   // What to show instead of a page: signing in, or what went wrong, in words.
   liveTrouble(e, again) {
+    if (e.kind === "code" && this.live.on) return h("div.lib-live-note.lib-own", null, h("h2", { text: CODE_ASK }), h("p", { text: CODE_ABOUT }), codeBox(this.live, () => new Notice(CODE_IN, 9000)));
     const { live } = this, button = (text, onclick) => h("button.lib-btn.lib-main", { type: "button", text, onclick });
     if (e.kind === "signin" || !live.on) {
       const say = h("p.lib-live-say", { "aria-live": "polite" }), b = button("Sign in", async () => {
@@ -4573,7 +4692,7 @@ Object.assign(Reader.prototype, {
       }), stop = h("button.lib-more", { type: "button", hidden: true, text: "Cancel", onclick: () => live.cancel?.() });
       if (signedBefore(this.live.plugin)) return h("div.lib-live-note", null, h("h2", { text: "Sign in again" }), h("p", { text: "Your sign-in has run out. Once you're back in, this page picks up where you were." }), h("p.lib-live-acts", null, b, stop), say);
       return h("div.lib-live-note", null, h("h2", { text: "The Christian Open Library" }), h("p", { text: "Read the Church Fathers, the Reformers, the Puritans and thousands of other old Christian writers beside your Bible. Open any verse to see who wrote about it." }),
-        h("p", { text: `It's free. You sign in once, in your browser. Books open here a few passages at a time as you read, and only the quotes you save are kept on this ${device()}.` }), h("p.lib-live-acts", null, b, stop), say);
+        h("p", { text: `It's free. You sign in once, in your browser. Books open here a few passages at a time as you read, and only the quotes you save are kept on this ${device()}.` }), h("p", { text: SAME_ADDRESS }), h("p.lib-live-acts", null, b, stop), say);
     }
     if (!(e instanceof LiveError)) console.error("Library: open library", e);
     const el = h("div.lib-live-note", null, h("p", { text: e instanceof LiveError ? e.message : "That couldn't be shown." }), e.kind === "offline" || !(e instanceof LiveError) ? h("p", null, button("Try again", again)) : "");
@@ -4583,7 +4702,12 @@ Object.assign(Reader.prototype, {
   liveWait(text) {
     const el = h("p.lib-empty.lib-busy", { text });
     this.pageEl.replaceChildren(h("div.lib-live-list", null, el)); this.pageEl.scrollTop = 0;
-    setTimeout(() => { if (el.isConnected) el.textContent = `${text.replace(/…$/, "")}. This is taking longer than usual…`; }, 7000);
+    const from = Date.now(), tick = setInterval(() => {
+      if (!el.isConnected) return clearInterval(tick);
+      const left = Math.ceil(((this.live.heldUntil || 0) - Date.now()) / 1000), slow = Date.now() - from > 7000;
+      const now = left > 1 ? `Many books were opened in the last minute, so this one waits a little: ${left} seconds.` : slow ? `${text.replace(/…$/, "")}. This is taking longer than usual…` : text;
+      if (el.textContent !== now) el.textContent = now;
+    }, 500);
     return el;
   },
   remembered(x) { return this.opts.live.books[x] || null; },
@@ -4614,7 +4738,7 @@ Object.assign(Reader.prototype, {
   // `bare` leaves out what the passage says; `more` is a word on which passage this is, when the book was listed above.
   hitRow(x, ref, { bare, more } = {}) {
     if (x.permitted) return "";
-    const open = (e) => this.view.openFirst(x, { kind: "live", ref: x.ref, work: x.work }, { newTab: Keymap.isModEvent(e) });
+    const open = (e) => this.view.openFirst(x, { kind: "live", ref: x.ref, work: x.work, ...(ref?.from ? { verse: ref.from } : null) }, { newTab: Keymap.isModEvent(e) });
     this.lastSeen(x);
     return h("button.lib-hit", { type: "button", "data-ref": x.ref, onclick: open }, h("span.lib-hit-t", null, h("b", { text: x.author || x.title }), h("i", { text: yearsOf(x.who) })),
       h("span.lib-hit-m", { text: [x.author ? workLine(x) : x.year, x.pages || more].filter(Boolean).join(", ") }), bare ? "" : h("span.lib-hit-p", { text: taste(x, ref) }), this.view.isMine(x) ? h("span.lib-hit-n", { text: "Opens your own copy" }) : "", x.note ? h("span.lib-hit-n", { text: x.note }) : "");
@@ -4701,10 +4825,10 @@ Object.assign(Reader.prototype, {
     this.liveBar(p);
     if (!this.live.on) return void this.pageEl.replaceChildren(this.liveTrouble({ kind: "signin" }));
     this.liveWait("Opening the book…");
-    let got;
+    let got, note = "";
     if (p.find) { // opened at a passage: found first, then read there
       const named = refText(p.find);
-      try { const x = await this.placeInLive(p); if (!live()) return; if (x?.ref) p = { kind: "live", work: x.work, ref: x.ref }; else { p = { kind: "live", work: p.work, ref: p.ref, first: true }; new Notice(`${named} couldn't be found in this book, so it opens at the beginning.`); } } catch (e) { return void (live() && this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })))); }
+      try { const x = await this.placeInLive({ ...p, still: live }); if (!live()) return; if (x?.ref) { note = placeNote(x, p.find); p = { kind: "live", work: x.work, ref: x.ref, verse: x.mention || x.part ? 0 : (x.instead || p.find).from }; } else { p = { kind: "live", work: p.work, ref: p.ref, first: true }; note = `${named} couldn't be found in this book, so it opens at the beginning.`; } } catch (e) { return void (live() && this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })))); }
     }
     const first = p.first ? `P${p.work}00001` : p.ref;
     try { got = p.page ? await this.live.read({ work_id: p.work, page: p.page }, 0, 5) : await this.live.read({ ref: first }, p.first ? 0 : 1, p.first ? 5 : 4); } catch (e) {
@@ -4804,8 +4928,11 @@ Object.assign(Reader.prototype, {
     this.pageEl.replaceChildren(page);
     this.pageEl.scrollTop = 0;
     const spot = page.querySelector(`[data-ref="${start}"]`);
-    if (spot && spot !== page.querySelector(".lib-psg")) { spot.classList.add("lib-here-psg"); this.pageEl.scrollTop += spot.getBoundingClientRect().top - this.pageEl.getBoundingClientRect().top - (onTablet() ? 14 : 40); }
+    if (spot && spot !== page.querySelector(".lib-psg")) spot.classList.add("lib-here-psg");
+    const to = spot && (verseSpot(spot, p.verse) || (spot !== page.querySelector(".lib-psg") && spot));
+    if (to) this.pageEl.scrollTop += to.getBoundingClientRect().top - this.pageEl.getBoundingClientRect().top - (onTablet() ? 14 : 40);
     trail();
+    if (note) new Notice(note, 7000); // with the page there to read it by
     if (near()) down();
   },
 
@@ -4934,17 +5061,18 @@ Object.assign(LibraryView.prototype, {
 });
 function liveSettings(el, tab) {
   const { plugin } = tab, { live } = plugin, m = live.meter(), again = () => tab.display();
-  new Setting(el).setName("Christian Open Library").setDesc(live.on ? `Signed in. Read today: ${nf.format(m.read)} of about ${nf.format(LIVE_MAX.read)} passages.` : "Sign in to read old Christian writers beside your Bible. It's free.")
-    .addButton((b) => b.setButtonText(live.on ? "Sign out" : "Sign in").onClick(async () => {
+  const row = new Setting(el).setName("Christian Open Library").setDesc(live.on && live.uninvited ? `Signed in. To open the library, paste your code. ${CODE_ABOUT}` : live.on ? `Signed in. Read today: ${nf.format(m.read)} of about ${nf.format(LIVE_MAX.read)} passages.` : "Sign in to read old Christian writers beside your Bible. It's free.");
+  if (live.on && live.uninvited) row.addButton((b) => b.setButtonText(CODE_ASK).onClick(() => new CodeModal(plugin, again).open()));
+  row.addButton((b) => b.setButtonText(live.on ? "Sign out" : "Sign in").onClick(async () => {
       if (live.on) { live.signOut(); return again(); }
       if (!byLink()) new Notice("Finish signing in in your browser."); // there, the sign-in says what to do itself
-      try { await live.signIn(); new Notice("You're signed in."); } catch (e) { if (e.kind !== "cancel") new Notice(e instanceof LiveError ? e.message : "Signing in didn't work. Try again."); }
+      try { await live.signIn(); return void await nowSignedIn(plugin, again); } catch (e) { if (e.kind !== "cancel") new Notice(e instanceof LiveError ? e.message : "Signing in didn't work. Try again."); }
       again();
     }));
   new Setting(el).setName("Folder for saved quotes").setDesc("Quotes you save from the open library go here, one note for each book.").addText((t) => t.setPlaceholder(plugin.app.vault.getAbstractFileByPath("Quotes") ? "Quotes" : "Library quotes").setValue(plugin.data.live.folder).onChange((v) => { plugin.data.live.folder = v.trim(); plugin.keep(); }));
 }
 
-Object.assign(module.exports.test, { Live, LiveError, readHits, readWorks, readPassages, inlineText, passageBody, flat, taste });
+Object.assign(module.exports.test, { Live, LiveError, CodeModal, readHits, readWorks, readPassages, inlineText, passageBody, flat, taste, verseSpot });
 // ---------------------------------------------------------------- the open library's shelves: every book it has, by name
 // The list of titles and writers is the one on christianopenlibrary.org, the same as its Browse page. It is kept here, so the
 // library's books stand on the shelves and beside each passage without asking anyone. The words of a book come when it is opened.
@@ -4998,13 +5126,24 @@ function slimList(full) {
 const NUMBERED = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"];
 const numeral = (s) => { const n = { i: 1, v: 5, x: 10, l: 50, c: 100 }; let t = 0; [...s.toLowerCase()].forEach((c, i, a) => { t += n[c] < (n[a[i + 1]] || 0) ? -n[c] : n[c]; }); return t; };
 // Whether a passage stands under that chapter's heading: "CHAPTER IV." with the book's name near it, or "Ephesians 4:1-16" at its head.
-function opensChapter(x, { book, chapter }) {
+// one: the book is on that book of the Bible alone, so its name in the text will do. In a book on many it must stand in the heading.
+function opensChapter(x, { book, chapter }, one) {
   const is = (s) => (/^\d/.test(s) ? +s : numeral(s)) === chapter, from = TITLES[book].source.replace("(?! [A-Z][a-z])", ""), name = new RegExp(from, "i"); // a heading can be in capitals
   if (oneChapter(book) && name.test(x.section)) return true;
-  if ([...x.section.matchAll(/\b(?:chap(?:ter)?|psalm)\b\.? *(\d+|[ivxlc]+)\b/gi)].some((m) => is(m[1])) && name.test(`${x.section} ${x.text}`)) return true;
+  if ([...x.section.matchAll(/\b(?:chap(?:ter)?|psalm)\b\.? *(\d+|[ivxlc]+)\b/gi)].some((m) => is(m[1])) && name.test(one ? `${x.section} ${x.text}` : x.section)) { const l = placeLines(x.text).filter((y) => y.book === book); return !l.length || l.some((y) => y.ch <= chapter && y.last >= chapter); }
   const at = new RegExp(`${from}[.,]? *(?:chap(?:ter|\\.)? *)?(\\d+|[ivxlc]+)\\b`, "i");
-  return [x.section, x.text.slice(0, 60)].some((s) => { const m = at.exec(s); return !!m && is(m[1]); });
+  return [x.section, x.text.slice(0, 60)].some((s, i) => { const m = at.exec(s); return !!m && is(m[1]) && (!i || /^[\W\d]*$/.test(s.slice(0, m.index))); }); // the text must begin with it
 }
+// A sermon's or a chapter's text, given with its place: "'If children, then heirs.'—ROMANS viii. 17."
+function textIs(x, { book, chapter }) {
+  const m = new RegExp(`[—–-] ?(?:St\\.? )?${TITLES[book].source.replace("(?! [A-Z][a-z])", "")}[.,]? *(\\d+|[ivxlc]+)\\b`, "i").exec(x.text.slice(0, 1200));
+  return !!m && (/^\d/.test(m[1]) ? +m[1] : numeral(m[1])) === chapter;
+}
+// A table of contents names every passage and speaks of none: by its heading, or by its lines, most of them short and ending in a page number.
+const LIST_HEAD = /^\W*(?:(?:the|a|an|general|analytical|brief|short) )*(?:(?:table|index|summary) of (?:the )?)?(?:contents?\b\W*(?:(?:of|to) (?:the )?(?:\w+ )?(?:vol|book|work|part)\w*.{0,20})?|ind(?:ex|ices)\b.*)$/i;
+const isList = (x) => { const s = x.section || ""; if (x.at?.many || s.split(" › ").some((h) => LIST_HEAD.test(h))) return true; const l = x.text.split("\n").map((y) => y.trim()).filter(Boolean), n = l.filter((y) => y.length < 90 && (/[^\d:. ]\W*\d{1,3}$/.test(y) || /^[ivxlc\d.,:;()\s–-]+ \d{1,3}$/i.test(y))).length;
+  if (new Set(placeLines(x.text).map((p) => `${p.book} ${p.ch}`)).size > 3) return true; // "Psalm 7", "Psalm 8" and on, one under the other
+  return (l.length > 6 && n > l.length / 2) || (n > 2 && /\b(?:contents|index)\b/i.test(s)); };
 function chaptersIn(title, b) {
   const most = BOOKS[b][2], fit = (x, y) => (x >= 1 && y >= x && y <= most ? [x, y] : null), name = BOOKS[b][0].replace(/^\d /, "").replace(/^Psalm$/, "Psal(?:ms?|ter|me|mes)");
   const v = (s) => (/^\d/.test(s) ? +s : numeral(s));
@@ -5113,24 +5252,6 @@ Object.assign(LibraryView.prototype, {
 });
 
 Object.assign(Reader.prototype, {
-  // Where a book speaks of a passage: its comment on it, or else the first place that names it. One question to the library.
-  // In a volume on several books of the Bible ("Romans to Revelation") a place that only names the passage may belong to
-  // another book, so a search inside the volume looks for the chapter's own heading. Without one the reader is told that the
-  // passage isn't found. When the book only follows the Bible by itself, nothing is searched and it stays where it is.
-  async placeInLive(p) {
-    const { find: ref } = p, vols = p.vols?.length > 1 ? p.vols : null, look = async (r) => {
-      const { hits } = await this.live.writers(r, vols ? { author: p.author } : { work_id: p.work }, 0, { limit: vols ? 8 : 3, itself: p.itself }), mine = hits.filter((x) => (vols || [p.work]).includes(x.work));
-      return mine.find((x) => x.on) || mine[0];
-    };
-    const sure = (x) => x && (x.on || titleBooks(x.title).size < 2);
-    let hit = await look(ref);
-    if (!sure(hit) && ref.from && !p.itself) { const near = await look({ ...ref, from: 0, to: 0 }); if (!hit || sure(near)) hit = near; }
-    if (!hit || sure(hit)) return hit;
-    if (p.itself) return { unsure: true };
-    const { hits } = await this.live.search(`${bookName(ref.book)} chapter ${ref.chapter}`, { work_id: hit.work }).catch(() => ({ hits: [] }));
-    return hits.find((x) => x.match !== "loose" && opensChapter(x, ref)) || null;
-  },
-
   // ------------------------------------------------------------ the Library page: the reader's own books and the open library's, on one set of shelves
   async showLibrary(p) {
     const { lib, view } = this, { plugin } = view, { catalog } = plugin, find = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": "Find by title, writer or passage", placeholder: "Title, writer or passage" });
@@ -5221,7 +5342,245 @@ function setUpCatalog(plugin) {
   plugin.catalog = new Catalog(plugin);
   plugin.app.workspace.onLayoutReady(() => { plugin.catalog.load(); });
 }
-Object.assign(module.exports.test, { slimList, chaptersIn, opensChapter, setName, Catalog });
+Object.assign(module.exports.test, { slimList, chaptersIn, opensChapter, isList, textIs, setName, Catalog });
+// ---------------------------------------------------------------- where a book of the library speaks of a passage
+// First the library's own mark: its comment on the verse. Without one, the book's own contents lead to the chapter and the verse
+// numbers in the text to the place, as a reader would leaf to it. Then the verse's words, then the nearest comment the library
+// has marked. What is only a mention, or only the chapter, is told as that, and nothing is opened without a word.
+
+// Names as old printers set them: IOB, RVTH, Psalmes, Esay.
+const OLD_SPELLING = { psalms: "psalm", psalme: "psalm", psalmes: "psalm", psalter: "psalm", psal: "psalm", psa: "psalm", ps: "psalm", marke: "mark", ester: "esther", hester: "esther", esay: "isaiah", esaiah: "isaiah", esaias: "isaiah", jeremie: "jeremiah", jeremy: "jeremiah", ezechiel: "ezekiel", osee: "hosea", hoseah: "hosea", jonas: "jonah", micheas: "micah", michah: "micah", habakkuck: "habakkuk", habakuk: "habakkuk", habacuc: "habakkuk", zephanie: "zephaniah", haggay: "haggai", haggeus: "haggai", zachariah: "zechariah", zacharie: "zechariah", zachary: "zechariah", malachie: "malachi", malachy: "malachi", mathew: "matthew", timothie: "timothy", hebrewes: "hebrews", romanes: "romans", actes: "acts", kinges: "kings", galathians: "galatians", josua: "joshua", joshuah: "joshua", revelations: "revelation", apocalypse: "revelation", canticles: "song", canticle: "song", proverbes: "proverbs", nehemias: "nehemiah", levit: "leviticus" };
+const BY_NAME = new Map(), NTHS = { first: 1, second: 2, third: 3, i: 1, ii: 2, iii: 3, 1: 1, 2: 2, 3: 3, "1st": 1, "2nd": 2, "2d": 2, "3rd": 3, "3d": 3 };
+BOOKS.forEach(([name, short], i) => {
+  const m = /^([1-3]) (.+)$/.exec(name), put = (w, n) => { const e = BY_NAME.get(w) || {}; e[n] ??= i; BY_NAME.set(w, e); };
+  for (const a of [m ? m[2].toLowerCase() : name === "Song of Solomon" ? "song" : name.toLowerCase(), ...short.split(" ")]) { const k = /^([1-3])([a-z]+)$/.exec(a); if (k) { put(k[2], +k[1]); put(a, 0); } else put(a, m ? +m[1] : 0); }
+});
+const nameOf = (w) => { const j = w.replace(/vv/g, "w").replace(/^i(?=[aeouv])/, "j"); for (const x of [w, j, j.replace(/v/g, "u")]) { const y = OLD_SPELLING[x] || x; if (BY_NAME.has(y)) return y; } return ""; };
+const LONG_NAMES = new Set(BOOKS.map(([n]) => (n === "Song of Solomon" ? "song" : n.replace(/^\d /, "").toLowerCase())));
+const NUM = "(\\d{1,3}|[ivxlc]{1,9})(?![a-z])", TAIL = `(?:\\s*[:.,]\\s*(?:vers?\\w*\\.? *)?(\\d{1,3})(?!\\d)(?:\\s*[-–—]\\s*(\\d{1,3})(?![\\d:]))?)?`;
+const CHAPTER_AT = new RegExp(`^[\\s.,:]*(?:chap(?:ter|t)?s?\\b\\.? *)?${NUM}${TAIL}`, "i"), CHAPTER_ON = new RegExp(`\\bchap(?:ter|t)?s?\\b\\.? *${NUM}${TAIL}`, "i"), IN_BRACKETS = new RegExp(`\\((?:chap\\.? *)?([ivxlc]{1,9})\\b\\.?(?: *(\\d{1,3})(?:\\s*[-–—]\\s*(\\d{1,3})(?![\\d:]))?)?`, "i"), VERSES_ON = /(?:^|\()\W*(?:verses?|vers?|vv?)\b\W{0,3}(\d{1,3})(?:\s*[-–—]\s*(\d{1,3}))?/i;
+const count = (s) => (/^\d/.test(s) ? +s : numeral(s));
+// What a heading says of its place in the Bible, read after the ones above and before it: { book, ch, v, to, last }. Null when nothing.
+function headingAt(said, was) {
+  const h = unmark(said).normalize("NFD").replace(/\p{M}/gu, "").replace(/ſ/g, "s").replace(/[❧¶*]/g, " ").replace(/\bS(?:t|aint)\b\.?/gi, " ").slice(0, 300), words = [...h.toLowerCase().matchAll(/[a-z0-9]+/g)].map((m) => ({ w: m[0], at: m.index, end: m.index + m[0].length }));
+  const place = (book, m, rest) => { // m: chapter, verse, last verse
+    const ch = count(m[1]), more = /^[\s.,]*(?:[-–—,]|and|to)\s*(?:chap\.? *)?([ivxlc]{1,9}|\d{1,3}(?=\W*$))\b/i.exec(rest), list = [...rest.matchAll(/^[\s.,]*[ivxlc]{1,9}\b|,\s*([ivxlc]{1,9})\b/gi)].pop(), last = more ? count(more[1]) : 0, end = Math.max(last, list?.[1] ? count(list[1]) : 0);
+    if (oneChapter(book) && ch > 1 && !m[2]) return { book, ch: 1, v: ch, to: ch, last: 1 };
+    return ch >= 1 && ch <= BOOKS[book][2] ? { book, ch, v: +(m[2] || 0), to: +(m[3] || m[2] || 0), last: end > ch && end <= BOOKS[book][2] ? end : ch } : null;
+  };
+  for (const [i, x] of words.entries()) {
+    const name = nameOf(x.w); if (!name) continue;
+    const by = BY_NAME.get(name), nth = words.slice(0, i).map((y) => NTHS[y.w]).filter(Boolean).pop(), letter = /epistle/i.test(h), book = name === "john" && (letter || NTHS[words[i - 1]?.w]) ? by[nth] : by[0] ?? by[nth]; if (book === undefined) continue;
+    const m = CHAPTER_AT.exec(h.slice(x.end)), got = m && !(m[1] === "i" && /^ [A-Za-z]/.test(h.slice(x.end + m[0].length))) && place(book, m, h.slice(x.end + m[0].length)); if (got) return got;
+    if (!LONG_NAMES.has(name)) continue;
+    const alone = !words.some((y, k) => k !== i && !NTHS[y.w] && !/^(?:the|of|to|and|book|booke|psalms|solomon|songs|acts|apostles|general|generall|epistle|gospel|according|divine)$/.test(y.w));
+    if (h.length < 130 && (alone || /\b(?:booke?|gospell?|epistle|prophe\w+|prophesies?)\b/i.test(h))) { const c = CHAPTER_ON.exec(h); return (c && place(book, c, h.slice(c.index + c[0].length))) || { book, ch: 0, v: 0, to: 0, last: 0 }; }
+  }
+  if (!was || was.book < 0) return null;
+  let m = CHAPTER_ON.exec(h); if (m) return place(was.book, m, h.slice(m.index + m[0].length));
+  if (was.ch && (m = VERSES_ON.exec(h)) && !/^\W*v\W/i.test(m[0])) return { ...was, v: +m[1], to: +(m[2] || m[1]), last: was.ch };
+  if (was.ch && (m = IN_BRACKETS.exec(h))) return place(was.book, m, h.slice(m.index + m[0].length).replace(/^\s*\)[\s\S]*/, ""));
+  if (was.ch && (m = /\((\d{1,3})(?:\s*[-–—,]\s*(\d{1,3}))?\)/.exec(h))) return { ...was, v: +m[1], to: +(m[2] || m[1]), last: was.ch };
+  return null;
+}
+// The lines of a passage that hold a place and nothing else, "Luke viii. 1-18.", "1 John 5:13": what follows is on that.
+const ONLY_PLACE = /^\W*(?:(?:[1-3]|i{1,3})\b\.? ?)?\p{L}[\p{L}.]*(?: of \p{L}+)?,? *(?:chap(?:ter|\.)? *)?(?:\d{1,3}|[ivxlc]{1,9})\b(?:[.:,]? *\d{1,3}(?:\s*[-–—]\s*(?:(?:\d{1,3}|[ivxlc]{1,9})[.:] *)?\d{1,3})?)?\W*$/iu;
+const placeLines = (text) => text.split("\n").map((l) => l.replace(/[*_>#\\]/g, "").trim()).filter((l) => l.length < 48 && ONLY_PLACE.test(l)).map((l) => headingAt(l, null)).filter((x) => x?.ch);
+// The books of the Bible whose chapters aren't what a book's own chapters count: "CHAPTER XXVI." in a book on Luke.
+function ownNumbers(contents, about) {
+  const past = new Set(); let book = about, was = 0;
+  for (const [h] of contents) { const x = headingAt(h, null), m = !x && CHAPTER_ON.exec(unmark(h)); if (x) { if (x.book !== book) was = 0; book = x.book; } else if (m && book >= 0) { const n = count(m[1]); if (n > BOOKS[book][2] && n === was + 1) past.add(book); was = n; } } // one after the other: a misprint isn't one
+  return past;
+}
+// A passage cut at the lines that open a chapter, "CHAP. II.": [chapter or 0, text]. What stands before the first belongs to the chapter before it.
+const OPENS = /^\W*(?:chap(?:ter|t)?|psalm)\b\.? *(\d{1,3}|[ivxlc]{1,9})\b\W*(?=$|vers?\b|\d)/i;
+function byChapter(text) {
+  const out = [[0, []]];
+  for (const l of text.split("\n")) { const t = l.replace(/[*_>#\\]/g, "").trim(), m = OPENS.exec(t); if (m) out.push([count(m[1]), [t.slice(m[0].length)]]); else out.at(-1)[1].push(l); }
+  if (out.length > 1) out[0][0] = out[1][0] - 1 || -1;
+  return out.map(([c, l]) => [c, l.join("\n")]);
+}
+const LITTLE = /^(?:that|with|this|from|have|were|shall|unto|which|they|them|said|then|there|when|will|into|upon|also|hath|thou|thee|their|your|what|first|verse|verses|chapter|psalm)$/;
+// The verses a passage has at the head of its paragraphs: "V. 12.", "Verse 105.—", "28. And we know". A bare number can count
+// something else, so it needs a word of its verse after it.
+function versesIn(text, verseWords) {
+  const out = [];
+  for (const para of text.replace(/\s?\[p\. [^\]\n]{1,14}\]/g, "").split(/\n{2,}/)) {
+    const t = para.replace(/[*_>#\\]/g, "").trim(), put = (n, to, marked, rest) => {
+      const v = +n, m = +(to || n); if (!v || m < v || m > 176) return;
+      if (!marked) { const own = verseWords(v); if (!own || !plain(rest).split(" ").slice(0, 16).some((w) => w.length > 3 && !LITTLE.test(w) && own.has(w))) return; }
+      out.push({ v, m, own: !marked });
+    };
+    const span = /^\((\d{1,3})\s*[-–—]\s*(\d{1,3})\)/.exec(t); if (span) { put(span[1], span[2], true, ""); continue; } // "(6-8) These directions"
+    const h = /^[^\p{L}\p{N}]{0,4}(?:(verses?|vers?|vv?)\b\W{0,3})?(\d{1,3})(?![\d\]])(?:\s*(?:[-–—,&]|and|to)\s*(\d{1,3})(?![\d:]))?(?!\s*[:.]\s?\d)/iu.exec(t);
+    if (h) put(h[2], h[3], !!h[1], t.slice(h[0].length, h[0].length + 200));
+    for (const x of t.slice(h ? h[0].length : 0).matchAll(/[.;:!?\])"”]\s+(?:V|v|Ver|ver|VER|Verse|VERSE)s?\.? ?(\d{1,3})(?:[-–—](\d{1,3}))?[.\])—]/g)) if (!/(?:\d|\b[ivxlc]+)\W*$/i.test(t.slice(0, x.index + (h ? h[0].length : 0)))) put(x[1], x[2], true, ""); // not "Luke Chapter 16. ver. 9."
+  }
+  return out;
+}
+// A few words in a row for the exact search, with as few of the commonest as can be: rare words are found sooner. Nothing when a
+// verse has none.
+const EVERYWHERE = new Set("the and of to in that a is it for his he with as not be by which this but they are i all or their was from at have him my on you we who no if so an our them thou thy thee ye me your shall will had were when there then her she hath one what these into up do unto may been also any more than out now upon such us how its did can said".split(" ")), OFTEN = new Set("lord god man men day days things thing people king house land come came went great good make made know see give given take son sons father children israel hand saith saying before after let every own word words name heart earth heaven christ jesus life am art because against over down away therefore let neither nor even like through forth called behold".split(" "));
+function phraseOf(verse) {
+  const w = plain(verse).split(" ").filter(Boolean); let best = null;
+  for (let i = 0; i < w.length; i++) for (let n = 3; n <= 6 && i + n <= w.length; n++) {
+    const few = w.slice(i, i + n), rare = few.filter((x) => x.length > 3 && !EVERYWHERE.has(x) && !OFTEN.has(x)).length, cost = few.filter((x) => EVERYWHERE.has(x)).length * 25 + few.filter((x) => OFTEN.has(x)).length * 6;
+    if (rare < 2 || few.join("").length < 10) continue;
+    const s = cost - n * 6 - rare; if (!best || s < best.s) best = { s, say: few.join(" "), cost };
+  }
+  return best && best.cost < 90 ? best.say : "";
+}
+
+// Whether a passage that names a verse is the comment on it: the verse's number stands at the head of a paragraph, or its place
+// alone on a line, and nothing says that it is another chapter's.
+// one: the book is on that book of the Bible alone. In a book on many, a number and a margin note aren't enough: Leviticus cites Hebrews too.
+function standsIn(x, ref, words, one) {
+  // "Psalm 103:6-14 Truly God is good": a paragraph that begins with its own place, and a sentence after it. Inside a passage only with a range: a proof text stands there too.
+  const own = new RegExp(`(^|\\n\\s*\\n)([\\W\\d]{0,12}?)${TITLES[ref.book].source.replace("(?! [A-Z][a-z])", "")}[.,]? *(\\d+|[ivxlc]+)[:.,] *(\\d{1,3})(?: ?[-–—] ?(\\d{1,3}))?[.,]?\\s+(?=["“'‘]?[A-Z])`, "g");
+  for (const m of x.text.matchAll(own)) if ((!m[1] || m[5]) && !/[1-3] *$/.test(m[2]) && count(m[3]) === ref.chapter && +m[4] <= ref.from && +(m[5] || m[4]) >= ref.from) return true; // "1 John" isn't John
+  const lines = placeLines(x.text).filter((l) => l.book === ref.book), here = lines.filter((l) => l.ch <= ref.chapter && l.last >= ref.chapter); if (here.some((l) => l.ch === ref.chapter && l.v && l.v <= ref.from && (l.last > l.ch || l.to >= ref.from))) return true;
+  let st = { book: ref.book, ch: 0, v: 0 }, by = one; for (const h of (x.section || "").split(" › ")) { const y = headingAt(h, null); if (y) by = true; st = y || headingAt(h, st) || st; }
+  if (st.book !== ref.book || (st.ch && !(st.ch <= ref.chapter && st.last >= ref.chapter)) || (lines.length && !here.length)) return false;
+  const parts = byChapter(x.text), known = !x.at || here.length || (by && st.ch), twice = !known && x.at.filter((r) => r.chapter === ref.chapter && r.from <= ref.from && r.to >= ref.from).length > 1;
+  return parts.some(([c, text]) => (!c || c === ref.chapter) && versesIn(text, words).some((y) => y.v <= ref.from && y.m >= ref.from && (known || (by && c) || (one ? twice || y.own : twice && y.own))));
+}
+
+// What the reader is told when a book doesn't open at the verse itself.
+function placeNote(x, ref) {
+  const named = refText(ref), chapter = refText({ ...ref, from: 0, to: 0 });
+  return x.instead ? `Nothing on ${named} is marked in this book. This is the nearest, ${refText(x.instead)}.` : x.mention ? `No comment on ${named} is marked in this book. This page mentions it.` : x.part && ref.from ? `The place for ${named} isn't marked in this book, so it opens at ${chapter}.` : "";
+}
+
+Object.assign(Reader.prototype, {
+  // p: { find, work, vols, author, itself, still }. itself: the book follows the Bible, and nobody asked. still: false once the reader went on.
+  async placeInLive(p) {
+    const { find: ref } = p, { catalog } = this.view.plugin, vols = p.vols?.length > 1 ? p.vols : null, how = { itself: p.itself }, still = p.still || (() => true), all = [];
+    const none = (e) => { if (e.kind !== "no" || this.live.shut?.until > Date.now()) throw e; return { hits: [] }; }; // a verse the library's own Bibles don't have
+    const ask = async (r, limit) => { const { hits } = await this.live.writers(r, vols ? { author: p.author } : { work_id: p.work }, 0, { limit: vols ? 8 : limit, ...how }).catch(none), mine = hits.filter((x) => (vols || [p.work]).includes(x.work)); all.push(...mine); return mine.filter((x) => !isList(x)); };
+    const one = (w) => { const b = titleBooks(catalog.byId(w)?.title || all.find((x) => x.work === w)?.title || ""); return b.size === 1 && b.has(ref.book) && !ownNumbers(this.live.tocs?.get(w) || [], ref.book).has(ref.book); };
+    const wordsOf = await this.verseWords(ref.book), named = await ask(ref, 3), names = (x) => !ref.from || (x.at || []).some((r) => r.chapter === ref.chapter && r.from <= ref.from && r.to >= ref.from), // and not only its chapter
+      on = named.find((x) => x.on) || (ref.from && named.find((x) => standsIn(x, ref, wordsOf(ref.chapter), one(x.work)) || (names(x) && textIs(x, ref))));
+    if (on || !still()) return on || null;
+    const works = vols ? [...new Set([...all.map((x) => x.work), [...vols].sort((a, b) => a - b)[Math.floor(((ref.chapter - 1) / BOOKS[ref.book][2]) * vols.length)], ...vols])] : [p.work], soft = (e) => { if (["rest", "limit", "stopped", "code", "signin", "offline"].includes(e.kind)) throw e; return null; };
+    let part = null;
+    for (const work of works.filter((w) => !catalog.byId(w)?.scan).slice(0, 2)) { part = await this.leafTo(work, ref, how).catch(soft); if (part || !still()) break; }
+    if (!still()) return null;
+    if (part?.sure || (part && !ref.from)) return part.x;
+    const within = (x) => !part || (x.work === part.work && +x.ref.slice(1) >= part.from && +x.ref.slice(1) < part.to), said = await this.verseInBook(ref, part ? [part.work] : works, how, within, one).catch(soft);
+    if (said && !said.mention) return said;
+    if (part) return part.x.instead ? part.x : named.find((x) => within(x) && names(x)) || part.x;
+    if (!still()) return null;
+    // The library's marks near the verse: all of a short way into the chapter, or a few verses before and after.
+    const last = (await this.lib.prime())[ref.book]?.[ref.chapter - 1]?.length || 999, opens = (x) => opensChapter(x, ref, one(x.work)), lineOn = (x) => placeLines(x.text).some((l) => l.book === ref.book && l.ch <= ref.chapter && l.last >= ref.chapter);
+    const near = !ref.from ? named : await ask(ref.from > 10 ? { ...ref, from: ref.from - 10, to: Math.max(ref.from, Math.min(last, ref.from + 3)) } : { ...ref, from: 0, to: 0 }, 12), marks = (x) => (x.at || []).some((r) => r.chapter === ref.chapter && r.to < 200 && standsIn(x, { ...ref, from: r.from, to: r.to }, wordsOf(ref.chapter), one(x.work))), proved = near.filter((x) => x.on || textIs(x, ref) || lineOn(x) || marks(x)), theirs = proved.length ? proved : near.filter(opens); // under the chapter's heading a passage can quote any of its verses
+    if (theirs.length) {
+      const here = (x) => (x.at || []).filter((r) => r.chapter === ref.chapter), far = (x) => Math.min(...here(x).map((r) => (r.from > ref.from ? r.from - ref.from + 0.5 : Math.max(0, ref.from - r.to))), 900), x = ref.from ? theirs.reduce((a, b) => (far(b) < far(a) ? b : a)) : theirs[0], at = here(x).sort((a, b) => Math.abs(a.from - ref.from) - Math.abs(b.from - ref.from))[0];
+      if (!ref.from || (at && at.from <= ref.from && at.to >= ref.from)) return x;
+      if (at && proved.length && !p.itself && still()) { const y = await this.verseAround(x, theirs.filter((y) => y.work === x.work && y !== x && here(y).some((r) => (r.from > ref.from) !== (at.from > ref.from))), at.from > ref.from, ref, wordsOf(ref.chapter), how).catch(soft); if (y) return y; }
+      return at && proved.length ? { ...x, instead: { ...ref, from: at.from, to: at.to > 200 ? at.from : at.to } } : { ...x, part: true };
+    }
+    const by = named.find(names), mention = said || (by && { ...by, mention: true });
+    if (p.itself) return all.length || said ? { unsure: true } : null;
+    // The chapter is searched for last. "CHAPTER 9" alone could be any book's: its verse numbers must stand before words of these verses.
+    const sets = Array.from({ length: Math.min(last, 176) }, (_, i) => wordsOf(ref.chapter)(i + 1)), often = new Set([].concat(...sets.map((s) => [...(s || [])])).filter((w, i, l) => OFTEN.has(w) || l.indexOf(w) !== i)); // names and words of more than one verse tell nothing
+    const words = (v) => (sets[v - 1] ? new Set([...sets[v - 1]].filter((w) => !often.has(w))) : null), numbered = (x) => (opensChapter(x, ref, true) ? versesIn(x.text, words).filter((y) => y.own) : []);
+    for (const work of works.slice(0, 2)) {
+      if (!still()) return null;
+      const { hits } = await this.live.search(`${bookName(ref.book)} chapter ${ref.chapter}`, { work_id: work }).catch(() => ({ hits: [] })), fit = hits.filter((y) => y.match !== "loose" && !isList(y));
+      const at = ref.from && fit.find((y) => numbered(y).some((n) => n.v <= ref.from && n.m >= ref.from)), x = at || fit.find((y) => opens(y) || numbered(y).length > 1);
+      if (x) return ref.from && !at ? { ...x, part: true } : x;
+    }
+    return mention || null;
+  },
+  // The words of each verse, by the Bible at hand and the King James: what a bare number in an old book is checked against.
+  async verseWords(book) {
+    const bible = await this.lib.prime(), kjv = await this.lib.bible("kjv").catch(() => null);
+    return (c) => (v) => { const t = [bible[book]?.[c - 1]?.[v - 1], kjv?.[book]?.[c - 1]?.[v - 1]].filter(Boolean).join(" "); return t ? new Set(plain(t.replace(/<[^>]*>/g, "")).split(" ")) : null; };
+  },
+  // Between two comments the library has marked, or a little way on from one: whether the verse stands there by its number.
+  async verseAround(x, others, later, ref, words, how) {
+    const num = (y) => +y.ref.slice(1), n = num(x), other = others.map(num).filter((k) => (later ? k < n : k > n)).sort((a, b) => Math.abs(a - n) - Math.abs(b - n))[0], few = Math.min(8, other === undefined ? 5 : Math.abs(other - n));
+    const { list } = await this.live.read({ ref: x.ref }, later ? few : 0, later ? 0 : few, how), at = list.find((y) => y.ref === x.ref), head = at?.section;
+    if (later) list.reverse();
+    for (const y of list) { // no further than where the chapter begins or ends
+      if (!isList(y) && standsIn({ ...y, at: null, section: y.section === head ? "" : y.section }, ref, words)) return y;
+      const cut = byChapter(y.text).slice(1).map(([c]) => c); if (y !== at ? cut.length : later ? cut.includes(ref.chapter) : cut.some((c) => c > ref.chapter)) return null;
+    }
+    return null;
+  },
+  // To a verse by the book's own contents. Where they give only the book of the Bible, the headings and verse numbers met on the
+  // way show how far to go on. Gives { x, sure, work, from, to }, or null when the contents don't lead there.
+  async leafTo(work, ref, how) {
+    const title = this.view.plugin.catalog.byId(work)?.title || "", books = titleBooks(title), about = books.size === 1 ? [...books][0] : -1, contents = await this.live.contents(`P${work}00001`, how), own = ownNumbers(contents, about); if (!contents.length) return null;
+    const heading = (h, was) => headingAt(h, own.has(was?.book) ? null : was);
+    const bible = await this.lib.prime(), long = (c) => bible[ref.book]?.[c - 1]?.length || 25, key = (c, v) => { let n = v || 1; for (let i = 1; i < c; i++) n += long(i); return n; }, want = key(ref.chapter, ref.from), done = key(BOOKS[ref.book][2] + 1, 1), num = (r) => +r.slice(1);
+    const heads = []; let was = { book: about, ch: 0, v: 0 };
+    for (const [h, , r] of contents) { const x = heading(h, was); if (x) { was = x; heads.push({ ...x, n: num(r), named: !!headingAt(h, null)?.ch }); } }
+    const its = heads.map((x, i) => ({ ...x, i })).filter((x) => x.book === ref.book && key(x.ch || 1, x.v) <= want); if (!its.length) return null;
+    const next = (x) => heads.slice(x.i + 1).find((y) => y.n > x.n && (y.book !== ref.book || key(y.ch || 1, y.v) > want)), holds = (x) => x.ch === ref.chapter || (x.ch < ref.chapter && x.last >= ref.chapter), room = (x) => (next(x)?.n ?? x.n + 400) - x.n;
+    const lo = its.reduce((a, x) => { const d = key(x.ch || 1, x.v) - key(a.ch || 1, a.v); return d > 0 || (!d && room(x) > room(a)) ? x : a; }), hi = next(lo), known = holds(lo) || oneChapter(ref.book), sure = lo.ch === ref.chapter && lo.v && lo.v <= ref.from && lo.to >= ref.from;
+    if (lo.ch && !known && (about < 0 ? !its.some((x) => !x.ch) : ref.chapter - lo.ch > 3)) return null; // sermons here and there
+    const per = heads.length > 1 && lo.i ? (lo.n - heads[0].n) / Math.max(1, contents.length) : 30, end = hi?.n ?? Math.round(lo.n + Math.max(12, Math.min(600, per * 1.5)));
+    const first = { ref: `P${lo.n}`, work, part: true }, out = (x, sure) => ({ x, sure, work, from: lo.n, to: end });
+    // Chapters without the name of the Bible's book can be the writer's own: the line under the heading tells.
+    const theirs = async () => { if (lo.named || about < 0) return true; const { list: [x] } = await this.live.read({ ref: first.ref }, 0, 0, how), l = x && placeLines(x.text).find((y) => y.book === ref.book); return !l || (l.ch <= ref.chapter && l.last >= ref.chapter); };
+    if (!ref.from) { if (known) return (await theirs()) ? out(first) : null; } else if (sure && end - lo.n < 2) return out({ ref: first.ref, work }, true);
+    const wordsOf = await this.verseWords(ref.book);
+    let a = { n: lo.n, key: key(lo.ch || 1, lo.v) }, z = { n: end, key: hi && hi.book === ref.book ? key(hi.ch || 1, hi.v) : known ? key(lo.last + 1, 1) : done }, chapter = known ? first : null, low = null;
+    for (let turn = 0; turn < (how.itself ? 2 : 3) && z.n > a.n; turn++) {
+      const wide = z.n - a.n, all = wide <= 10, at = all ? a.n : Math.min(z.n - 1, Math.max(a.n, Math.round(a.n + ((want - a.key) / Math.max(1, z.key - a.key)) * wide)));
+      const list = (await this.live.read({ ref: `P${at}` }, all ? 0 : 3, all ? Math.max(0, wide - 1) : 5, how).catch((e) => { if (e.kind === "no") return { list: [] }; throw e; })).list.filter((x) => num(x.ref) >= a.n && num(x.ref) < z.n && !isList(x));
+      if (!list.length) { if (hi) break; z.n = Math.max(a.n + 1, a.n + (wide >> 2)); continue; } // past the end of the book
+      const marks = [];
+      for (const x of list) {
+        let st = { book: ref.book, ch: known ? lo.ch || 1 : 0, v: 0 }, told = false;
+        for (const h of x.section.split(" › ")) { const y = heading(h, st); if (y && y.book !== ref.book) { st = null; break; } if (y?.ch) { st = y; told = true; } }
+        if (!st) continue;
+        const line = placeLines(x.text).find((y) => y.book === ref.book);
+        if (line && told && line.ch !== st.ch && about >= 0) return null; // the writer's own chapters
+        if (line && !told) { st = line; told = true; }
+        const c = st.ch; if (!c) continue;
+        if (c === ref.chapter && told && (!chapter || chapter === first && !known || num(x.ref) < num(chapter.ref))) chapter = { ...x, part: true };
+        const seen = versesIn(x.text, wordsOf(c)).filter((y) => y.v <= long(c));
+        if (told && st.v) seen.push({ v: st.v, m: st.to || st.v });
+        if (seen.length) for (const y of seen) marks.push({ x, c, ...y, k: key(c, y.v) }); else if (told) marks.push({ x, c, v: 0, m: 0, k: key(c, 1) });
+      }
+      const right = marks.filter((y) => y.c === ref.chapter && y.v && y.v <= (ref.from || 1) && y.m >= (ref.from || 1)).sort((s, t) => s.m - s.v - (t.m - t.v))[0];
+      if (right) return out(right.x, true);
+      const under = marks.filter((y) => y.k <= want).reduce((s, y) => (!s || y.k >= s.k ? y : s), null), over = marks.filter((y) => y.k > want && (!under || num(y.x.ref) >= num(under.x.ref))).reduce((s, y) => (!s || y.k < s.k ? y : s), null);
+      if (under?.v && under.c === ref.chapter && (!low || under.k > low.k)) low = under;
+      if (all || !marks.length || (under && over)) break;
+      if (under) a = { n: Math.max(a.n, num(list.at(-1).ref)), key: Math.max(a.key, Math.min(want, under.k)) }; else if (over) z = { n: Math.min(z.n, num(list[0].ref)), key: Math.min(z.key, over.k) };
+    }
+    if (low) return out({ ...low.x, instead: { ...ref, from: low.v, to: low.m } });
+    return chapter && (chapter !== first || (await theirs())) ? out(chapter) : null;
+  },
+  // The verse's own words in a book, in the King James wording most of these books print.
+  async verseInBook(ref, works, how, within, one) {
+    if (works.length > 4) return null;
+    const v = ref.from || 1, words = await this.oldWords(ref.book, ref.chapter, v, how), say = phraseOf(words); if (!say) return null;
+    for (const work of works) {
+      const hits = (await this.live.search(say, { work_id: work }, true, 0, { limit: 4, ...how })).hits.filter((x) => !isList(x) && within(x)); if (!hits.length) continue;
+      const w = plain(words).split(" "), number = new RegExp(`(?:^|\\s)\\W*(?:(verse|ver|v)s?\\b\\.? *)?${v}\\b\\W{0,12}(?:\\w+\\W+){0,2}(?:${w.slice(0, 3).filter(Boolean).join("|")})\\b`, "gi");
+      // Its number before its words opens a comment. After a chapter's number, "Comp. Eccles. vii. 19", it only names the verse.
+      const starts = (t) => t.replace(/\s?\[p\. [^\]\n]{1,14}\]/g, "").split(/\n+/).some((l) => [...l.matchAll(number)].some((m) => m[1] || !/(?:\d|\b[ivxlc]+)\W*$/i.test(l.slice(0, m.index)) || ONLY_PLACE.test(l.slice(0, m.index))));
+      const sure = hits.find((x) => starts(x.text)) || hits.find((x) => opensChapter(x, ref, one(work)));
+      if (sure) return sure;
+      if (hits.length === 1 && say.split(" ").length > 3 && titleBooks(this.view.plugin.catalog.byId(work)?.title || hits[0].title).size === 1) return hits[0];
+      const long = hits.find((x) => { const t = ` ${plain(x.text)} `; return w.some((_, i) => i + 6 <= w.length && t.includes(` ${w.slice(i, i + 6).join(" ")} `)); }); // three words in a row can be anybody's
+      if (long) return { ...long, mention: true };
+    }
+    return null;
+  },
+  async oldWords(book, chapter, verse, how) {
+    const own = await this.lib.bible("kjv").catch(() => null), had = own?.[book]?.[chapter - 1]?.[verse - 1];
+    if (had) return had.replace(/<[^>]*>/g, "");
+    const { text } = await this.live.ask("read_scripture", { reference: `${bookName(book)} ${chapter}`, translation: "kjv" }, how);
+    return new RegExp(`^${verse} (.*)$`, "m").exec(text)?.[1] || "";
+  },
+});
+
+Object.assign(module.exports.test, { headingAt, versesIn, phraseOf, placeLines, ownNumbers, standsIn, byChapter, placeNote });
 // ---------------------------------------------------------------- guides: everything on one passage, on one page
 // Right-click a verse for one. The passage guide is what others say on it, the exegesis guide its words, the sermon guide
 // what helps to preach it. Each gathers what is already here: the reader's own notes and books, the Greek and Hebrew, and
@@ -5284,7 +5643,7 @@ Object.assign(Reader.prototype, {
       const everyone = (t) => h("button.lib-more", { type: "button", text: t, onclick: () => view.writers(ref) });
       if (!asked) return [everyone("Sign in to see what the old writers said")];
       let got;
-      try { got = await asked; } catch (e) { return [e.kind === "offline" ? this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })) : h("p.lib-empty", { text: e instanceof LiveError ? e.message : "The library didn't answer." })]; }
+      try { got = await asked; } catch (e) { if (e.kind === "code") return [everyone("Paste your code to see what the old writers said")]; return [e.kind === "offline" ? this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })) : h("p.lib-empty", { text: e instanceof LiveError ? e.message : "The library didn't answer." })]; }
       let hits = got.hits.slice(0, sermons ? undefined : 4);
       if (sermons) {
         const preached = (l) => l.filter((x) => PREACHED.test(x.title) || PREACHED.test(x.section || ""));
@@ -5297,6 +5656,7 @@ Object.assign(Reader.prototype, {
     const crossRefs = async () => {
       const each = await Promise.all(nums.slice(0, 20).map((v) => lib.crossRefs(ref.book, ref.chapter, v))), out = [], seen = new Set();
       for (let i = 0; i < 12; i++) for (const l of each) { const x = l[i], k = x && refText(x); if (x && !seen.has(k) && !(x.book === ref.book && x.chapter === ref.chapter)) { seen.add(k); out.push(x); } } // the best of each verse first
+      if (!out.length) { const d = await lib.pageFor(read, ref.book, ref.chapter); out.push(...joinRefs((d?.verses || []).filter((v) => v.v >= first && v.v <= last).flatMap((v) => v.xrefs))); }
       return out;
     };
     const refs = crossRefs(), passages = async () => { const [l, near, prime] = await Promise.all([refs, read === "prime" ? lib.prime() : lib.bible(read), lib.prime()]); return some(l.slice(0, 40).map((x) => view.refRow(x, near, prime)), 6); };
@@ -5333,6 +5693,7 @@ Object.assign(Reader.prototype, {
       const ids = BIBLES.filter((b) => !b.orig && !b.lang && b.id !== "vulgate"), rows = (await Promise.all(ids.map(async (b) => { const t = await text(b.id).catch(() => []), said = nums.map((v) => t[v - 1]).filter(Boolean).join(" "); return said ? h("button.lib-x", { type: "button", onclick: (e) => view.go({ kind: "bible", ...ref, bibles: [b.id] }, { newTab: Keymap.isModEvent(e) }) }, h("b", { text: b.tag }), h("span", { text: said })) : null; }))).filter(Boolean);
       return rows.length > 1 ? some(rows, 4) : null;
     };
+    const footnotes = async () => { const d = await lib.pageFor(read, ref.book, ref.chapter); return (d?.verses || []).filter((v) => v.v >= first && v.v <= last).flatMap((v) => v.marks.filter((m) => m.kind === "n").map((m) => d.notes.get(m.val)).filter(Boolean).map((n) => h("p.lib-guide-n", null, h("b", { text: `${v.v} ` }), noteText(n)))); };
     const mine = (src, n) => async () => some((await found(src)).slice(0, 40).map(docRow), n);
     const quotes = async () => { // on the passage itself, then on the passages that go with it best
       const own = await found("quotes"), seen = new Set(own.map((d) => d.path)), near = [];
@@ -5354,6 +5715,7 @@ Object.assign(Reader.prototype, {
       part("How it hangs together", bones);
       part("Words worth a look", worth);
       part("In other versions", versions);
+      part("Footnotes", footnotes);
       part("Passages that go with it", passages);
       part("Commentaries", commentaries);
     } else {
@@ -6847,9 +7209,9 @@ class HighlightNote {
   }
   // What is highlighted in these verses: { want, lost }. lost: verses whose Bible isn't here, so their lines are left alone.
   async wanted(verses, id) {
-    const { marks = {}, wordMarks = {} } = this.plugin.data, want = [], lost = new Set(), whole = BIBLE.has(id) && !BIBLE.get(id).orig ? id : BIBLES.find((b) => !b.orig)?.id, list = [...verses].sort((a, b) => a - b);
+    const { marks = {}, wordMarks = {} } = this.plugin.data, want = [], lost = new Set(), whole = BIBLE.has(id) && !BIBLE.get(id).orig && !isNet(id) ? id : BIBLES.find((b) => !b.orig && !b.net)?.id, list = [...verses].sort((a, b) => a - b);
     const put = async (lo, hi, n, id, cut) => {
-      let words = ""; try { words = id && BIBLE.has(id) ? shorten(await this.words(id, lo, hi, cut)) : ""; } catch (e) { console.error("Library: words of a highlight", e); }
+      let words = ""; try { words = id && BIBLE.has(id) && !isNet(id) ? shorten(await this.words(id, lo, hi, cut)) : ""; } catch (e) { console.error("Library: words of a highlight", e); }
       if (!words) { for (let c = lo; c <= hi; c++) lost.add(c); return; }
       const a = uncode(lo), x = { lo, hi, n, words, at: refText({ book: a.book, chapter: a.chapter, from: a.v, to: hi % 1000 }) }; x.line = this.verseLine(x, id); want.push(x);
     };
@@ -7114,12 +7476,12 @@ Object.assign(Copying.prototype, {
   },
   verseTarget(runs, id) {
     const { view } = this.reader, name = runsText(runs), tag = copyTag(id, uncode(runs[0].lo).book), ref = runRef(runs[0]), all = this.wholeCodes(runs);
-    return { name, tag, ref, id, runs, copy: () => this.copyVerses("rich", id, runs), ask: this.askWith(async () => ({ what: `${name} (${tag})`, text: await this.plainVerses(runs, id) })), mark: (n) => this.markVerses(all, n), had: () => this.hasMark(all),
+    return { name, tag, ref, id, runs, copy: () => this.copyVerses("rich", id, runs), ask: !isNet(id) && this.askWith(async () => ({ what: `${name} (${tag})`, text: await this.plainVerses(runs, id) })), mark: (n) => this.markVerses(all, n), had: () => this.hasMark(all),
       note: () => this.writeNote(runs), search: () => { view.showSide(); view.setQuery(refText(ref).replace("–", "-")); } };
   },
   wordsTarget(c) {
     const { view } = this.reader, name = runsText(c.runs), tag = copyTag(c.id, uncode(c.runs[0].lo).book), text = String(winNow().getSelection()).replace(/\s+/g, " ").trim();
-    return { name, tag, ref: runRef(c.runs[0]), id: c.id, runs: c.runs, text, copy: () => this.copyChosen("rich", c), ask: this.askWith(async () => ({ what: `these words from ${name} (${tag})`, text: `“${await this.plainVerses(c.runs, c.id, c.cut)}”` })), mark: (n) => this.markWords(c, n), had: () => this.hasMark(c),
+    return { name, tag, ref: runRef(c.runs[0]), id: c.id, runs: c.runs, text, copy: () => this.copyChosen("rich", c), ask: !isNet(c.id) && this.askWith(async () => ({ what: `these words from ${name} (${tag})`, text: `“${await this.plainVerses(c.runs, c.id, c.cut)}”` })), mark: (n) => this.markWords(c, n), had: () => this.hasMark(c),
       note: () => this.writeNote(c.runs, c.whole ? "" : text), search: () => this.searchFor(text) };
   },
   bookTarget() {
@@ -7179,7 +7541,7 @@ Object.assign(Copying.prototype, {
     toks.slice(0, 3).forEach((i, n) => {
       const f = W.f[here[2 * i]], means = W.g[here[2 * i + 1]], x = lex[f[2]], parse = W.p[f[3]] || "", form = bare(f[0]), num = lexNumber(f[2]);
       const study = [x && x[6] > 1 ? `Word study: all ${nf.format(x[6])} uses` : "Word study", "languages", () => view.go({ kind: "word", id: f[2] })], entries = [`${tongueName} dictionary entries`, "book-a", () => this.lookUp(num)];
-      const ask = this.askWith(async () => ({ what: `the ${tongueName} word ${form} (${f[1]}, Strong's ${num}) in ${at}`, text: `${form}, ${parse}, here “${means}”. The verse: ${await this.plainVerses([{ lo: code(sec.book, sec.chapter, v || 1), hi: code(sec.book, sec.chapter, v || 1) }], this.version())}` }));
+      const ask = this.askWith(async () => ({ what: `the ${tongueName} word ${form} (${f[1]}, Strong's ${num}) in ${at}`, text: `${form}, ${parse}, here “${means}”. The verse: ${await this.plainVerses([{ lo: code(sec.book, sec.chapter, v || 1), hi: code(sec.book, sec.chapter, v || 1) }], isNet(this.version()) ? HOME.id : this.version())}` }));
       out.push({ ic: "text", name: form, say: f[1], lang, under: `${f[1]}, “${means}”`, first: !n, acts: () => [study, entries, ask, null, ["Copy the word", "copy", copyIt(form)], [`${tongueName} word by word`, "table-2", () => view.go({ kind: "bible", book: sec.book, chapter: sec.chapter, from: v, to: v, bibles: ["inter"] })]] });
       if (n || !x) return;
       out.push({ ic: "book-type", in: true, name: x[0], say: `${x[1]}, ${x[2]}`, lang, under: `${x[1]}, “${x[2]}”`, acts: () => [study, entries, null, ["Copy the word", "copy", copyIt(x[0])]] });
@@ -7287,17 +7649,24 @@ Object.assign(Reader.prototype, {
     this.pane.drawStrip();
     this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), h("div.lib-doc-title", null, h("b", { text: `“${p.term}”` }), h("span", { text: "Bible dictionaries" }))));
     this.liveWait("Looking it up…");
-    let text;
-    try { text = (await this.live.ask("define_term", { term: p.term.slice(0, 100), limit: 8 })).text; } catch (e) { if (live()) this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true }))); return; }
+    const asked = this.live.ask("define_term", { term: p.term.slice(0, 100), limit: 8 }).then((x) => ({ text: x.text }), (error) => ({ error }));
+    // The reader's own dictionaries first: they are here, and need neither the internet nor a sign-in.
+    const mine = await this.view.plugin.helps.named(p.term).catch((e) => { console.error("Library: own dictionaries", e); return []; });
     if (!live()) return;
-    const found = readEntries(text);
-    this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), found.length ? found.map((x) => {
+    const part = h("div", null, h("p.lib-empty.lib-busy", { text: "Looking in the library’s dictionaries…" }));
+    if (mine.length) { this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), helpBox(mine, (path, at) => this.view.go({ kind: "doc", path, at })), part)); this.pageEl.scrollTop = 0; }
+    const { text, error } = await asked;
+    if (!live()) return;
+    if (error) { const el = this.liveTrouble(error, () => this.go({ ...this.place }, { keep: true })); return void (mine.length ? part : this.pageEl).replaceChildren(el); }
+    const found = readEntries(text), rows = found.map((x) => {
       const body = h("div.lib-def", null, passageBody(x.text, true)), long = x.text.length > 1400;
       linkRefs(body, true);
       if (long) body.classList.add("lib-def-cut");
       const more = long ? h("button.lib-more", { type: "button", text: "Show the whole entry", onclick: () => { body.classList.remove("lib-def-cut"); more.remove(); } }) : "";
       return h("section", null, h("h3.lib-h", { text: x.head === p.term ? x.from : `${x.head} · ${x.from}` }), body, more, x.scan ? h("p", null, h("a", { href: x.scan, text: "Printed page" })) : "");
-    }) : h("p.lib-empty", { text: `The dictionaries have no entry for “${p.term}”.` })));
+    });
+    if (mine.length) return void part.replaceWith(...(rows.length ? rows : [h("p.lib-empty", { text: `The library’s dictionaries have no entry for “${p.term}”.` })]));
+    this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), rows.length ? rows : h("p.lib-empty", { text: `The dictionaries have no entry for “${p.term}”.` })));
     this.pageEl.scrollTop = 0;
   },
 });
@@ -7752,9 +8121,9 @@ function leaveNothing(plugin) {
       await lib.store.remove();
       if (!manifest.dir || await app.vault.adapter.exists(manifest.dir) || here()) return;
       await Sources.set(app, false).catch((e) => console.error("Library: AGENTS.md", e)); // its links would lead nowhere now
-      live.underWay(null); live.hold(null);
+      live.underWay(null); live.hold(null); for (const k of new Set([...lib.online.values()].map((x) => x.about.secret))) app.secretStorage?.deleteSecret?.(k);
       for (const k of [KEYCHAIN, PENDING]) app.secretStorage?.deleteSecret?.(k);
-      for (const k of [SCREEN_KEY, HAD, "christian-library-bibles-read"]) app.saveLocalStorage?.(k, null);
+      for (const k of [SCREEN_KEY, HAD, "christian-library-bibles-read", "christian-open-library-bible-device"]) app.saveLocalStorage?.(k, null);
     } catch (e) { console.error("Library: something was left behind", e); }
   }, 10000);
 }
@@ -7845,10 +8214,10 @@ Object.assign(LibraryView.prototype, {
     const [t, ic, run] = this.account();
     return [
       row("layout-panel-left", "Layouts", () => this.layoutMenu({ target: this.listEl })),
+      row("settings", "Settings", () => this.settings()),
       row("list-checks", "Setup guide", () => this.startSetup()),
       row("message-square", "Send an idea or a problem", () => new IdeasModal(this.plugin).open()),
       row("heart", "Support the library", () => openBrowser(GIVE.page)),
-      row("settings", "Settings", () => this.settings()),
       row(ic, t, run),
     ];
   },
@@ -8234,8 +8603,9 @@ async function getStudy(plugin) {
   if (plugin.lib.has("study") || plugin.getting) return;
   const views = () => { for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) view?.showStatus?.(); };
   plugin.getting = "Adding the Greek and Hebrew"; plugin.missed = null; views();
+  let here; plugin.studyHere = new Promise((r) => { here = r; });
   try { await plugin.lib.addPack("study"); } catch (e) { console.error("Library: download", e); plugin.missed = () => getStudy(plugin); }
-  plugin.getting = ""; views();
+  plugin.getting = ""; views(); here();
 }
 
 function bibleSettings(el, tab) {
@@ -8248,10 +8618,235 @@ function bibleSettings(el, tab) {
   }
   if (!lib.has("study")) new Setting(el).setName("Greek and Hebrew").setDesc("The original text word by word, with meanings and cross-references.").addButton((b) => b.setButtonText(`Add (${megabytes(["study"])})`).onClick(async () => { b.setDisabled(true); await getPacks(plugin, ["study"]); tab.display(); }));
 }
+// ---------------------------------------------------------------- the Greek and Hebrew behind any Bible
+
+// Which Greek or Hebrew word stands behind each word of a Bible that comes without such links, worked out from its text alone, on
+// the device. Words that keep each other's company through the whole Bible belong together ("grace" is there when χάρις is), and
+// neighbours in one language are mostly neighbours in the other. It is counted both ways, from their words to ours and back, and
+// where the two don't agree nothing is said. Bibles whose links are known, such as the Berean, give it a start.
+// The method is the usual one for this (IBM model 1 and a hidden Markov model, trained in both directions to agree).
+// It runs by itself in a worker (see matchBible), so nothing outside this function can be used in it.
+function wordMatcher() {
+  const JUMP = 200, WIDE = 160;
+  // verses: [{ src: [original words, by number], words: [...], helps: [[words, links], …] }]; meanings: for each original word its short meanings
+  // Gives for each verse [our word, the place of the original word, …], as the links that come with the Berean are kept.
+  return function match(verses, meanings, { english, tell, ...more }) {
+    const o = { helps: verses.some((x) => x.helps?.length), near: 8, meaning: 3, none: 0.1, rough: 3, fine: 3, keep: 0.3, rare: 4, ...more };
+    const V = [], ids = new Map(), stem = english ? (w) => w.replace(/(?:eth|est|ing|ed|es|s|e|d)$/, "") : (w) => w;
+    let nT = 0, cells = 0, ns = 0, nS = 0;
+    for (const x of verses) { const n = x.words.length, m = x.src.length; if (!n || !m || n >= WIDE || m >= WIDE) { V.push(null); continue; } V.push({ x, n, m, t: nT, s: nS, at: cells }); nT += n; nS += m; cells += n * m; }
+    const T = new Int32Array(nT), S = new Int32Array(nS), names = [];
+    for (const v of V) if (v) { v.x.words.forEach((w, i) => { let k = ids.get(w); if (k === undefined) { ids.set(w, (k = names.length)); names.push(w); } T[v.t + i] = k; }); v.x.src.forEach((s, j) => { S[v.s + j] = s; if (s >= ns) ns = s + 1; }); }
+    const nw = names.length, stems = names.map(stem);
+    // Every pair of a word and an original word that ever meet in a verse gets a number.
+    let size = 1 << 20; while (size < cells * 0.6) size *= 2;
+    const keys = new Float64Array(size).fill(-1), nums = new Int32Array(size), P = new Int32Array(cells); let np = 0, PW = new Int32Array(1 << 20), PS = new Int32Array(1 << 20);
+    const pair = (w, s, make) => {
+      const k = w * ns + s; let h = Math.imul(w, 0x9e3779b1) ^ Math.imul(s, 0x85ebca6b); h = (h ^ (h >>> 15)) & (size - 1);
+      while (keys[h] !== -1 && keys[h] !== k) h = (h + 1) & (size - 1);
+      if (keys[h] === k) return nums[h]; if (!make) return -1;
+      if (np === PW.length) { const a = new Int32Array(np * 2), b = new Int32Array(np * 2); a.set(PW); b.set(PS); PW = a; PS = b; }
+      keys[h] = k; PW[np] = w; PS[np] = s; return (nums[h] = np++);
+    };
+    for (const v of V) if (v) for (let i = 0, a = v.at; i < v.n; i++) for (let j = 0; j < v.m; j++, a++) P[a] = pair(T[v.t + i], S[v.s + j], true);
+    // The start: what stands for what in the Bibles with links, there as a whole and in this very verse, and the lexicon's short meanings.
+    const seed = new Float32Array(np), near = o.helps ? new Uint8Array(cells) : null, alike = (a, b) => a === b || (a.length > 3 && b.length > 3 && stem(a) === stem(b));
+    if (o.helps) for (const v of V) if (v) for (const [theirs, links] of v.x.helps || []) {
+      const A = v.x.words, { n, m, at } = v, w = theirs.length, by = new Map(); if (!w || !links.length) continue;
+      for (let q = 0; q < links.length; q += 2) {
+        if (links[q + 1] >= m || links[q] >= w) continue; if (!by.has(links[q])) by.set(links[q], []); by.get(links[q]).push(links[q + 1]);
+        { const k = ids.get(theirs[links[q]]), p = k === undefined ? -1 : pair(k, S[v.s + links[q + 1]], false); if (p >= 0) seed[p]++; }
+      }
+      const L = Array.from({ length: n + 1 }, () => new Uint8Array(w + 1));
+      for (let i = n; i--; ) for (let j = w; j--; ) L[i][j] = alike(A[i], theirs[j]) ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+      for (let i = 0, j = 0; i < n && j < w; ) if (alike(A[i], theirs[j])) { const l = by.get(j); if (l) for (const k of l) near[at + i * m + k] += 60 / l.length; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++;
+    }
+    if (meanings) { const M = meanings.map((l) => new Set((l || []).map(stem))); for (let p = 0; p < np; p++) if (M[PS[p]]?.has(stems[PW[p]])) seed[p] += o.meaning; }
+    const f = new Float32Array(np), g = new Float32Array(np), cf = new Float32Array(np), cg = new Float32Array(np), ts = new Float64Array(ns), tw = new Float64Array(nw), Q = new Float32Array(cells), R = new Float32Array(cells);
+    const lone = { w: new Float32Array(nw).fill(1 / nw), s: new Float32Array(ns).fill(1 / ns), cw: new Float64Array(nw), cs: new Float64Array(ns) }, none = o.none;
+    const settle = (first) => {
+      ts.fill(0); tw.fill(0); const keep = first ? 20 : o.keep, base = first ? 1 : 0;
+      for (let p = 0; p < np; p++) { cf[p] += seed[p] * keep + base; cg[p] += seed[p] * keep + base; ts[PS[p]] += cf[p]; tw[PW[p]] += cg[p]; }
+      for (let p = 0; p < np; p++) { f[p] = (cf[p] + 1e-6) / (ts[PS[p]] + (first ? 0 : o.rare)); g[p] = (cg[p] + 1e-6) / (tw[PW[p]] + (first ? 0 : o.rare)); }
+      cf.fill(0); cg.fill(0); if (first) return;
+      let a = 0, b = 0; for (const x of lone.cw) a += x; for (const x of lone.cs) b += x;
+      for (let k = 0; k < nw; k++) lone.w[k] = (lone.cw[k] + 0.01) / (a + 0.01 * nw); for (let k = 0; k < ns; k++) lone.s[k] = (lone.cs[k] + 0.01) / (b + 0.01 * ns); lone.cw.fill(0); lone.cs.fill(0);
+    };
+    // For a text that nothing may be learned from, what stands for what is only looked up in a table made from the free Bibles.
+    if (o.table) for (let p = 0; p < np; p++) { const [n, w, s] = o.table(names[PW[p]], PS[p]), x = n + 0.2 * seed[p]; f[p] = x / (s + 3); g[p] = x / (w + 3); } else settle(true);
+    // First each word by itself, with only a rough idea of its place.
+    const row = new Float64Array(WIDE), far = Array.from({ length: 1001 }, (_, d) => Math.exp(-0.006 * d)), hint = (a) => (near ? 1 + o.near * near[a] / 60 : 1);
+    for (let it = 0; it < o.rough; it++) {
+      for (const v of V) if (v) {
+        const { n, m, at } = v;
+        for (let i = 0; i < n; i++) { let z = 0, e = 0; for (let j = 0; j < m; j++) { const d = far[(1000 * Math.abs((i + 0.5) / n - (j + 0.5) / m)) | 0], a = at + i * m + j; e += d; row[j] = f[P[a]] * d * hint(a); } for (let j = 0; j < m; j++) z += row[j] *= (1 - none) / e; const l = none * lone.w[T[v.t + i]]; z += l; for (let j = 0; j < m; j++) cf[P[at + i * m + j]] += row[j] / z; lone.cw[T[v.t + i]] += l / z; }
+        for (let j = 0; j < m; j++) { let z = 0, e = 0; for (let i = 0; i < n; i++) { const d = far[(1000 * Math.abs((i + 0.5) / n - (j + 0.5) / m)) | 0], a = at + i * m + j; e += d; row[i] = g[P[a]] * d * hint(a); } for (let i = 0; i < n; i++) z += row[i] *= (1 - none) / e; const l = none * lone.s[S[v.s + j]]; z += l; for (let i = 0; i < n; i++) cg[P[at + i * m + j]] += row[i] / z; lone.cs[S[v.s + j]] += l / z; }
+      }
+      settle(); tell?.(0.1 * (it + 1) / o.rough);
+    }
+    // Then with the order of the words: where the word before it stands says much about this one.
+    let jf = new Float64Array(2 * JUMP + 1), jg = new Float64Array(2 * JUMP + 1); for (let d = -JUMP; d <= JUMP; d++) { jf[d + JUMP] = Math.exp(-Math.abs(d - 0.5) / 3) + 1e-3; jg[d + JUMP] = Math.exp(-Math.abs(d - 1.5) / 4) + 1e-3; }
+    const A = new Float64Array(WIDE * WIDE), N = new Float64Array(WIDE * WIDE), B = new Float64Array(WIDE * WIDE), C = new Float64Array(WIDE * WIDE), E = new Float64Array(WIDE * WIDE), scale = new Float64Array(WIDE), nul = new Float64Array(WIDE);
+    let steps = null; // how likely it is to go from one place to another, for each length of verse
+    const stepsFor = (m, jump) => (steps[m] ??= (() => { const X = new Float64Array(m * m); for (let q = 0; q < m; q++) { let z = 0; for (let j = 0; j < m; j++) z += jump[j - q + JUMP]; for (let j = 0; j < m; j++) X[q * m + j] = (1 - none) * (0.9 * jump[j - q + JUMP] / z + 0.1 / m); } return X; })());
+    // n places to explain by m others; E and nul are filled in before. The answer is left in A (and N for "by none").
+    const pass = (n, m, jump, count) => {
+      const X = stepsFor(m, jump); let z = 0;
+      for (let j = 0; j < m; j++) z += (A[j] = (1 - none) / m * E[j]) + (N[j] = none / m * nul[0]); for (let j = 0; j < m; j++) { A[j] /= z; N[j] /= z; }
+      for (let i = 1; i < n; i++) {
+        const c = i * m, u = c - m; z = 0; for (let j = 0; j < m; j++) A[c + j] = 0;
+        for (let q = 0; q < m; q++) { const a = A[u + q] + N[u + q]; if (a > 1e-5) for (let j = 0, k = q * m; j < m; j++) A[c + j] += a * X[k + j]; z += N[c + q] = a * none * nul[i]; }
+        for (let j = 0; j < m; j++) z += A[c + j] *= E[c + j]; for (let j = 0; j < m; j++) { A[c + j] /= z; N[c + j] /= z; } scale[i] = z;
+      }
+      const e = (n - 1) * m; for (let j = 0; j < m; j++) B[e + j] = 1;
+      for (let i = n - 1; i--; ) {
+        const c = i * m, d = c + m, zz = scale[i + 1]; for (let q = 0; q < m; q++) B[c + q] = none * nul[i + 1] * B[d + q]; let top = 0; for (let j = 0; j < m; j++) { row[j] = E[d + j] * B[d + j]; if (row[j] > top) top = row[j]; }
+        for (let j = 0; j < m; j++) if (row[j] > top * 1e-6) for (let q = 0, r = row[j]; q < m; q++) B[c + q] += X[q * m + j] * r;
+        for (let q = 0; q < m; q++) B[c + q] /= zz;
+        if (count) for (let q = 0; q < m; q++) { const a = (A[c + q] + N[c + q]) / zz; if (a > 1e-3) for (let j = 0; j < m; j++) if (row[j] > top * 1e-4) count[j - q + JUMP] += a * X[q * m + j] * row[j]; }
+      }
+      for (let i = 0; i < n; i++) { const c = i * m; let y = 0; for (let j = 0; j < m; j++) y += (A[c + j] *= B[c + j]) + (N[c + j] *= B[c + j]); let l = 0; for (let j = 0; j < m; j++) { A[c + j] /= y; l += N[c + j] / y; } C[i] = l; }
+    };
+    for (let it = 0; it <= o.fine; it++) {
+      const last = it === o.fine;
+      for (const way of [0, 1]) { // both ways in turn, as the steps are kept for one of them
+        steps = []; const jump = way ? jg : jf, count = last ? null : new Float64Array(2 * JUMP + 1).fill(0.1);
+        for (const v of V) if (v) {
+          const { n, m, at } = v;
+          if (!way) { for (let i = 0; i < n; i++) { nul[i] = lone.w[T[v.t + i]]; for (let j = 0; j < m; j++) { const a = at + i * m + j; E[i * m + j] = f[P[a]] * hint(a) + 1e-9; } } pass(n, m, jump, count); for (let i = 0; i < n; i++) { for (let j = 0; j < m; j++) Q[at + i * m + j] = A[i * m + j]; if (!last) lone.cw[T[v.t + i]] += C[i]; } }
+          else { for (let j = 0; j < m; j++) { nul[j] = lone.s[S[v.s + j]]; for (let i = 0; i < n; i++) { const a = at + i * m + j; E[j * n + i] = g[P[a]] * hint(a) + 1e-9; } } pass(m, n, jump, count); for (let j = 0; j < m; j++) { for (let i = 0; i < n; i++) R[at + i * m + j] = A[j * n + i]; if (!last) lone.cs[S[v.s + j]] += C[j]; } }
+        }
+        if (!last) { if (way) jg = count; else jf = count; }
+      }
+      if (!last) { for (let a = 0; a < cells; a++) { const x = Q[a] * R[a]; cf[P[a]] += x; cg[P[a]] += x; } settle(); }
+      tell?.(0.1 + 0.9 * (it + 1) / (o.fine + 1));
+    }
+    // Only what is sure enough is told. Small words such as "of" and "the" are everywhere, so they have to be surer.
+    const often = new Uint32Array(nw); for (let i = 0; i < nT; i++) often[T[i]]++;
+    const least = (w) => (o.all ? 0 : (o.common ? o.common(names[w]) : often[w] > nT * 0.004) ? 0.92 : o.sure || (english ? 0.6 : 0.7));
+    return V.map((v) => { const out = []; if (v) for (let i = 0; i < v.n; i++) { let best = -1, sure = 0; for (let j = 0; j < v.m; j++) { const a = v.at + i * v.m + j, x = (Math.sqrt(Q[a] * R[a]) + Q[a]) / 2; if (x > sure) { sure = x; best = j; } } if (best >= 0 && sure >= least(T[v.t + i])) out.push(i, best, ...(o.all ? [Math.round(sure * 100)] : [])); } return out; });
+  };
+}
+// The worker around it. It gets the texts as they are kept in files, one testament at a time, and gives the links of those books.
+function linkWorker(wordsIn, matcher) {
+  let mine, helps, short, base, english, table;
+  const words = (t) => wordsIn(t || "").filter((w) => w.k >= 0).map((w) => w.w.toLowerCase()), SMALL = /^(?:the|and|for|from|with|into|out)$/;
+  onmessage = ({ data }) => {
+    try {
+      if (data.text) {
+        mine = JSON.parse(data.text); helps = data.helps.map(([t, l]) => [JSON.parse(t), JSON.parse(l)]); short = {}; base = {};
+        for (const [id, x] of Object.entries(JSON.parse(data.lexicon))) { base[id] = x[5]; short[x[5]] = (short[x[5]] || []).concat((x[2] || "").toLowerCase().match(/[a-z]+/g)?.filter((w) => w.length > 2 && !SMALL.test(w)) || []); }
+        const some = mine.flatMap((B) => (B?.[0] || []).slice(0, 20)).flatMap(words), n = some.filter((w) => w === "the" || w === "and" || w === "of").length; english = n > some.length * 0.08;
+        return void postMessage({ ok: english });
+      }
+      // The table of the free Bibles: for each original word, what it is in English there and how often.
+      if (data.table) {
+        const T = {}, total = {}, stem = (w) => w.replace(/(?:eth|est|ing|ed|es|s|e|d)$/, ""); let all = 0;
+        helps = data.helps.map(([t, l]) => [JSON.parse(t), JSON.parse(l)]); base = {}; for (const [id, x] of Object.entries(JSON.parse(data.lexicon))) base[id] = x[5];
+        return void (table = { T, total, book(b, W) { for (const [h, l] of helps) W.c.forEach((vs, c) => vs.forEach((x, v) => { const L = l[b]?.[c]?.[v]; if (!L?.length || !x?.[0]?.length) return; const ws = words(h[b]?.[c]?.[v]); for (let q = 0; q < L.length; q += 2) { const f = W.f[x[0][2 * L[q + 1]]]?.[2], w = ws[L[q]]; if (!f || !w) continue; const k = base[f] || f, y = stem(w); (T[k] ??= {})[y] = (T[k][y] || 0) + 1; total[y] = (total[y] || 0) + 1; all++; } })); }, end: () => ({ T, total, all }) }, postMessage({ ok: true }));
+      }
+      if (table) { data.words?.forEach((t, i) => table.book(data.from + i, JSON.parse(t))); return void postMessage({ ok: true, table: data.end ? JSON.stringify(table.end()) : null }); }
+      const nums = new Map(), meanings = [], verses = [], where = [], out = data.words.map(() => []);
+      data.words.forEach((t, i) => {
+        const b = data.from + i, W = JSON.parse(t), ids = W.f.map((f) => { const k = base[f[2]] || f[2]; let n = nums.get(k); if (n === undefined) { nums.set(k, (n = nums.size)); meanings[n] = short[k]; } return n; });
+        W.c.forEach((vs, c) => { out[i][c] = vs.map(() => []); vs.forEach((x, v) => { const text = mine[b]?.[c]?.[v]; if (!text || !x?.[0]?.length) return; verses.push({ src: x[0].filter((_, j) => j % 2 === 0).map((f) => ids[f]), words: words(text), helps: helps.map(([h, l]) => [words(h[b]?.[c]?.[v]), l[b]?.[c]?.[v] || []]) }); where.push([i, c, v]); }); });
+      });
+      matcher()(verses, english ? meanings : null, { english, tell: (part) => postMessage({ step: part }), ...data.how }).forEach((l, i) => { const [b, c, v] = where[i]; out[b][c][v] = l; });
+      postMessage({ ok: true, links: out });
+    } catch (e) { postMessage({ error: e.message || String(e) }); }
+  };
+}
+
+const MATCHED = 1; // goes up when the matching gets better, so that links made before are made again
+// One chapter of a text that may not be kept or learned from, such as one read over the internet: its words are looked up in the
+// table of the free Bibles, and the same word at the same place in one of those says the most.
+const englishStem = (w) => w.replace(/(?:eth|est|ing|ed|es|s|e|d)$/, "");
+function chapterLinks({ T, total, all }, lex, W, c, verses, helps, how = {}) {
+  const words = (t) => letterWords(t || "").filter((w) => w.k >= 0).map((w) => w.w.toLowerCase()), nums = new Map(), keys = [], meanings = [], sums = [], list = [], where = [], out = [];
+  const num = (f) => { const k = lex[f]?.[5] || f; let n = nums.get(k); if (n === undefined) { nums.set(k, (n = keys.length)); keys.push(T[k] || {}); meanings.push(((lex[f]?.[2] || "").toLowerCase().match(/[a-z]+/g) || []).filter((w) => w.length > 2)); sums.push(Object.values(T[k] || {}).reduce((x, y) => x + y, 0)); } return n; };
+  for (const { v, text } of verses) { const toks = W.c[c]?.[v - 1]?.[0]; out[v - 1] = []; if (!toks?.length || !text) continue; list.push({ src: toks.filter((_, j) => j % 2 === 0).map((f) => num(W.f[f][2])), words: words(text), helps: helps.map(([t, l]) => [words(t?.[v - 1]), l?.[v - 1] || []]) }); where.push(v - 1); }
+  if (!list.length) return out;
+  wordMatcher()(list, meanings, { english: true, rough: 0, fine: 0, none: 0.03, near: 20, table: (w, s) => { const k = englishStem(w); return [keys[s][k] || 0, total[k] || 0, sums[s]]; }, common: (w) => (total[englishStem(w)] || 0) > all * 0.004, ...how }).forEach((l, i) => { out[where[i]] = l; });
+  return out;
+}
+// verses: [{ v, text }] of one chapter. Nothing of them is kept. For each verse [our word, the place of the original word, …].
+async function matchChapter(lib, b, c, verses) {
+  if (!lib.has("study")) return []; const table = await lib.wordTable(); if (!table) return [];
+  const all = verses.map((x) => x.text).join(" ").toLowerCase().match(/[a-z]+/g) || []; if (all.filter((w) => w === "the" || w === "and" || w === "of").length < all.length * 0.08) return []; // the table is in English
+  const [W, lex, ...helps] = await Promise.all([lib.words(b), lib.lexicon(), ...lib.linkedHere().map(async (id) => { const at = HOME.file === id ? "prime" : id, [t, l] = await Promise.all([lib.bible(at), lib.links(id)]); return [t[b]?.[c - 1], l?.[b]?.[c - 1]]; })]);
+  return chapterLinks(table, lex, W, c - 1, verses, helps);
+}
+Object.assign(Library.prototype, {
+  linkedHere() { return [...LINKED].filter((id) => HOME.file === id || BIBLE.has(id)); },
+  // What the Greek and Hebrew words are in the free Bibles that are here. Made once, in a moment, and kept.
+  wordTable() {
+    const from = `${MATCHED} ${this.linkedHere().join()}`; if (this._table?.from === from) return this._table.is;
+    const { adapter } = this.app.vault, file = this.asset("links/table.json"), read = (p) => adapter.read(this.asset(p));
+    const is = (async () => {
+      const had = await adapter.read(file).then(JSON.parse).catch(() => null); if (had?.from === from) return had;
+      const helps = []; for (const id of this.linkedHere()) helps.push(await Promise.all([read(`bibles/${id}.json`), read(`links/${id}.json`)])); if (!helps.length) return null;
+      const w = this.linkWorker(); let got;
+      try { await w.ask({ table: true, helps, lexicon: await read("words/lexicon.json") }); for (let b = 0; b < 66; b++) got = await w.ask({ words: [await read(`words/${String(b + 1).padStart(2, "0")}.json`)], from: b, end: b === 65 }); } finally { w.close(); }
+      const table = { from, ...JSON.parse(got.table) }; if (!(await adapter.exists(this.asset("links")))) await adapter.mkdir(this.asset("links")); await adapter.write(file, JSON.stringify(table)); return table;
+    })().catch((e) => { console.error("Library: word table", e); if (this._table?.is === is) this._table = null; return null; });
+    this._table = { from, is }; return is;
+  },
+  linkWorker() {
+    const url = URL.createObjectURL(new Blob([`(${linkWorker})(${letterWords}, ${wordMatcher})`], { type: "text/javascript" })), worker = new Worker(url);
+    return { worker, close() { worker.terminate(); URL.revokeObjectURL(url); }, ask: (m, step) => new Promise((ok, no) => { worker.onerror = (e) => no(new Error(e.message || "the worker stopped")); worker.onmessage = ({ data }) => { if (data.step !== undefined) step?.(data.step); else if (data.error) no(new Error(data.error)); else ok(data); }; worker.postMessage(m); }) };
+  },
+  // A Bible whose words have no links to the Greek and Hebrew yet, but can get them here: a free one without them, or one's own.
+  linkable(id) { const x = BIBLE.get(id); return !!x && !x.orig && !x.net && id !== "prime" && !LINKED.has(id) && !["el", "he"].includes(x.lang); },
+  async sizeOf(id) { const { adapter } = this.app.vault, p = this.asset(`bibles/${id}.json`); return (await adapter.stat?.(p).catch(() => null))?.size || 0; },
+  async madeLinks(id) {
+    const kept = await this.app.vault.adapter.read(this.asset(`links/${id}.json`)).then(JSON.parse).catch(() => null);
+    return kept?.made === MATCHED && kept.size === (await this.sizeOf(id)) ? kept.links : null;
+  },
+  async dropLinks(id) { const p = this.asset(`links/${id}.json`), { adapter } = this.app.vault; this._links?.delete(id); this.cantLink?.delete(id); if (await adapter.exists(p)) await adapter.remove(p); },
+  // One at a time, a little after the page is there. It takes about half a minute for each Bible, once.
+  linkSoon(ids) { clearTimeout(this.linkTimer); this.linkTimer = setTimeout(() => { for (const id of ids) this.linkBible(id); }, onTouch() ? 8000 : 2500); },
+  linkBible(id) {
+    if (!this.linkable(id) || !this.has("study") || this.cantLink?.has(id) || typeof Worker === "undefined") return null;
+    const jobs = (this.linkJobs ??= new Map()); if (jobs.has(id)) return jobs.get(id);
+    const job = (this.lastLink || Promise.resolve()).then(async () => { if (!this.plugin.gone && !(await this.links(id))) await this.makeLinks(id); }).catch((e) => { (this.cantLink ??= new Set()).add(id); console.error("Library: word links", id, e); }).finally(() => { jobs.delete(id); this.sayLinking(""); });
+    jobs.set(id, job); return (this.lastLink = job);
+  },
+  // Why there is nothing behind a word yet, and when there will be.
+  async wordsComing(id) {
+    const x = BIBLE.get(id); if (!x || x.orig) return null;
+    if (!this.has("study")) return this.plugin.getting ? { text: "The Greek and Hebrew are still on their way.", then: this.plugin.studyHere } : null;
+    if (x.net || (await this.links(id))) return null;
+    const job = this.linkBible(id); return job && { text: `The words of the ${x.tag} are still being linked to the Greek and Hebrew. This happens once.`, then: job };
+  },
+  sayLinking(text) { this.plugin.linking = text; for (const { view } of this.app.workspace.getLeavesOfType(VIEW)) view?.showStatus?.(); },
+  async makeLinks(id) {
+    const { adapter } = this.app.vault, tag = BIBLE.get(id).tag, say = (part) => this.sayLinking(`Linking the ${tag} to the Greek and Hebrew, ${Math.round(part * 100)}%`), size = await this.sizeOf(id); say(0);
+    const links = await this.linksFor(await adapter.read(this.asset(`bibles/${id}.json`)), say);
+    if (!BIBLE.has(id) || size !== (await this.sizeOf(id))) return; // taken away or changed meanwhile
+    if (!(await adapter.exists(this.asset("links")))) await adapter.mkdir(this.asset("links"));
+    await adapter.write(this.asset(`links/${id}.json`), JSON.stringify({ made: MATCHED, size, links }));
+    (this._links ??= new Map()).set(id, Promise.resolve(links));
+  },
+  // The links for a whole Bible, given as it is kept in a file: books of chapters of verses.
+  async linksFor(text, say = () => {}) {
+    const read = (p) => this.app.vault.adapter.read(this.asset(p)), helps = [], by = [];
+    for (const x of this.linkedHere()) try { helps.push(await Promise.all([read(`bibles/${x}.json`), read(`links/${x}.json`)])); by.push(x); } catch {} // without them it works too, a little less well
+    const w = this.linkWorker(); this.linker = w.worker;
+    try {
+      await w.ask({ text, helps, lexicon: await read("words/lexicon.json") });
+      const cuts = onTouch() ? [0, 17, 39, 66] : [0, 39, 66], links = []; // a phone has less room, so it takes smaller pieces
+      for (let i = 0; i + 1 < cuts.length; i++) {
+        const [a, z] = [cuts[i], cuts[i + 1]], words = []; for (let b = a; b < z; b++) words.push(await read(`words/${String(b + 1).padStart(2, "0")}.json`));
+        links.push(...(await w.ask({ words, from: a }, (s) => say((a + (z - a) * s) / 66))).links);
+      }
+      return Object.assign(links, { by });
+    } finally { w.close(); this.linker = null; }
+  },
+});
 // ---------------------------------------------------------------- a Bible someone already has
 // Many people keep a Bible in their vault as notes, one for each chapter or book, or have one as a file. The ones in the
 // vault are found by their names, checked by their verses and used by themselves. Nothing in the notes is changed: the
-// text is read once into the plugin's own folder, and again when the notes change.
+// text is read once into the plugin's own folder, and again when the notes change. pages.js keeps what the page looks like.
 
 const KNOWN = [
   ["ESV", "English Standard Version"], ["NIV", "New International Version"], ["NIRV", "New International Reader's Version"], ["TNIV", "Today's New International Version"], ["NASB95", "New American Standard Bible 1995"], ["NASB20", "New American Standard Bible 2020"], ["NASB", "New American Standard Bible"], ["NASU", "New American Standard Bible 1995"],
@@ -8307,7 +8902,7 @@ const SUPER = "⁰¹²³⁴⁵⁶⁷⁸⁹", unSuper = (s) => [...s].map((c) => 
 // The ways people mark a verse, each giving where the mark is and the verse it names.
 const MARKSOwn = [
   /^#{1,6}[ \t]*(?:\[+)?(?:[1-3]?[ \t]?[A-Za-z][A-Za-z .]*?[ \t]+)?(?:\d{1,3}[:.])?[vV]?(?:erse)?[ \t.]?(\d{1,3})(?:\]+)?\b[ \t.:]*(?:\^[\w-]+)?/gm,
-  /<sup[^>]*>\s*(?:<[^>]+>|\*\*|\[)*\s*(\d{1,3})\s*(?:<\/[^>]+>|\*\*|\]|&nbsp;)*\s*<\/sup>/gi,
+  /<sup[^>]*>\s*(?:<[^>]+>|\*\*|\[){0,8}\s*(\d{1,3})\s*(?:<\/[^>]+>|\*\*|\]|&nbsp;){0,8}\s*<\/sup>/gi,
   /(?:\*\*|__)\s*\[?(?:\d{1,3}:)?(\d{1,3})\]?[.:]?\s*(?:\*\*|__)/g,
   /^[ \t]*(?:[-*>+][ \t]+)*(?:\*\*|__)?(?:[1-3]?[ \t]?[A-Za-z][A-Za-z ]*?[ \t]+)?\d{1,3}[:.](\d{1,3})(?:\*\*|__)?\b[ \t.:\-–|]*/gm,
   /\\?\[(\d{1,3})\\?\](?!\()/g,
@@ -8318,7 +8913,8 @@ const MARKSOwn = [
   /^[ \t]*(?:[-*>+][ \t]+)*(\d{1,3})[).:\]]?[ \t]+(?=\S)/gm,
   /(?:^|[\s.,;:!?"”’)])(\d{1,3})(?=[ \u00a0]?["“‘'(—–-]?\p{L})/gmu,
 ];
-const fewSpaces = (t) => t.replace(/[ \t\u00a0]{4,}/g, "    "); // a line with thousands of spaces would take minutes to look through
+const evenLinks = (t) => (t.split("[[").length - t.split("]]").length > 50 ? t.replaceAll("[[", "") : t); // and so would thousands of links that never end
+const fewSpaces = (t) => evenLinks(t).replace(/[ \t\u00a0]{4,}/g, "    "); // a line with thousands of spaces would take minutes to look through
 function versesOf(text, want = 0) {
   text = fewSpaces(text).replace(/^\uFEFF/, "").replace(/^---\r?\n[\s\S]*?\n---\s*\n?/, "").replace(/\r/g, "").replace(/^\[\^[^\]]+\]:.*$/gm, "").replace(/^#{1,3}[ \t]+\S.{0,80}$/gm, (l) => { const m = /^#+\s+(.*\S)\s\s*\d{1,3}$/.exec(l.replace(/\s+/g, " ").trim()); return m && bookIn(m[1]) >= 0 ? "" : l; });
   let best = [], score = 0;
@@ -8334,10 +8930,12 @@ function versesOf(text, want = 0) {
     }
     if (!at.length) continue;
     const out = [];
-    at.forEach((x, i) => { out[x.v - 1] = justWords(text.slice(x.to, i + 1 < at.length ? at[i + 1].from : text.length)); });
+    at.forEach((x, i) => { out[x.v - 1] = versePage(text.slice(x.to, i + 1 < at.length ? at[i + 1].from : text.length)); });
+    if (out.length) out[out.length - 1] = out[out.length - 1].replace(/(?:\s|\u0001[PhuwlE][^\u0002]*\u0002)+$/, ""); // nothing comes after them
     // The first verse often goes without its number, or has the chapter's.
-    if (at[0].v === 2) { const first = justWords(text.slice(0, at[0].from)).replace(/^\d{1,3}\s*/, ""); if (first.length > 8) out[0] = first; }
-    const n = out.filter((t) => t && t.length > 3 && t.length < 900).length;
+    const over = versePage(text.slice(0, at[0].from), true);
+    if (at[0].v === 2) { const first = over.replace(/^((?:\u0001[^\u0002]*\u0002|\s)*)\d{1,3}\s*/, "$1"); if (unhide(first).trim().length > 8) out[0] = first; } else if (at[0].v === 1) out[0] = `${(over.match(HIDDEN_MARK) || []).filter((x) => "huwl".includes(x[1])).join("")}${out[0]}`;
+    const n = out.filter((t) => { const l = t ? unhide(t).length : 0; return l > 3 && l < 900; }).length;
     if (n > score) { score = n; best = out; }
     if (want && n >= want - 1) break;
   }
@@ -8364,7 +8962,7 @@ function bookChapters(text, b) {
 
 // ------------------------------------------------------------ Bibles in the vault
 
-const inBible = (path) => { for (const [root, rest] of BIBLE_ROOTS.values()) if ((!root || path.startsWith(`${root}/`)) && /\.md$/i.test(path)) { const x = chapterName(path); if (x && x.root === root && x.rest.toLowerCase() === rest) return true; } return false; };
+const inBible = (path) => { for (const [root, rest] of BIBLE_ROOTS.values()) if ((!root || path.startsWith(`${root}/`)) && /\.md$/i.test(path)) { if (root && /\/footnotes?\b/i.test(path.slice(root.length))) return true; const x = chapterName(path); if (x && x.root === root && x.rest.toLowerCase() === rest) return true; } return false; };
 function vaultBibles(files) {
   const sets = new Map();
   for (const f of files) {
@@ -8389,7 +8987,14 @@ async function endsRight(lib, books) {
   return !all || same >= all * 0.6;
 }
 async function readVaultBible(app, set, go = () => {}, lib = null) {
-  const books = [], read = (f) => app.vault.cachedRead(f);
+  const books = [], names = new Map(), spots = new Map();
+  // Footnotes can be in notes of their own, such as "Footnotes for John 3".
+  const open = async (name) => {
+    const k = name.split("/").pop().replace(/\.md$/i, "").toLowerCase();
+    if (!names.size) for (const f of app.vault.getMarkdownFiles?.() || []) if (!isPrivate(f.path) && !privateName(f.path)) names.set(lastName(f.path).replace(/\.md$/i, "").toLowerCase(), f);
+    if (!spots.has(k)) { if (spots.size > 40) spots.clear(); spots.set(k, names.has(k) ? noteSpots(await app.vault.cachedRead(names.get(k))) : null); }
+    return spots.get(k);
+  }, read = async (f) => notesPage(await app.vault.cachedRead(f), open);
   // Three chapters are looked at first. Notes about a chapter are not a Bible.
   const tries = [...set.files].sort((a, b) => a.f.path.localeCompare(b.f.path)).filter((x, i, l) => [0, l.length >> 1, l.length - 1].includes(i)); let good = 0;
   for (const x of tries) { const t = await read(x.f), v = x.chapter ? chapterVerses(t) : bookChapters(t, x.book).flatMap((c) => chapterVerses(c)), n = v.filter(Boolean).length; if (n >= 5 || (n >= 2 && n >= v.length - 1)) good++; }
@@ -8401,11 +9006,12 @@ async function readVaultBible(app, set, go = () => {}, lib = null) {
     if (++i % 25 === 0) { go(i, set.files.length); await new Promise((r) => setTimeout(r)); }
   }
   const n = countVerses(books);
-  return n >= 300 && (await endsRight(lib, books)) ? { books: whole(books), verses: n } : null;
+  if (n < 300 || !(await endsRight(lib, books))) return null;
+  const all = whole(books); return { page: takeMarks(all), books: all, verses: n };
 }
 // John 3:16 in a few well-known versions, as fingerprints, for a Bible whose folder doesn't say which it is.
 const VERSE_PRINTS = {"ie4mru":"ESV","1sryb7k":"NIV","1yx8o9g":"NLT","1tm2xg6":"CSB","zf33nf":"NASB95","oqew3q":"NASB20","1j9yqz":"NKJV","lbvc06":"KJV","114acy1":"ASV"}, verseHash = (t) => { let a = 0x811c9dc5; for (const c of t.toLowerCase().replace(/[^a-z]/g, "")) a = Math.imul(a ^ c.charCodeAt(0), 0x01000193) >>> 0; return a.toString(36); };
-const scriptOf = (books) => { const t = books.flatMap((B) => (B || []).slice(0, 1).flatMap((C) => (C || []).slice(0, 2))).join(" ").slice(0, 3000), l = (t.match(/\p{L}/gu) || []).length || 1; return (t.match(/[\u0370-\u03ff\u1f00-\u1fff]/g) || []).length > l * 0.6 ? "el" : (t.match(/[\u05d0-\u05ea]/g) || []).length > l * 0.6 ? "he" : (t.match(/[\u0700-\u074f\u0600-\u06ff]/g) || []).length > l * 0.6 ? "ar" : ""; };
+const scriptOf = (books) => { const t = unhide(books.flatMap((B) => (B || []).slice(0, 1).flatMap((C) => (C || []).slice(0, 2))).join(" ")).slice(0, 3000), l = (t.match(/\p{L}/gu) || []).length || 1; return (t.match(/[\u0370-\u03ff\u1f00-\u1fff]/g) || []).length > l * 0.6 ? "el" : (t.match(/[\u05d0-\u05ea]/g) || []).length > l * 0.6 ? "he" : (t.match(/[\u0700-\u074f\u0600-\u06ff]/g) || []).length > l * 0.6 ? "ar" : ""; };
 const tellBible = (books) => { const tongue = scriptOf(books); if (tongue === "el") return books[0]?.[0]?.length ? ["LXX", "Greek Old Testament"] : ["My Greek", "Greek New Testament"]; if (tongue === "he") return ["My Hebrew", "Hebrew Bible"]; const x = VERSE_PRINTS[verseHash(books[42]?.[2]?.[15] || "")]; return x ? KNOWN.find(([tag]) => tag === x) : null; };
 async function nameVaultBible(app, set, books = []) {
   const fm = app.metadataCache.getFileCache(set.files[0].f)?.frontmatter || {}, said = [set.rest, ...set.root.split("/").reverse(), fm.translation, fm.version, fm.bible].filter((x) => typeof x === "string" && x);
@@ -8416,12 +9022,12 @@ async function nameVaultBible(app, set, books = []) {
 }
 
 Object.assign(Library.prototype, {
-  async keepBible({ books, name, tag, from = "", key = "", stamp = "" }) {
+  async keepBible({ books, page = null, name, tag, from = "", key = "", stamp = "" }) {
     const { plugin } = this, { adapter } = this.app.vault, list = (plugin.data.myBibles ??= []), had = key && list.find((x) => x.key === key), slug = squash(tag) || "mine";
     let id = had?.id || `own-${slug}`; for (let i = 2; !had && list.some((x) => x.id === id); i++) id = `own-${slug}${i}`;
     const dir = this.asset("bibles"); if (!(await adapter.exists(dir))) await adapter.mkdir(dir);
     await adapter.write(this.asset(`bibles/${id}.json`), JSON.stringify(books));
-    const lang = scriptOf(books); if (had) Object.assign(had, { stamp, lang }); else list.push({ id, name, tag, from, key, stamp, lang });
+    await this.keepPage(id, page); await this.dropLinks(id); const lang = scriptOf(books); if (had) Object.assign(had, { stamp, lang }); else list.push({ id, name, tag, from, key, stamp, lang });
     this.bibles.delete(id); plugin.keep(); await plugin.findBibles();
     return id;
   },
@@ -8429,7 +9035,7 @@ Object.assign(Library.prototype, {
     const { plugin } = this, x = plugin.data.myBibles.find((y) => y.id === id), { adapter } = this.app.vault;
     plugin.data.myBibles = plugin.data.myBibles.filter((y) => y.id !== id);
     if (x?.key) (plugin.data.notBibles ??= []).push(x.key); // so it isn't found again by itself
-    if (await adapter.exists(this.asset(`bibles/${id}.json`))) await adapter.remove(this.asset(`bibles/${id}.json`));
+    if (await adapter.exists(this.asset(`bibles/${id}.json`))) await adapter.remove(this.asset(`bibles/${id}.json`)); await this.keepPage(id); await this.dropLinks(id);
     this.bibles.delete(id); plugin.keep(); useRoots(plugin); await plugin.findBibles(); await this.refresh();
   },
 });
@@ -8438,12 +9044,12 @@ function useRoots(plugin) { BIBLE_ROOTS.clear(); for (const x of plugin.data.myB
 async function meetBibles(plugin, say = (t) => new Notice(t, 8000)) {
   const { app, data, lib } = plugin, new_ = [], KEY = "christian-library-bibles-read", here = app.loadLocalStorage?.(KEY) || {}; // which state of the notes this device has read: a sync tool may give the same notes another date on each
   for (const set of vaultBibles(app.vault.getMarkdownFiles())) {
-    const had = (data.myBibles || []).find((x) => x.key === set.key), stamp = `${set.files.length} ${Math.max(...set.files.map((x) => x.f.stat.mtime))}`;
+    const had = (data.myBibles || []).find((x) => x.key === set.key), stamp = `2 ${set.files.length} ${Math.max(...set.files.map((x) => x.f.stat.mtime))}`;
     if ((data.notBibles || []).includes(set.key) || (had && [had.stamp, here[had.id]].includes(stamp) && await app.vault.adapter.exists(lib.asset(`bibles/${had.id}.json`)))) continue; // the settings can come to a phone without the Bible itself
     const got = await readVaultBible(app, set, undefined, lib).catch((e) => { console.error("Library: Bible in the vault not read", set.root, e); return null; });
     if (!got) { if (!had) { (data.notBibles ??= []).push(set.key); plugin.keep(); } continue; }
     const [tag, name] = had ? [had.tag, had.name] : await nameVaultBible(app, set, got.books);
-    here[await lib.keepBible({ books: got.books, name, tag, from: set.root || "your vault", key: set.key, stamp: (onTouch() && had?.stamp) || stamp })] = stamp; app.saveLocalStorage?.(KEY, here);
+    here[await lib.keepBible({ books: got.books, page: got.page, name, tag, from: set.root || "your vault", key: set.key, stamp: (onTouch() && had?.stamp) || stamp })] = stamp; app.saveLocalStorage?.(KEY, here);
     if (!had) new_.push({ tag, name, root: set.root, verses: got.verses });
   }
   useRoots(plugin);
@@ -8487,7 +9093,7 @@ function sameNumbers(books) {
 function versesInOrder(lines) {
   const from = { 31102: [0, 66], 23145: [0, 39], 7957: [39, 66] }, n = Object.keys(from).map(Number).sort((a, b) => b - a).find((x) => lines.length >= x && (lines.length < x + 200 || !lines[x].trim())); if (!n) return null;
   let i = 0, at = 0; const out = [], [lo, hi] = from[n];
-  BOOKS.forEach(([, , cs], b) => { for (let c = 1; c <= cs; c++, at++) for (let v = 1; v <= KJV_COUNTS.charCodeAt(at) - 256; v++) if (b >= lo && b < hi) out.push([b, c, v, lines[i++].replace(/<TS\d?>.*?<Ts>|<RF[^>]*>.*?<Rf>|<RX[^>]*>|<W[GHT][^>]*>/g, "")]); });
+  BOOKS.forEach(([, , cs], b) => { for (let c = 1; c <= cs; c++, at++) for (let v = 1; v <= KJV_COUNTS.charCodeAt(at) - 256; v++) if (b >= lo && b < hi) out.push([b, c, v, theWordPage(lines[i++])]); });
   return out;
 }
 function bibleFrom(text, name = "") {
@@ -8496,24 +9102,14 @@ function bibleFrom(text, name = "") {
   if (/^\\id\s+\w{3}/m.test(text)) {
     for (const part of text.split(/^(?=\\id\s)/m)) {
       const b = USFM[/^\\id\s+(\w{3})/.exec(part)?.[1].toUpperCase()] ?? -1; if (b < 0) continue;
-      const clean = part.replace(/\\(f|x|fe|ef|ex)\b\s[\s\S]*?\\\1\*/g, "").replace(/^\\(?:id|ide|h\d?|toc\w*|mt\w*|ms\w*|mr|s\w*|r|sr|d|sp|rem|cl|cp|cd|imt\w*|is\w*|ip|iot|io\d?|qa|sts|usfm|restore)\b.*$/gm, "").replace(/\|[^\\]*(?=\\\+?w\*)/g, "").replace(/\\\+?(?!c\b|v\b)[a-z]+\d*\*?\s?/g, "");
-      let c = 0; for (const m of clean.matchAll(/\\c\s+(\d+)|\\v\s+(\d+)(?:-\d+)?\S*\s+([^\\]*)/g)) if (m[1]) c = m[1]; else put(b, c, m[2], m[3]);
+      const marks = (t) => (t.match(HIDDEN_MARK) || []).join(""); // before a chapter's first verse
+      let c = 0, before = ""; for (const m of usfmPage(part).matchAll(/\\c\s+(\d+)([^\\]*)|\\v\s+(\d+)(?:-\d+)?\S*\s+([^\\]*)/g)) if (m[1]) { c = m[1]; before = marks(m[2]); } else { put(b, c, m[3], before + m[4]); before = ""; }
     }
   } else if (/^</.test(text)) {
-    const doc = xml(text), at = (id) => { const m = /^(\w+)\.(\d+)\.(\d+)/.exec(id || ""); return m && [anyBook(m[1]), m[2], m[3]]; };
-    if (doc.documentElement.localName === "usfx") {
-      let b = -1, c = 0, v = 0, said = ""; const end = () => { if (v && said) put(b, c, v, said); said = ""; v = 0; };
-      const go = (n) => { for (const x of n.childNodes) { const k = x.localName; if (x.nodeType === 3) { if (v) said += x.data; } else if (k === "book") { end(); b = USFM[attr(x, "id").toUpperCase()] ?? -1; go(x); end(); } else if (k === "c") { end(); c = attr(x, "id"); } else if (k === "v") { end(); v = parseInt(attr(x, "id")) || 0; } else if (k === "ve") end(); else if (!/^(?:id|ide|h|toc|f|fe|x|s|d|cl|cp|vp|rem|languageCode)$/.test(k) && !(k === "p" && /^(?:i|mt|ms|mr|s|r|sr|d|h|cl|cd|qa)/.test(attr(x, "sfm")))) { said += /^(?:p|q|b|table|tr|tc|milestone)$/.test(k) ? " " : ""; go(x); } } };
-      go(doc); const n = countVerses(books); return n ? { books, verses: n, long: plainLong(text) } : null;
-    }
-    for (const n of ["note", "title", "rdg", "GRAM", "REMARK", "XREF"]) for (const x of tags(doc, n)) if (n !== "GRAM") x.remove();
-    const vs = tags(doc, "verse"), zef = tags(doc, "VERS");
-    if (zef.length) for (const v of zef) put(anyBook(+attr(v.parentNode.parentNode, "bnumber") || attr(v.parentNode.parentNode, "bname")), attr(v.parentNode, "cnumber"), attr(v, "vnumber"), v.textContent);
-    else if (vs.length && vs.some((v) => attr(v, "sID") || attr(v, "osisID"))) {
-      if (vs.some((v) => v.textContent.trim())) for (const v of vs) { const p = at(attr(v, "osisID")); if (p) put(...p, v.textContent); } else { let p = null; const go = (n) => { for (const x of n.childNodes) { if (x.nodeType === 3) { if (p) put(...p, x.data); } else if (x.localName === "verse") p = attr(x, "eID") ? null : at(attr(x, "osisID") || attr(x, "sID")); else go(x); } }; go(doc); }
-    } else if (vs.length && vs.some((v) => attr(v, "style") === "v" || attr(v, "sid"))) {
-      const b = anyBook(attr(tags(doc, "book")[0] || doc.documentElement, "code")); let c = 0, v = 0; const go = (n) => { for (const x of n.childNodes) { if (x.nodeType === 3) { if (v) put(b, c, v, x.data); } else if (x.localName === "chapter") { if (attr(x, "number")) c = attr(x, "number"); v = 0; } else if (x.localName === "verse") v = attr(x, "eid") ? 0 : parseInt(attr(x, "number")); else if (!/^(?:s\d?|r|d|h|toc\d|mt\d?|ms\d?|ide|rem)$/.test(attr(x, "style"))) go(x); } }; go(doc);
-    } else for (const v of vs) { const c = v.parentNode, b = c.parentNode; put(anyBook(attr(b, "number") || attr(b, "name") || attr(b, "n")), attr(c, "number") || attr(c, "n"), attr(v, "number") || attr(v, "n"), v.textContent); }
+    const doc = xml(text), vs = tags(doc, "verse"), kind = doc.documentElement.localName === "usfx" ? "usfx" : doc.getElementsByTagName("VERS").length ? "zefania" : vs.some((v) => attr(v, "sID") || attr(v, "osisID")) ? "osis" : vs.some((v) => attr(v, "style") === "v" || attr(v, "sid")) ? "usx" : "";
+    if (kind) xmlPage(doc, kind, put);
+    else for (const n of ["note", "title"]) for (const x of tags(doc, n)) x.remove();
+    if (!kind) for (const v of vs) { const c = v.parentNode, b = c.parentNode; put(anyBook(attr(b, "number") || attr(b, "name") || attr(b, "n")), attr(c, "number") || attr(c, "n"), attr(v, "number") || attr(v, "n"), v.textContent); }
   } else if (/^(?:\{|\[\s*[[{"\]])/.test(text)) {
     let j; try { j = JSON.parse(text); } catch { return null; }
     const flat = Array.isArray(j) && typeof (j.find?.(Boolean) || {}) === "object" ? j : j.verses || j.resultset?.row?.map((r) => ({ book: r.field[1], chapter: r.field[2], verse: r.field[3], text: r.field[4] })) || null;
@@ -8545,11 +9141,11 @@ async function bibleInFiles(files) {
   const another = (gs) => { let had = 0, all = 0; for (const g of gs) g.books.forEach((B, b) => B?.forEach((C, c) => { if (C?.length) { all++; if (books[b]?.[c]) had++; } })); return had > all / 2 || (countVerses(books) && scriptOf(books) !== scriptOf(gs[0].books)); }; // or in other letters
   const notes = files.filter((f) => /\.(?:md|markdown)$/i.test(f.name)), sets = notes.length > 4 ? vaultBibles(notes.map((f) => ({ path: f.webkitRelativePath || f.name, file: f }))) : [];
   if (sets.length) {
-    const set = sets.sort((a, b) => b.files.length - a.files.length)[0], got = await readVaultBible({ vault: { cachedRead: (f) => f.file.text() } }, set); label = `${set.rest} ${set.root.split("/").reverse().join(" ")}`;
+    const set = sets.sort((a, b) => b.files.length - a.files.length)[0], got = await readVaultBible({ vault: { cachedRead: (f) => f.file.text(), getMarkdownFiles: () => notes.map((f) => ({ path: f.webkitRelativePath || f.name, file: f })) } }, set); label = `${set.rest} ${set.root.split("/").reverse().join(" ")}`;
     return got && { ...got, label, used: new Set(set.files.map((x) => x.f.file)) };
   }
   // A single letter or gospel is a Bible of its own when there is little else in the file than its verses.
-  let long = 0; const mostly = () => books.reduce((n, B) => n + (B || []).reduce((m, C) => m + (C || []).join("").length, 0), 0) > long * 0.6;
+  let long = 0; const mostly = () => books.reduce((n, B) => n + (B || []).reduce((m, C) => m + unhide((C || []).join("")).length, 0), 0) > long * 0.6;
   for (const f of files) {
     if (f.size > 1.2e8 || !/\.(?:usfm|sfm|usfx?|usx|osis|xml|json|csv|tsv|txt|md|ont|ot|nt|zip|dbl)$/i.test(f.name) || privateInside(f.webkitRelativePath || f.name)) continue;
     const buf = new Uint8Array(await f.arrayBuffer()), gs = [];
@@ -8558,7 +9154,8 @@ async function bibleInFiles(files) {
     gs.forEach(join); used.add(f); label ||= f.name; long += gs.reduce((n, g) => n + g.long, 0);
   }
   const n = countVerses(books);
-  return n >= 300 || (n >= 20 && mostly()) ? { books: whole(sameNumbers(books)), verses: n, label, used } : null;
+  if (n < 300 && (n < 20 || !mostly())) return null;
+  const all = whole(sameNumbers(books)); return { page: takeMarks(all), books: all, verses: n, label, used };
 }
 // The place that was open, or the beginning of what this Bible has when it hasn't got that.
 const firstIn = (books, last) => { const has = (b, c) => books[b]?.[c - 1]?.some(Boolean); if (has(last.book, last.chapter)) return last; const book = books.findIndex((B) => B?.some((C) => C?.some(Boolean))); return book < 0 ? last : { book, chapter: 1 + books[book].findIndex((C) => C?.some(Boolean)), from: 0, to: 0 }; };
@@ -8572,7 +9169,7 @@ class BibleModal extends (Modal || class {}) {
     name.addEventListener("input", check); tag.addEventListener("input", check); check();
     go.addEventListener("click", async () => {
       go.disabled = true;
-      try { const t = tag.value.trim() || name.value.trim().slice(0, 8), id = await plugin.lib.keepBible({ books: got.books, name: name.value.trim() || t, tag: t, from: "a file" }); this.close(); this.done?.(id); new Notice(`${t} is ready.`); } catch (e) { console.error("Library: Bible not added", e); go.disabled = false; new Notice("That Bible couldn't be added."); }
+      try { const t = tag.value.trim() || name.value.trim().slice(0, 8), id = await plugin.lib.keepBible({ books: got.books, page: got.page, name: name.value.trim() || t, tag: t, from: "a file" }); this.close(); this.done?.(id); new Notice(`${t} is ready.`); } catch (e) { console.error("Library: Bible not added", e); go.disabled = false; new Notice("That Bible couldn't be added."); }
     });
     contentEl.classList.add("lib-root", "lib-copy", "lib-own");
     contentEl.append(h("h2", { text: "This is a Bible" }), h("p.lib-own-p", { text: `${plural(n, "book")}, ${nf.format(got.verses)} verses. ${bookName(at)} 1:1 reads: “${got.books[at][0][0].slice(0, 160)}”` }), name, tag, h("div.lib-copy-acts", null, go));
@@ -8588,7 +9185,691 @@ function myBibleSettings(el, tab) {
     .addButton((b) => b.setButtonText("Look in my vault").onClick(async () => { b.setDisabled(true); plugin.data.notBibles = []; const got = await meetBibles(plugin); if (!got.length) new Notice("No other Bible was found in your vault."); tab.display(); }))
     .addButton((b) => b.setButtonText("Add from a file").onClick(() => new OwnedModal(plugin, () => tab.display()).open()));
 }
-Object.assign(module.exports.test, { bookOf: anyBook, chapterName, chapterVerses, bookChapters, vaultBibles, bibleFrom, versionIn, meetBibles, readVaultBible, bibleInFiles, scriptOf, tellBible, sameNumbers });
+Object.assign(module.exports.test, { bookOf: anyBook, chapterName, chapterVerses: (t, n) => chapterVerses(t, n).map((v) => unhide(v).trim()), bookChapters, vaultBibles, bibleFrom, versionIn, meetBibles, readVaultBible, bibleInFiles, scriptOf, tellBible, sameNumbers });
+// ---------------------------------------------------------------- the page of someone's own Bible
+// Its paragraphs, lines of poetry, headings, footnotes and cross-references. While a Bible is read (mybibles.js) each of
+// them stands in the words as a small hidden mark, so that it keeps its place when words are joined, cut or tidied.
+// At the end the marks come out again, and what they said is kept beside the text, as for the Bibles that come with it.
+//   P paragraph, S paragraph going on, L I J D lines of poetry, E empty line, C c words of Christ, A a words added by the
+//   translators, h heading, u small line over a psalm, w who speaks, l letter of a psalm, n footnote, x cross-references
+
+const HIDDEN_MARK = /\u0001([A-Za-z])([A-Za-z0-9%]*)\u0002/g;
+const hide = (k, t = "") => `\u0001${k}${encodeURIComponent(t.replace(/\p{Cs}/gu, "").replace(/\s+/g, " ").trim().slice(0, 3000)).replace(/[^A-Za-z0-9%]/g, (c) => `%${c.charCodeAt(0).toString(16)}`)}\u0002`;
+const shown = (t) => { try { return decodeURIComponent(t || ""); } catch { return ""; } }; // a file could have such a sign of its own
+const unhide = (t) => t.replace(HIDDEN_MARK, "");
+
+// What the marks of USFM mean. USFX and USX use the same names. "-" is left out with all that is in it.
+const PAGE_MARKS = [
+  [/^(?:p|pmo?|pmc|pmr|po|pr|cls|pi\d?|pc|ph\d?|lh|lf|tr)$/, "P"], [/^(?:m|mi|nb)$/, "S"], [/^(?:q|q1|qc|qm1?|lim?1?)$/, "L"], [/^(?:qm?|lim?)2$/, "I"], [/^(?:qm?|lim?)[3-5]$/, "J"], [/^qr$/, "D"], [/^b$/, "E"],
+  [/^m?s\d?$/, "h"], [/^(?:d|qd)$/, "u"], [/^sp$/, "w"], [/^qa$/, "l"], [/^(?:f|fe|ef)$/, "n"], [/^(?:x|ex)$/, "x"], [/^wj$/, "C"], [/^add$/, "A"],
+  [/^(?:id|ide|h\d?|toc\w*|mte?\d?|mr|sr|r|rq|i(?:mte?\d?|mi|mq|m|s\d?|pi|pq|pr|p|q\d?|b|li\d?|ot|or|o\d?|ex|e)|rem|cl|cp|cd|ca|va|vp|sts|usfm|restore|fig|pro|cat|periph|languageCode)$/, "-"],
+];
+const SAID_MARK = new Map(), pageMark = (m) => { if (!SAID_MARK.has(m)) { if (SAID_MARK.size > 500) SAID_MARK.clear(); SAID_MARK.set(m, PAGE_MARKS.find(([re]) => re.test(m))?.[1] || ""); } return SAID_MARK.get(m); };
+const ITALIC_NOTE = /^(?:fqa?|fk|k|it|em|tl|bdit)$/, NOT_IN_NOTE = /^(?:fr|xo|xop|fm|fig|va|vp|label)$/;
+// "ROM 5:8", "Rom.5.8-Rom.5.9" and "45;5;8" as "Romans 5:8–9".
+const saidRef = (s) => { const m = /^\W*(\w+)[\s.;:]+(\d+)(?:[\s.;:]+(\d+)(?:\s*[-–]\s*(?:\w+[ .]\d+[:.])?(\d+))?)?/.exec(s || ""), b = m ? anyBook(m[1]) : -1; return b < 0 ? "" : `${bookName(b)} ${m[2]}${m[3] ? `:${m[3]}${+m[4] > +m[3] ? `-${m[4]}` : ""}` : ""}`; };
+
+// ------------------------------------------------------------ out of USFM
+
+const usfmWords = (t) => unhide(t).replace(/\|[^\\]{0,400}(?=\\\+?\w+\*)/g, "").replace(/\\\+?[a-z]+\d*(?:\*|\s?)/g, "");
+function usfmNote(t) {
+  let out = "";
+  for (const [, m, shut, words] of ` \\ft ${t.replace(/^\s*(?:[+\-*†‡]|\w)\s+(?=\\)/, "")}`.matchAll(/\\\+?([a-z]+)\d*(?:(\*)|\s?)([^\\]*)/g)) { const w = words.replace(/\|.*$/, "").replace(/\*/g, ""); if (shut) out += w; else if (NOT_IN_NOTE.test(m) || m === "fv") out += m === "fv" ? w : ""; else out += ITALIC_NOTE.test(m) && w.trim() ? `${/^\s*/.exec(w)[0]}*${w.trim()}*${/\s*$/.exec(w)[0]}` : w; }
+  return out.replace(/\s+/g, " ").trim();
+}
+// USFM with its marks hidden: only \c and \v are left in it.
+const usfmPage = (t) => t.replace(/\\(f|fe|ef|x|ex)\b\s([\s\S]*?)\\\1\*/g, (_, m, x) => hide(pageMark(m), usfmNote(x)))
+  .replace(/\\(fig|va|vp|ca|rq|pro)\b\s[\s\S]*?\\\1\*/g, "")
+  .replace(/^[ \t]*\\([a-z]+\d?)\b(?!\*)[ \t]*(.*)$/gm, (l, m, x) => { const k = pageMark(m); return k === "-" ? "" : k && "huwl".includes(k) ? hide(k, usfmWords(x)) : l; })
+  .replace(/\|[^\\]{0,400}(?=\\\+?w\*)/g, "")
+  .replace(/\\\+?(?!c\b|v\b)([a-z]+\d*)(?:(\*)|\s?)/g, (_, m, shut) => { const k = pageMark(m); return k === "C" || k === "A" ? hide(shut ? k.toLowerCase() : k) : k && !shut && "PSLIJDE".includes(k) ? ` ${hide(k)}` : ""; });
+
+// ------------------------------------------------------------ out of XML: USX, USFX, OSIS and Zefania
+
+// The name an element would have in USFM.
+function usfmName(x, kind) {
+  const k = x.localName, is = (n) => x.getAttribute(n) || "";
+  if (kind === "html") return [...x.classList].find((y) => pageMark(y)) || ({ I: "it", EM: "it" }[x.tagName] ?? "");
+  if (kind === "usx") return k === "para" || k === "char" || k === "note" ? is("style") : k === "row" ? "tr" : k === "book" || k === "figure" ? "id" : k;
+  if (kind === "usfx") return k === "p" ? is("sfm") || is("style") || "p" : /^(?:q|s|ms|toc|mt)$/.test(k) ? `${k}${is("level")}` : k;
+  if (kind === "zefania") return { NOTE: "f", XREF: "x", CAPTION: "s", BR: is("art") === "x-p" ? "p" : "", REMARK: "rem", PROLOG: "rem" }[k] ?? "";
+  const t = is("type");
+  switch (k) {
+    case "title": return /^(?:main|chapter|x-chapter|runningHead)$/.test(t) ? "mt" : t === "psalm" || (is("canonical") === "true" && t !== "sub") ? "d" : t === "acrostic" ? "qa" : /^(?:parallel|scope)$/.test(t) ? "r" : "s";
+    case "p": return "p"; case "l": return `q${Math.min(+is("level") || 1, 3)}`; case "lg": return "b"; case "note": return /cross|xref/i.test(t) ? "x" : "f";
+    case "q": return /^jesus$/i.test(is("who")) ? "wj" : ""; case "transChange": return t === "added" ? "add" : ""; case "speaker": return "sp";
+    case "milestone": case "lb": case "div": return /(?:^|-)(?:extra-)?p(?:aragraph)?$/.test(t) ? "p" : ""; case "header": case "rdg": case "figure": case "titlePage": return "rem"; default: return "";
+  }
+}
+const noteName = (x, kind) => (kind === "html" ? [...x.classList].find((y) => NOT_IN_NOTE.test(y) || ITALIC_NOTE.test(y)) || usfmName(x, kind) : kind === "osis" ? (/^(?:catchWord|foreign)$/.test(x.localName) || x.getAttribute("type") === "italic" ? "it" : x.localName === "reference" && /annotateRef|source/.test(x.getAttribute("type") || "") ? "xo" : "") : usfmName(x, kind));
+function xmlNote(x, kind) {
+  let out = ""; const go = (n) => { for (const y of n.childNodes) if (y.nodeType === 3) out += y.data.replace(/\*/g, ""); else if (y.nodeType === 1) { const m = noteName(y, kind), w = y.textContent; if (NOT_IN_NOTE.test(m)) continue; if (ITALIC_NOTE.test(m) && w.trim()) out += `${/^\s*/.exec(w)[0]}*${w.trim().replace(/\*/g, "")}*${/\s*$/.exec(w)[0]}`; else go(y); } }; go(x);
+  return out.replace(/\s+/g, " ").trim();
+}
+const xmlRefs = (x, kind) => { const l = [x, ...x.getElementsByTagName("*")].map((y) => saidRef(y.getAttribute("osisRef") || y.getAttribute("tgt") || y.getAttribute("loc") || y.getAttribute("mscope"))).filter(Boolean); return l.length ? [...new Set(l)].join("; ") : xmlNote(x, kind); };
+// Walks through a Bible once and hands each verse on, with its marks in it.
+function xmlPage(doc, kind, put) {
+  let b = -1, c = 0, v = 0, said = "", before = ""; const open = new Map();
+  const end = () => { if (v && said) put(b, c, v, said); said = ""; v = 0; }, begin = (n) => { end(); v = n; said = before; before = ""; }, mark = (t) => { if (v) said += t; else before += t; }, space = () => { if (v) said += " "; };
+  const at = (id) => { const m = /^(\w+)\.(\d+)(?:\.(\d+))?/.exec(id || ""); return m && [anyBook(m[1]), +m[2], +m[3] || 0]; };
+  const go = (n) => {
+    for (const x of n.childNodes) {
+      if (x.nodeType === 3) { if (v) said += x.data; continue; }
+      if (x.nodeType !== 1) continue;
+      const k = x.localName, is = (a) => x.getAttribute(a) || "";
+      if (k === "book" || k === "BIBLEBOOK") { end(); before = ""; b = kind === "usx" ? anyBook(is("code")) : kind === "usfx" ? USFM[is("id").toUpperCase()] ?? -1 : anyBook(+is("bnumber") || is("bname")); c = 0; if (kind !== "usx") { go(x); end(); } continue; }
+      if (k === "c" || k === "chapter" || k === "CHAPTER") { if (is("eid") || is("eID")) { end(); continue; } end(); if (kind === "osis") { const p = at(is("osisID") || is("sID")); if (p) [b, c] = p; } else c = parseInt(is("id") || is("number") || is("cnumber")) || c; go(x); if (x.childNodes.length) end(); continue; }
+      if (k === "v" || k === "verse" || k === "VERS") {
+        if (is("eid") || is("eID")) { end(); continue; }
+        const p = kind === "osis" ? at(is("osisID") || is("sID")) : [b, c, parseInt(is("id") || is("number") || is("vnumber")) || 0]; if (!p) { go(x); continue; }
+        end(); [b, c] = p; begin(p[2]); if (x.childNodes.length) { go(x); end(); } continue;
+      }
+      if (k === "ve") { end(); continue; }
+      if (is("eID")) { const shut = open.get(is("eID")); if (shut) mark(shut); open.delete(is("eID")); continue; }
+      const m = usfmName(x, kind), mean = pageMark(m);
+      if (mean === "-") continue;
+      if (mean === "n") { const t = xmlNote(x, kind); if (t && !/^KJV:/.test(t)) mark(hide("n", t)); } else if (mean === "x") { const t = xmlRefs(x, kind); if (t) mark(hide("x", t)); }
+      else if (mean && "huwl".includes(mean)) { if (x.textContent.trim()) mark(hide(mean, x.textContent)); }
+      else if (mean === "C" || mean === "A") { mark(hide(mean)); if (is("sID")) open.set(is("sID"), hide(mean.toLowerCase())); else { go(x); mark(hide(mean.toLowerCase())); } }
+      else if (mean) { mark(` ${hide(mean)}`); go(x); space(); }
+      else { if (/^(?:cell|table|tc|milestone|lb|BR)$/.test(k)) space(); go(x); }
+    }
+  };
+  go(doc); end();
+}
+
+// ------------------------------------------------------------ out of theWord's lines
+
+const theWordPage = (l) => l.replace(/<TS\d?>(.*?)<Ts>/g, (_, t) => hide("h", t.replace(/<[^>]+>/g, ""))).replace(/<RF[^>]*>(.*?)<Rf>/g, (_, t) => hide("n", t.replace(/<[^>]+>/g, ""))).replace(/<RX ([^>]+)>/g, (_, t) => { const r = saidRef(t); return r ? hide("x", r) : ""; }).replace(/<W[GHT][^>]*>/g, "").replace(/<CM>/g, hide("P")).replace(/<PI?1?>|<CI>/g, hide("L")).replace(/<PI?2>/g, hide("I")).replace(/<F([RI])>/g, (_, x) => hide(x === "R" ? "C" : "A")).replace(/<F([ri])>/g, (_, x) => hide(x === "r" ? "c" : "a"));
+
+// ------------------------------------------------------------ out of notes
+
+const NOTE_LINK = /<sup[^>]*>\s*(!?\[\[[^\]]+\]\]|\[[^\]]*\]\(#?[^)\s]*\))\s*<\/sup>|\[\[([^\]|#]*)#([^\]|]+)(?:\|([^\]]*))?\]\]|\[([^\]]{1,4})\]\(#([^)\s]+)\)/g;
+const isNoteLink = (name, spot) => /^\^?(?:f|fn|fnt?|foot(?:note)?s?|notes?|n)[\s._-]*[\da-z]{1,3}(?:[-.]\d+)?$/i.test(spot) || (/\b(?:foot)?notes?\b/i.test(name) && /\d|^\^?[a-z*†‡]$/i.test(spot));
+// The parts of a note by their heading, or by the ^name at their end.
+function noteSpots(text) {
+  const out = new Map(); let key = "", l = []; const end = () => { if (key && !out.has(key)) out.set(key, l.join("\n").replace(/\n—\s*Verse[\s\S]*$/i, "").trim()); l = []; };
+  for (const x of text.split(/\r?\n/)) { const m = /^#{1,6}\s+(.*\S)\s*$/.exec(x), at = /^(.*\S)\s+\^([\w-]+)\s*$/.exec(x); if (m) { end(); key = m[1].toLowerCase(); } else { l.push(x); if (at && !out.has(`^${at[2].toLowerCase()}`)) out.set(`^${at[2].toLowerCase()}`, at[1].replace(/^\W*\w{1,3}[.):]\s+/, "")); } }
+  end(); return out;
+}
+const noteWords = (t) => t.replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, "").replace(/\*\*|__/g, "").replace(/(^|\s)_([^_\n]+)_(?=\W|$)/g, "$1*$2*").replace(/↩︎?|&nbsp;/g, " ").trim();
+// Footnotes stand in Obsidian as [^1], or as a link to where the note is written, in the same note or in one of its own.
+async function notesPage(text, open) {
+  text = evenLinks(text.replace(/\r/g, "")); const said = new Map();
+  text = text.replace(/^\[\^([^\]]+)\]:[ \t]*(.*(?:\n(?: {2,}|\t).*)*)\n?/gm, (_, id, t) => { said.set(id, noteWords(t)); return ""; });
+  if (said.size) text = text.replace(/(?:<sup[^>]*>\s*)?\[\^([^\]]+)\](?:\s*<\/sup>)?/g, (all, id) => (said.get(id) ? hide("n", said.get(id)) : ""));
+  const found = [];
+  for (const m of text.matchAll(NOTE_LINK)) {
+    const [, name = "", spot, word, word2, spot2] = m[1] ? /\[\[([^\]|#]*)#([^\]|]+)(?:\|([^\]]*))?\]\]|\[([^\]]*)\]\(#([^)\s]+)\)/.exec(m[1]) || [] : m.slice(1), s = (spot || spot2 || "").trim();
+    if (s && isNoteLink(name, s)) found.push({ at: m.index, end: m.index + m[0].length, name: name.trim(), spot: s.toLowerCase(), word: (word || word2 || "").trim() });
+  }
+  if (!found.length) return text;
+  let out = "", at = 0, here = null;
+  for (const x of found) {
+    const spots = x.name ? await open(x.name) : (here ??= noteSpots(text)), t = spots?.get(x.spot) || spots?.get(x.spot.replace(/^\^/, ""));
+    out += text.slice(at, x.at) + (/^\W*(?:\p{L}|\d{1,3})?\W*$/u.test(x.word) ? "" : x.word) + (t ? hide("n", noteWords(t)) : ""); at = x.end; // the link can stand on a word of the verse
+  }
+  return out + text.slice(at);
+}
+const END_OF_VERSES = /^#{1,6}[ \t]+(?:(?:foot|end|my |study )?notes?|(?:cross.?)?references?|commentary|comments?|related|links?|see also|tags|questions?|reflections?)(?:[ \t]+(?:for|on|to|from)\b.*)?[ \t]*:?[ \t]*$[\s\S]*/im;
+// Where a link in a list of cross-references leads: ![[Romans 5#8]], [[Rom-05#v8|Rom 5:8]].
+function linkedRef(link) { const [to, word = ""] = link.split("|"), [path, spot = ""] = to.split("#"), x = chapterName(`${path}.md`), v = /^\^?v?(\d{1,3})(?:\s*[-–]\s*v?(\d{1,3}))?$/i.exec(spot.trim()); return x?.chapter ? `${bookName(x.book)} ${x.chapter}${v ? `:${v[1]}${v[2] ? `-${v[2]}` : ""}` : ""}` : parseRef(word.trim()) ? word.trim() : ""; }
+// The words of one verse as they stand in a note, with what is over, under and in them as marks.
+function versePage(t, first = false) {
+  t = t.replace(END_OF_VERSES, "");
+  // A quote with nothing but links to passages belongs to the verse as its cross-references: "> 2 **4**", then "> ![[Romans 5#8]]".
+  const refs = new Map(); let mark = "", lines = t.split("\n");
+  if (/^\s*>.*\[\[/m.test(t)) lines = lines.filter((l) => {
+    const q = /^\s*>\s?(.*)$/.exec(l); if (!q) { mark = ""; return true; }
+    const lab = /^(\S{1,3})\s+\*\*\d{1,3}\*\*\s*$/.exec(q[1].trim()); if (lab) { mark = lab[1]; return false; }
+    const links = [...q[1].matchAll(/!?\[\[([^\]]+)\]\]/g)].map((m) => linkedRef(m[1])).filter(Boolean); if (!links.length || /\p{L}{2}/u.test(q[1].replace(/!?\[\[[^\]]+\]\]/g, "").replace(/\bsee\b|\bcf\b/gi, ""))) return true;
+    if (!refs.has(mark)) refs.set(mark, []); refs.get(mark).push(...links); return false;
+  });
+  t = lines.join("\n");
+  for (const [m, l] of refs) { const x = hide("x", l.join("; ")), at = m && t.indexOf(`<sup>${m}</sup>`); if (m && at >= 0) t = `${t.slice(0, at)}${x}${t.slice(at + m.length + 11)}`; else t = first ? t : `${t.trimEnd()}${x}`; }
+  t = t.replace(/^[ \t]*<i(?: class="[\w-]*")?>([^<\n]+)<\/i>[ \t]*$/gm, (_, x) => hide("u", x)).replace(/<i class="speaker">(.*?)<\/i>/g, (_, x) => hide("u", x))
+    .replace(/^(#{1,6})[ \t]+(.*\S)[ \t]*$/gm, (_, n, x) => { const w = justWords(unhide(x)); return (first && n === "#") || !/\p{L}/u.test(w) || /\[\[|\]\(/.test(x) || w.length > 160 || chapterName(`${w}.md`) || /^(?:chapter|psalm|kapitel|cap[ií]tulo)?\W*\d*$/i.test(w) || (first && bookIn(w) >= 0) ? "" : hide("h", w); })
+    .replace(/\n[ \t]*\n(?:[ \t]*\n)*/g, `\n${hide("P")}\n`);
+  return justWords(t);
+}
+
+// ------------------------------------------------------------ the marks come out again
+
+// Takes the marks out of the words. Gives what they said for each chapter, in the form of layout/kjv.json, with the
+// footnotes and the cross-references beside it: { "43.3": [marks, headings, notes, references] }.
+function takeMarks(books) {
+  const page = { paras: false }; let paras = 0, verses = 0;
+  books.forEach((B, b) => {
+    let carry = [];
+    B?.forEach((C, c) => {
+      const marks = [], heads = {}, notes = {}, refs = {}; let red = false;
+      for (let v = 0; v < (C?.length || 0); v++) {
+        const t = C[v]; if (!t) continue; verses++;
+        if (!carry.length && !t.includes("\u0001")) continue;
+        let out = "", n = 0, at = 0, evs = carry; carry = [];
+        const say = (s) => { for (const ch of s) if (/\s/.test(ch)) { if (out && !out.endsWith(" ")) out += " "; } else { out += ch; n++; } };
+        for (const m of t.matchAll(HIDDEN_MARK)) { say(t.slice(at, m.index)); evs.push({ n, k: m[1], t: shown(m[2]) }); at = m.index + m[0].length; }
+        say(t.slice(at)); out = out.trimEnd();
+        // What opens at the end of a verse belongs to the next one.
+        if (!n) { carry = evs.filter((e) => "PSLIJDEhuwlC".includes(e.k)); C[v] = ""; verses--; continue; }
+        while (evs.length && evs[evs.length - 1].n === n && "PSLIJDEhuwlCA".includes(evs[evs.length - 1].k)) carry.unshift({ ...evs.pop(), n: 0 });
+        C[v] = out; let new_ = false;
+        for (const e of evs) {
+          if ("huwl".includes(e.k)) (heads[v + 1] ??= []).push([e.n, { h: "head", w: "who", l: e.n ? "sub" : "letter" }[e.k] || "sub", e.t]);
+          else if (e.k === "n") (notes[v + 1] ??= []).push([e.n, e.t]);
+          else if (e.k === "x") (refs[v + 1] ??= []).push([e.n, e.t]);
+          else { marks.push(`${v + 1}:${e.n}${e.k}`); if (e.k === "C" || e.k === "c") red = e.k === "C"; if ((e.k === "P" || e.k === "S") && v) new_ = true; }
+        }
+        if (new_) paras++;
+      }
+      if (red) carry.push({ n: 0, k: "C", t: "" }); // his words run on into the next chapter
+      const all = [marks.join(" "), heads, notes, refs]; while (all.length > 1 && !Object.keys(all[all.length - 1]).length) all.pop();
+      if (all.length > 1 || all[0]) page[`${b + 1}.${c + 1}`] = all;
+    });
+  });
+  // A new paragraph at nearly every verse, or at none, only says how the file was written.
+  page.paras = paras > verses * 0.02 && paras < verses * 0.7;
+  if (!page.paras) for (const [k, x] of Object.entries(page)) if (k !== "paras") { x[0] = x[0].replace(/\d+:\d+[PSE] ?/g, "").trim(); if (!x[0] && x.length === 1) delete page[k]; }
+  return page;
+}
+
+// ------------------------------------------------------------ onto the page
+
+// The passages a line names, "Rom 5:8, 10; 8:32; 1 John 4:9–10".
+function refsIn(text) {
+  const out = [], add = (book, c, v, to) => { if (c >= 1 && c <= BOOKS[book][2] && out.length < 60) for (let i = v || 1; i <= Math.min(Math.max(to || 0, v || 1), (v || 1) + 30); i++) out.push({ book, chapter: c, verse: i }); }, at = [];
+  walk(text, null, (r) => at.push(r));
+  at.forEach((r, i) => {
+    add(r.book, r.c, r.v, r.to); let c = r.c; const next = at[i + 1], between = text.slice(r.end, next?.at ?? text.length).replace(next && /^[1-3]/.test(bookName(next.book)) ? /[1-3]\s*$/ : /$/, "");
+    for (const m of between.matchAll(/[;,]\s*(?:(\d{1,3})\s?[:.]\s?)?(\d{1,3})(?:\s?[-–]\s?(\d{1,3}))?(?![\d:.]*\d)/g)) if (m[2]) { if (m[1]) c = +m[1]; r.v ? add(r.book, c, +m[2], +m[3]) : add(r.book, +m[2]); }
+  });
+  return out;
+}
+// The words of a chapter with what stands beside them, as the page is set from it.
+function setPage(text, marks, heads = {}, feet = {}, refs = {}) {
+  const events = new Map(), notes = new Map(), put = (v, e) => { if (!events.has(v)) events.set(v, []); events.get(v).push(e); };
+  for (const [v, l] of Object.entries(heads)) for (const [n, kind, t] of l) if (n) put(+v, { n, k: kind, val: t });
+  for (const m of marks.matchAll(/(\d+):(\d+)(\w)/g)) put(+m[1], { n: +m[2], k: m[3] });
+  const verses = text.flatMap((t, i) => {
+    if (!t) return []; const v = i + 1, x = { v, text: t, marks: [], xrefs: [], heads: (heads[v] || []).filter((y) => !y[0]).map(([, kind, w]) => ({ kind, text: w })) }, foot = (n, w) => { const val = `${v}.${x.marks.length}`; notes.set(val, w); x.marks.push({ n, kind: "n", val }); };
+    for (const [n, w] of feet[v] || []) foot(n, w);
+    for (const [n, w] of refs[v] || []) { const l = refsIn(w); if (!l.length) { foot(n, w); continue; } const val = `x${v}.${x.marks.length}`; x.marks.push({ n, kind: "x", val }); x.xrefs.push(...l.map((r) => ({ mark: val, ...r }))); }
+    return [x];
+  });
+  return { verses, events, notes };
+}
+Object.assign(Library.prototype, {
+  ownBible(id) { return (this.plugin.data.myBibles || []).find((x) => x.id === id); },
+  keepsPage(id) {
+    return !!this.ownBible(id);
+  },
+  pageFor(id, b, c) {
+    return this.setting(id, b, c);
+  },
+  // Beside the text: where things are on the page of this Bible.
+  pageOf(id) { const m = (this._set ??= new Map()); if (!m.has(id)) m.set(id, this.app.vault.adapter.read(this.asset(`layout/${id}.json`)).then(JSON.parse).catch(() => ({}))); return m.get(id); },
+  async keepPage(id, page) {
+    const { adapter } = this.app.vault, file = this.asset(`layout/${id}.json`); this._set?.delete(id);
+    if (page && Object.keys(page).length > 1) { if (!(await adapter.exists(this.asset("layout")))) await adapter.mkdir(this.asset("layout")); await adapter.write(file, JSON.stringify(page)); } else if (await adapter.exists(file)) await adapter.remove(file);
+  },
+  // Where a Bible says nothing about its paragraphs, a new one begins at the verses where it does in one that comes with them.
+  async lentParas(b, c) {
+    for (const id of ["bsb", "kjv", "asv"]) if (HOME.file === id || BIBLE.has(id)) { const x = (await this.pageOf(id))[`${b + 1}.${c}`]; if (x) return [...x[0].matchAll(/(\d+):0[PG]/g)].map((m) => `${m[1]}:0P`).join(" "); }
+    return "";
+  },
+  async setting(id, b, c) {
+    const file = id === "prime" ? HOME.file : id, own = this.ownBible(id);
+    if (!SET.has(file) && (!own || ["el", "he", "ar"].includes(own.lang))) return null; // a Greek or Hebrew one stands verse by verse, with its words to click
+    const [all, books] = await Promise.all([this.pageOf(file), this.bible(id)]), text = books[b]?.[c - 1] || [], had = all[`${b + 1}.${c}`];
+    if (own ? !text.some(Boolean) : !had) return null;
+    const [said, heads = {}, feet = {}, refs = {}] = had || [""], marks = own && !all.paras ? `${await this.lentParas(b, c)} ${said}` : said;
+    return setPage(text, marks, heads, feet, refs);
+  },
+});
+const chapterPage = (text) => { const books = [[chapterVerses(text)]], page = takeMarks(books); return { text: books[0][0], page: page["1.1"], paras: page.paras }; };
+Object.assign(module.exports.test, { takeMarks, refsIn, notesPage, chapterPage });
+// ---------------------------------------------------------------- Bibles read over the internet, with a key of the reader's own
+// The ESV can be read here by someone who has asked Crossway for a key (free, api.esv.org). Their conditions, read on
+// 2026-12-30, decide how this works:
+//   - no more than 500 verses, or half of a book, are asked for at once, shown on a page or held. So one chapter is open
+//     at a time, and a chapter that is more than half its book comes in parts. What is held is held in memory only.
+//   - "The ESV text may not be used, accessed, or processed by any artificial intelligence (AI) system." So Explain and Ask
+//     aren't offered on it, and a highlight's line in "My highlights" takes its words from the Bible that is on this device.
+//   - every page names it and links to www.esv.org, and the words are never changed.
+//   - the key is the reader's own. It stays in Obsidian's secret storage on this device and is sent to that service alone.
+// The Bibles a reader connects from other services (services.js) work the same way, by those services' own rules.
+
+const ONLINE = [{
+  id: "net-esv", tag: "ESV", name: "English Standard Version", by: "Crossway", secret: "christian-open-library-bible-esv",
+  host: "https://api.esv.org", keys: "https://api.esv.org/account/create-application/", site: "https://www.esv.org", most: 500, half: true, lang: "en",
+  credit: "English Standard Version (ESV), © 2001 by Crossway",
+  notice: "Scripture quotations marked “ESV” are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.",
+  counts: { "63.1": 15 }, // its Third John ends a verse later
+  address: (b, c, a, z) => { const q = `${bookName(b)} ${a ? `${c}:${a}-${z}` : c}`; return `/v3/passage/html/?q=${encodeURIComponent(q)}&include-passage-references=false&include-short-copyright=false&include-audio-link=false&include-book-titles=false&include-crossrefs=false`; },
+  headers: (key) => ({ Authorization: `Token ${key}` }),
+  read: (text, b, c) => chapterFromHtml((JSON.parse(text)?.passages || []).join("\n"), b, c),
+}];
+
+class OnlineError extends Error { constructor(kind, message) { super(message); this.kind = kind; } }
+
+// ---- how long the books are
+
+const LENGTHS = []; { let at = 0; for (const [, , n] of BOOKS) LENGTHS.push(Array.from({ length: n }, () => KJV_COUNTS.charCodeAt(at++) - 256)); }
+const halfBook = (b, most) => Math.min(most, Math.floor(LENGTHS[b].reduce((x, y) => x + y, 0) / 2));
+
+// ---- a chapter out of the web page a service sends
+
+// The verses with their paragraphs, lines of poetry, headings and footnotes, in the form Library.setting() gives. A place
+// inside a verse is counted in letters, without the spaces. Every word on the page ends up in a verse or in a note.
+function chapterFromHtml(html, b, c) {
+  const doc = new DOMParser().parseFromString(html, "text/html"), notes = new Map(), verses = [], events = new Map(), here = (b + 1) * 1000 + c;
+  for (const box of doc.querySelectorAll(".footnotes")) {
+    let id = "";
+    const go = (n) => { for (const x of n.childNodes) {
+      if (x.nodeType === 3) { if (id) notes.set(id, notes.get(id) + x.data); continue; }
+      if (x.nodeType !== 1 || /^h\d$/i.test(x.localName) || x.matches(".footnote-ref")) continue;
+      const a = x.matches("a[id]") ? x : x.matches(".footnote") ? x.querySelector("a[id]") : null;
+      if (a) { id = a.id; notes.set(id, ""); } else if (/^(?:i|em)$/.test(x.localName)) { if (id) notes.set(id, `${notes.get(id)}*`); go(x); if (id) notes.set(id, `${notes.get(id)}*`); } else go(x);
+    } };
+    go(box); box.remove();
+  }
+  for (const [k, t] of notes) notes.set(k, t.replace(/\s+/g, " ").replace(/\*\*/g, "").trim());
+  let V = null, n = 0, red = false, wide = false, wrong = false; const wait = [], heads = [];
+  const put = (e) => { if (!events.has(V.v)) events.set(V.v, []); events.get(V.v).push({ n, ...e }); };
+  const start = (v) => { V = { v, text: "", marks: [], xrefs: [], heads: heads.splice(0) }; n = 0; verses.push(V); if (red) put({ k: "C" }); };
+  const say = (t) => {
+    t = t.replace(/[\s\u00a0]+/g, " ");
+    if (!t.trim()) { if (V && t) wide = true; return; }
+    if (!V) return void (wrong = true);
+    for (const x of heads.splice(0)) put({ k: x.kind, val: x.text });
+    if ((wait.length || wide) && V.text && !V.text.endsWith(" ")) V.text += " ";
+    for (const k of wait.splice(0)) put({ k });
+    wide = false; if (!V.text || V.text.endsWith(" ")) t = t.replace(/^ /, "");
+    V.text += t; n += t.replace(/\s/g, "").length;
+  };
+  const go = (node, verse) => { for (const x of node.childNodes) {
+    if (x.nodeType === 3) { say(x.data); continue; }
+    if (x.nodeType !== 1 || x.matches("script, style, audio, small.audio, .extra_text, .copyright")) continue;
+    const at = /^v(\d{2})(\d{3})(\d{3})/.exec(x.id || "");
+    if (at && x.matches("b, .verse-num, .chapter-num")) { if (+at[1] * 1000 + +at[2] !== here) wrong = true; else if (V?.v !== +at[3]) start(+at[3]); continue; }
+    if (x.matches(".verse-num, .chapter-num")) continue;
+    if (/^h[1-6]$/.test(x.localName)) { const text = x.textContent.replace(/[\s\u00a0]+/g, " ").trim(); if (text) heads.push({ kind: x.matches("h4, .psalm-title") ? "sub" : "head", text }); continue; }
+    if (x.matches("sup.footnote, a.fn")) { const a = x.matches("a") ? x : x.querySelector("a"), to = (a?.getAttribute("href") || "").replace(/^#/, ""); if (V && notes.has(to)) V.marks.push({ n, kind: "n", val: to }); continue; }
+    if (x.localName === "br") { wide = true; continue; }
+    if (x.localName === "p") {
+      const lines = !!x.querySelector(".line"); if (!lines && x.querySelector(":scope > a.copyright")) continue; // the line that names the version
+      wait.length = 0; wait.push(lines ? "G" : "P"); go(x, lines); wide = true; continue;
+    }
+    if (x.matches(".line")) { const deep = `${x.className}`; wait.push(/declares/.test(deep) ? "D" : /indent-(?:2|3)|double/.test(deep) ? "J" : /indent/.test(deep) ? "I" : "L"); go(x, verse); wide = true; continue; }
+    if (x.matches(".woc") && !red) { red = true; if (V) { for (const k of wait.splice(0)) { if (V.text && !V.text.endsWith(" ")) V.text += " "; put({ k }); } put({ k: "C" }); } go(x, verse); red = false; if (V) put({ k: "c" }); continue; }
+    if (x.matches(".divine-name")) { say(x.textContent.toUpperCase()); continue; } // the service's own plain text has LORD here
+    go(x, verse);
+  } };
+  go(doc.body, false);
+  for (const v of verses) v.text = v.text.trim();
+  return wrong || !verses.some((v) => v.text) ? null : { verses, events, notes };
+}
+
+// ---- one such Bible
+
+class OnlineBible {
+  constructor(lib, about) {
+    this.lib = lib; this.app = lib.app; this.about = about; this.id = about.id;
+    this.host = about.host;
+    this.books = []; this.held = new Map(); this.coming = new Map(); this.pins = new Map(); this.asked = [];
+  }
+  get key() { try { return this.app.secretStorage?.getSecret(this.about.secret) || ""; } catch { return ""; } }
+  set key(k) { this.app.secretStorage.setSecret(this.about.secret, k); }
+  get ready() { return !!this.key; }
+  // How many verses of a book may be asked for, shown or held at once.
+  room(b) { return this.about.half ? halfBook(b, this.about.most) : this.about.most; }
+  forget() { try { this.key = ""; this.app.secretStorage.deleteSecret?.(this.about.secret); } catch (e) { console.error("Library: key not removed", e); } this.books = []; this.held.clear(); this.coming.clear(); }
+
+  versesIn(b, c) { return this.about.counts?.[`${b}.${c}`] || LENGTHS[b][c - 1] || 0; }
+  // The parts a chapter comes in: [first, last] of each. Nearly always one.
+  parts(b, c) {
+    const n = this.versesIn(b, c), most = this.room(b), out = [];
+    for (let v = 1; v <= n; v += most) out.push([v, Math.min(n, v + most - 1)]);
+    return out;
+  }
+  partAt(b, c, v) { const l = this.parts(b, c); return l.find(([a, z]) => v >= a && v <= z) || l[v > 1 ? l.length - 1 : 0]; }
+
+  async ask([b, c, a, z], key = this.key) {
+    const { about } = this, now = Date.now();
+    if (!key && !about.free) throw new OnlineError("key", `The ${about.tag} needs your key on this ${device()}. Add it in the plugin's settings.`);
+    if (noNet()) throw new OnlineError("offline", `The ${about.tag} is read over the internet, and there is no connection now.`);
+    this.asked = this.asked.filter((t) => now - t < 6e4);
+    if (this.asked.length >= 50) throw new OnlineError("rest", `That's a lot of chapters in one minute. Wait a moment, then try again.`);
+    this.asked.push(now);
+    let r; try { r = await Promise.race([requestUrl({ url: this.host + about.address(b, c, a, z, key), headers: about.headers(key), throw: false }), new Promise((_, no) => setTimeout(() => no(new Error("no answer")), 25000))]); } catch { throw new OnlineError("offline", `The ${about.tag} couldn't be reached. Check your internet connection.`); }
+    if (r.status === 401 || r.status === 403) throw new OnlineError("key", `${about.by} didn't accept your key. Check it in the plugin's settings.`);
+    if (r.status === 429) throw new OnlineError("rest", `Your key has reached ${about.by}'s limit for now. Try again later.`);
+    if (r.status === 404) throw new OnlineError("none", `The ${about.tag} doesn't have ${bookName(b)} ${c}.`);
+    if (r.status !== 200) throw new OnlineError("down", `The ${about.tag} couldn't be opened just now. Try again later.`);
+    let got = null; try { if (r.text.length < 3e6) got = await about.read(r.text, b, c, this.lib); } catch (e) { console.error("Library: online Bible not read", e); }
+    if (!got) throw new OnlineError("down", `The ${about.tag} sent something that couldn't be read.`);
+    return got;
+  }
+  // Gets the part of a chapter with this verse in it, unless it is held.
+  async need(b, c, v = 1) {
+    const [a, z] = this.partAt(b, c, v), k = `${b}.${c}.${a}`, had = this.held.get(k);
+    if (had) { this.held.delete(k); this.held.set(k, had); return had; }
+    if (!this.coming.has(k)) this.coming.set(k, (async () => {
+      return this.hold(k, b, c, await this.ask(this.parts(b, c).length === 1 && !oneChapter(b) ? [b, c] : [b, c, a, z]));
+    })().finally(() => this.coming.delete(k)));
+    return this.coming.get(k);
+  }
+  hold(k, b, c, got) {
+    const x = { b, c, ...got, size: got.verses.length };
+    this.held.set(k, x); this.lay(b, c);
+    // The oldest go until no more is held than may be. A page being set up keeps its own until it stands.
+    const sum = (f) => [...this.held.values()].reduce((s, y) => s + (f(y) ? y.size : 0), 0), over = () => sum(() => true) > this.about.most ? () => true : sum((y) => y.b === b) > this.room(b) ? (y) => y.b === b : null;
+    for (let f; (f = over()); ) { const old = [...this.held].find(([j, y]) => j !== k && f(y)); if (!old) break; this.held.delete(old[0]); this.lay(old[1].b, old[1].c); }
+    return x;
+  }
+  // The verses as every other Bible has them: books, chapters, verses.
+  lay(b, c) {
+    const out = []; for (const y of this.held.values()) if (y.b === b && y.c === c) for (const v of y.verses) out[v.v - 1] = v.text;
+    if (out.length) (this.books[b] ??= [])[c - 1] = Array.from(out, (t) => t || ""); else if (this.books[b]) delete this.books[b][c - 1];
+  }
+  // The words of a passage that is copied: only its own verses, a part at a time. null when it is more than may be taken.
+  async passage({ lo, hi }) {
+    const A = uncode(lo), Z = uncode(hi), b = A.book, out = []; let n = 0; out[b] = [];
+    for (let c = A.chapter; c <= Z.chapter; c++) n += Math.min(c === Z.chapter ? Z.v : 999, this.versesIn(b, c)) - (c === A.chapter ? A.v : 1) + 1;
+    if (n > this.room(b)) { new Notice(this.about.half ? `${this.about.by} allows up to half of a book of the ${this.about.tag} at once. Choose a shorter passage.` : `Up to ${this.about.most} verses of the ${this.about.tag} can be copied at once. Choose a shorter passage.`, 8000); return []; }
+    for (let c = A.chapter; c <= Z.chapter; c++) for (const [a, z] of this.parts(b, c)) {
+      const from = c === A.chapter ? A.v : 1, to = c === Z.chapter ? Z.v : 999; if (z < from || a > to) continue;
+      const list = (out[b][c - 1] ??= []); for (const v of (await this.need(b, c, a)).verses) if (v.v >= from && v.v <= to) list[v.v - 1] = v.text;
+    }
+    return out;
+  }
+  // Which Greek or Hebrew word stands behind each English one, worked out for the open chapter alone and never kept.
+  async linksAt(b, c, v) {
+    if (this.about.lang !== "en") return []; // a chapter is too little to go by in another language
+    const x = [...this.held.values()].find((y) => y.b === b && y.c === c && y.verses.some((w) => w.v === v)); if (!x) return [];
+    x.links ??= Promise.resolve(matchChapter(this.lib, b, c, x.verses)).catch((e) => { console.error("Library: words not matched", e); return []; });
+    return (await x.links)?.[v - 1] || [];
+  }
+}
+
+// ---- into the Library: such a Bible answers where the others do
+
+function setUpOnline(plugin) { plugin.lib.online = new Map(ONLINE.map((x) => [x.id, new OnlineBible(plugin.lib, x)])); for (const x of plugin.data.services || []) try { putService(plugin, x); } catch (e) { console.error("Library: Bible service left out", e); } }
+// The ones this device has a key for. Someone who has the same version of their own keeps to that.
+const onlineBibles = (plugin, mine) => [...plugin.lib.online.values()].filter((o) => o.ready && !mine.some((y) => y.tag === o.about.tag) && !BIBLES.some((y) => y.tag === o.about.tag && !y.net)).map(({ about: { id, name, tag, lang } }) => ({ id, name, tag, own: true, net: true, lang: lang === "en" ? "" : lang }));
+// And the ones that could be added with a key.
+const onlineToAdd = (plugin) => ONLINE.filter((x) => !plugin.lib.online.get(x.id).ready && !BIBLES.some((y) => y.tag === x.tag) && !(plugin.data.myBibles || []).some((y) => y.tag === x.tag));
+const isNet = (id) => !!BIBLE.get(id)?.net;
+{
+  const { bible, setting, linksAt } = Library.prototype;
+  Object.assign(Library.prototype, {
+    async bible(id) { return isNet(id) ? this.online.get(id).books : bible.call(this, id); },
+    async setting(id, b, c) {
+      if (!isNet(id)) return setting.call(this, id, b, c);
+      const l = [...this.online.get(id).held.values()].filter((x) => x.b === b && x.c === c); return l.length ? l[l.length - 1] : null;
+    },
+    async linksAt(id, b, c, v) { return isNet(id) ? this.online.get(id).linksAt(b, c, v) : linksAt.call(this, id, b, c, v); },
+  });
+  const { section, grow } = Reader.prototype;
+  Object.assign(Reader.prototype, {
+    // No running on into the next chapter: a page may not hold more than it was given.
+    async grow(d) { return this.bibles.some(isNet) ? undefined : grow.call(this, d); },
+    async section(b, c) {
+      const nets = this.bibles.filter(isNet); if (!nets.length) return section.call(this, b, c);
+      const p = this.place, v = (p?.book === b && p.chapter === c && (p.from || p.at)) || 1, wrong = new Map(), all = nets.map((id) => this.lib.online.get(id));
+      const get = () => Promise.all(all.map((o) => o.need(b, c, v).catch((e) => { if (!(e instanceof OnlineError)) console.error("Library: online Bible", e); wrong.set(o.id, e instanceof OnlineError ? e : new OnlineError("down", `The ${o.about.tag} couldn't be opened just now.`)); })));
+      await get();
+      const sec = await section.call(this, b, c);
+      if (isNet(this.bibles[0]) && this.bibles.length === 1) {
+        const e = wrong.get(this.bibles[0]); if (e) sec.el.replaceChildren(this.netTrouble(e));
+      } else for (const [id, e] of wrong) { const cell = sec.el.querySelector(`.lib-row[data-v="1"] > p[data-tag="${BIBLE.get(id).tag}"]`); if (cell) cell.textContent = e.message; }
+      if (nets.length === 1 && this.bibles.length === 1 && all[0].about.rtl) sec.el.dir = "rtl";
+      sec.el.append(this.netFoot(b, c, v, all, wrong));
+      return sec;
+    },
+    netTrouble(e) {
+      const other = BIBLES.find((x) => !x.orig && !x.net), again = () => this.go({ ...this.place }, { keep: true });
+      return h("div.lib-net-no", null, h("p.lib-own-p", { text: e.message }), h("p.lib-live-acts", null,
+        e.kind === "key" ? h("button.lib-btn.lib-main", { type: "button", text: "Your key", onclick: () => keyModal(this.view.plugin, this.lib.online.get(this.bibles[0]), again).open() }) : h("button.lib-btn.lib-main", { type: "button", text: "Try again", onclick: again }),
+        other ? h("button.lib-btn", { type: "button", text: `Read it in the ${other.name}`, onclick: () => this.go({ ...this.place, bibles: [other.id] }, { keep: true }) }) : ""));
+    },
+    // Where to read on, and whose words these are.
+    netFoot(b, c, v, all, wrong) {
+      const o = all.find((x) => !wrong.has(x.id) && x.parts(b, c).length > 1), to = (place, name) => h("button.lib-btn", { type: "button", text: name, onclick: () => this.go({ kind: "bible", from: 0, to: 0, ...place }, { keep: true }) }), rows = [];
+      if (o) for (const [a, z] of o.parts(b, c)) if (!(v >= a && v <= z)) rows.push(to({ book: b, chapter: c, at: a }, a === z ? `Verse ${a}` : `Verses ${a} to ${z}`));
+      const name = (x) => refText({ book: x.book, chapter: x.chapter, from: 0, to: 0 }), was = nextChapter(b, c, -1), next = nextChapter(b, c, 1);
+      if (was) rows.push(to(was, name(was))); if (next) rows.push(to(next, name(next)));
+      return h("footer.lib-net-foot", null, h("div.lib-net-on", null, rows), all.map(({ about, said }) => h("p", { title: about.notice }, `${(said || about.credit).replace(/[\s.]+$/, "")}. `, about.site ? h("a", { href: about.site, text: about.site.replace("https://", "") }) : "")));
+    },
+  });
+}
+
+// ---- the key
+
+class OnlineModal extends (Modal || class {}) {
+  constructor(plugin, bible, done) { super(plugin.app); this.plugin = plugin; this.bible = bible; this.done = done; }
+  onOpen() {
+    const { bible, plugin, contentEl } = this, { about } = bible, said = h("p.lib-own-said", { role: "status" }), box = h("input.lib-ref-box", { type: "password", "aria-label": `Your ${about.tag} key`, placeholder: "Paste your key here", autocomplete: "off", spellcheck: "false" }), go = h("button.lib-btn.lib-main", { type: "button", text: `Add the ${about.tag}` });
+    go.disabled = true; box.addEventListener("input", () => { go.disabled = !box.value.trim(); }); box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !go.disabled) go.click(); });
+    go.addEventListener("click", async () => {
+      const key = box.value.trim().replace(/^Token\s+/i, ""); go.disabled = true; said.textContent = "Checking your key…";
+      try {
+        await bible.ask([42, 1, 1, 5], key);
+        bible.key = key; if (bible.key !== key) throw new OnlineError("keep", `Your key couldn't be kept on this ${device()}. Update Obsidian, then try again.`);
+        await plugin.findBibles(); this.close(); new Notice(`The ${about.tag} is ready.`); this.done?.(bible.id);
+      } catch (e) { if (!(e instanceof OnlineError)) console.error("Library: key", e); said.textContent = e.kind === "key" ? `${about.by} didn't accept that key. Copy it again and make sure all of it is there.` : e instanceof OnlineError ? e.message : "That didn't work. Try again."; go.disabled = false; }
+    });
+    contentEl.classList.add("lib-root", "lib-copy", "lib-own");
+    contentEl.append(h("h2", { text: `Read the ${about.tag} here` }),
+      h("p.lib-own-p", { text: `${about.by} gives free keys for the ${about.tag} to people who read it for themselves. You need one of your own.` }),
+      h("ol.lib-net-steps", null, h("li", null, "Open ", h("a", { href: about.keys, text: `${about.by}'s page for keys` }), ". Make an account there if you have none."), h("li", { text: "Fill in the form. Say it's for your own Bible reading in Obsidian." }), h("li", { text: "Copy the key they give you and paste it here." })),
+      box, said, h("div.lib-copy-acts", null, go),
+      h("p.lib-own-p", { text: `Your key stays on this ${device()}. The ${about.tag} comes a chapter at a time over the internet and isn't saved, so it needs a connection.` }));
+  }
+  onClose() { this.contentEl.replaceChildren(); }
+}
+function onlineSettings(el, tab) {
+  const { plugin } = tab;
+  for (const x of plugin.lib.online.values()) if (!x.about.service) {
+    const { about } = x, on = !!x.key, row = new Setting(el).setName(`${about.name}, read online`);
+    row.setDesc(on ? about.notice : `With a free key of your own from ${about.by}. It comes a chapter at a time and isn't saved on this ${device()}.`);
+    if (on) row.addButton((b) => b.setButtonText("Remove").onClick(async () => { x.forget(); await plugin.findBibles(); tab.display(); }));
+    row.addButton((b) => b.setButtonText(on ? "Change the key" : "Add").onClick(() => new OnlineModal(plugin, x, () => tab.display()).open()));
+  }
+  serviceSettings(el, tab);
+}
+Object.assign(module.exports.test, { chapterFromHtml, OnlineBible, OnlineError, OnlineModal, ONLINE, halfBook });
+// ---------------------------------------------------------------- a Bible service of the reader's own choosing
+
+// Someone with a key for a Bible service connects it here: API.Bible, which has many versions, or any other service that gives
+// a chapter at an address. No Bible and no such address comes with the plugin. Which Bibles a key opens, and what may be done
+// with them, is between its owner and the service. What the plugin does is the same for all of them:
+//   - a chapter at a time, held in memory only and never more than 500 verses, nothing written to disk or to a note
+//   - no Explain or Ask, because most publishers don't allow AI on their text
+//   - the words as they came, with the service's own line about whose they are
+//   - the key stays in Obsidian's secret storage on this device, kept with the address it is for, and goes nowhere else
+
+const API_BIBLE = "https://rest.api.bible", HELD = 500;
+const CODES = Object.entries(USFM).reduce((l, [k, b]) => { l[b] = k; return l; }, []);
+// Only a safe connection, or a program on this same device.
+const safeHost = (address) => { try { const u = new URL(String(address).replace(/\{\w+\}/g, "1")); return (u.protocol === "https:" || (u.protocol === "http:" && /^(?:localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) && !u.username && /^[^/?#]*:\/\/[^/?#{}]+(?:[/?#]|$)/.test(address) ? u.origin : ""; } catch { return ""; } };
+const fillIn = (t, b, c, key) => t.replace(/\{(\w+)\}/g, (all, k) => ({ book: encodeURIComponent(bookName(b)), code: CODES[b], number: b + 1, chapter: c, key: encodeURIComponent(key) })[k] ?? all);
+const headerOf = (line, key) => { const m = /^\s*([\w-]+)\s*:\s*(\S[^\r\n]*?)\s*$/.exec(line || ""); return m ? { [m[1]]: m[2].replace("{key}", key) } : {}; };
+
+// What the plugin keeps about one: { id, kind: "apibible" or "own", name, tag, lang, rtl, bible, address, header, credit }
+function serviceAbout(x) {
+  const api = x.kind === "apibible", at = api ? API_BIBLE : safeHost(x.address); if (!at) throw new Error("not a safe address");
+  return {
+    id: x.id, tag: x.tag, name: x.name, by: api ? "API.Bible" : new URL(at).hostname, service: true, lang: x.lang || "en", rtl: !!x.rtl, most: HELD, host: api ? at : "", origin: at,
+    secret: `christian-open-library-bible-${api ? "api-bible" : x.id}`, free: !api && !x.key, site: api ? "https://api.bible" : "", credit: x.credit || x.name, notice: x.credit || x.name,
+    address: (b, c, a, z, key) => (api ? `/v1/bibles/${encodeURIComponent(x.bible)}/chapters/${CODES[b]}.${c}?content-type=html&include-notes=true&include-titles=true&include-chapter-numbers=false&include-verse-numbers=true&include-verse-spans=false` : fillIn(x.address, b, c, key)),
+    headers: (key) => (api ? { "api-key": key } : key && !x.address.includes("{key}") ? headerOf(x.header || "Authorization: Bearer {key}", key) : {}),
+    read: (text, b, c, lib) => chapterFromAnswer(text, b, c, lib),
+  };
+}
+class ServiceBible extends OnlineBible {
+  // A key is kept with the address it was given for, so that a changed settings file can't send it to another.
+  get key() { try { const x = JSON.parse(super.key || "null"); return x?.at === this.about.origin ? x.key : ""; } catch { return ""; } }
+  set key(k) { super.key = k ? JSON.stringify({ at: this.about.origin, key: k }) : ""; }
+  get ready() { return this.about.free || !!this.key; }
+  forget() { const shared = [...this.lib.online.values()].some((o) => o !== this && o.about.secret === this.about.secret); if (shared) { this.books = []; this.held.clear(); this.coming.clear(); } else super.forget(); }
+  async ask(at, key) {
+    const got = await super.ask(at, key); if (got.credit) this.said = got.credit;
+    if (got.token) this.tell(got.token);
+    return got;
+  }
+  // API.Bible asks every app to report back which chapters were opened, by the mark that came with each. No name goes along.
+  tell(token) {
+    const KEY = "christian-open-library-bible-device", id = () => crypto.randomUUID(); let device = this.app.loadLocalStorage?.(KEY); if (!device) this.app.saveLocalStorage?.(KEY, (device = id()));
+    this.lib.online.visit ??= id(); requestUrl({ url: `https://fums.api.bible/f3?t=${encodeURIComponent(token)}&dId=${device}&sId=${this.lib.online.visit}`, throw: false }).catch(() => {});
+  }
+}
+const putService = (plugin, x) => { const o = new ServiceBible(plugin.lib, serviceAbout(x)); plugin.lib.online.set(x.id, o); return o; };
+
+// ---- a chapter out of whatever a service sends
+
+const VERSE_CLASS = /^(?:v|vn|verse|verse-?num(?:ber)?|versenum|v-num|yv-v|yv-vlbl)$/i, digits = (t) => /^[\s\u00a0[(]*(\d{1,3})(?:\s*[-–]\s*\d{1,3})?[\s\u00a0\]).:]*$/.exec(t || "")?.[1];
+// Words of each verse out of a web page, with its paragraphs, lines, headings and notes as hidden marks (pages.js).
+function versesFromPage(html, b, c, put) {
+  const doc = new DOMParser().parseFromString(html, "text/html"); let v = 0, said = "", before = "", wrong = false;
+  const end = () => { if (v && said) put(v, said); said = ""; }, begin = (n) => { end(); v = n; said = before; before = ""; }, mark = (t) => { if (v) said += t; else before += t; };
+  const go = (n) => { for (const x of n.childNodes) {
+    if (x.nodeType === 3) { if (v) said += x.data; continue; }
+    if (x.nodeType !== 1 || /^(?:script|style|audio|button|nav|footer|template)$/.test(x.localName)) continue;
+    const where = /^(\w+)[ .](\d+)[:.]/.exec(x.dataset.sid || ""), num = +(x.dataset.number || x.dataset.verse || (x.matches(".yv-v") && x.getAttribute("v")) || digits(x.textContent) || 0), named = [...x.classList].some((y) => VERSE_CLASS.test(y));
+    if (num && num < 180 && (named || (x.matches("sup, b") && digits(x.textContent) && !x.querySelector("a[href]"))) && (digits(x.textContent) || !x.textContent.trim())) {
+      if (where && (anyBook(where[1]) !== b || +where[2] !== c)) wrong = true;
+      if (named ? num !== v : num > v && num <= v + 4) begin(num); continue;
+    }
+    if (named && (x.dataset.number || x.dataset.verse) && num < 180) { if (num !== v) begin(num); go(x); if (v) said += " "; continue; } // the whole verse in one piece
+    if (x.matches(".c, .chapter-num, .chapternum") && digits(x.textContent)) continue;
+    const name = usfmName(x, "html"), mean = pageMark(name) || (/^h[1-6]$/.test(x.localName) ? "h" : x.localName === "p" ? "P" : "");
+    if (mean === "-") continue;
+    if (mean === "n") { const t = xmlNote(x, "html"); if (t) mark(hide("n", t)); }
+    else if (mean === "x") { const t = xmlNote(x, "html"); if (t) mark(hide("x", t)); }
+    else if ("huwl".includes(mean) && mean) { if (x.textContent.trim()) mark(hide(mean, x.textContent)); }
+    else if (mean === "C" || mean === "A") { mark(hide(mean)); go(x); mark(hide(mean.toLowerCase())); }
+    else if (mean) { mark(` ${hide(mean)}`); go(x); mark(" "); }
+    else if (x.matches(".nd, .divine-name")) { if (v) said += x.textContent.toUpperCase(); }
+    else { const gap = /^(?:br|div|li|tr|td|section)$/.test(x.localName); if (gap && v) said += " "; go(x); if (gap && v) said += " "; }
+  } };
+  go(doc.body); end(); return !wrong;
+}
+const plainWords = (t) => { t = String(t); if (!/[<&]/.test(t)) return t; const d = new DOMParser().parseFromString(t.replace(/<S>\d+<\/S>/g, ""), "text/html"); for (const x of d.querySelectorAll("sup, script, style")) x.remove(); return d.body.textContent; };
+const one = (x, ...names) => { for (const k of names) if (x?.[k] !== undefined && x[k] !== null) return x[k]; };
+function versesFromText(t, b, c, put) {
+  if (/<(?:p|div|span|sup|h\d|b)\b/i.test(t)) return versesFromPage(t, b, c, put);
+  let was = 0; for (const [, n, words] of t.matchAll(/\[(\d{1,3})\]([^[]*(?:\[(?!\d{1,3}\])[^[]*)*)/g)) if (+n > was) { was = +n; const l = words.split(/\n[ \t\u00a0]*\n/); put(was, l.map((x, i) => (i && x.trim() ? ` ${hide("P")}${x}` : x)).join("")); }
+  return true;
+}
+// Verses in a list: { verse, text }, or the chapter of the Free Use Bible API, with headings and footnotes between them.
+function versesFromList(l, b, c, put, notes) {
+  let before = "", hit = false;
+  const words = (x) => (typeof x === "string" ? plainWords(x) : Array.isArray(x) ? x.map(words).join(" ") : !x || typeof x !== "object" ? "" : x.noteId !== undefined ? (notes.has(x.noteId) ? hide("n", notes.get(x.noteId)) : "") : x.heading ? hide("h", String(x.heading)) : x.lineBreak ? " " : typeof x.text === "string" ? `${x.poem ? ` ${hide("LIJ"[Math.min(+x.poem || 1, 3) - 1])}` : ""}${x.wordsOfJesus ? hide("C") : ""}${plainWords(x.text)}${x.wordsOfJesus ? hide("c") : ""}` : "");
+  for (const x of l) {
+    if (!x || typeof x !== "object") continue;
+    if (/heading|subtitle/.test(x.type)) { before += hide(x.type === "heading" ? "h" : "u", plainWords([one(x, "content", "text")].flat().map((y) => (typeof y === "string" ? y : y?.text || "")).join(" "))); continue; }
+    if (/break|paragraph/.test(x.type)) { before += hide("P"); continue; }
+    const n = parseInt(one(x, "verse", "verse_number", "verseNumber", "verse_nr", "number", "num", "v", "nr")), t = one(x, "text", "content", "verse_text", "t", "words"), its = one(x, "chapter", "chapter_number", "c"), book = one(x, "book_id", "book_name", "book");
+    if (!(n > 0 && n < 180) || t === undefined || (/^\d+$/.test(its) && +its !== c)) continue;
+    if (typeof book === "string" && anyBook(book) >= 0 && anyBook(book) !== b) continue;
+    const w = words(t); if (w.trim()) { put(n, before + w); before = ""; hit = true; }
+  }
+  return hit;
+}
+// null when no verse of that chapter can be found in it.
+async function chapterFromAnswer(text, b, c, lib) {
+  let j, said = [], credit = "", token = ""; const put = (v, t) => { said[v - 1] = said[v - 1] ? `${said[v - 1]} ${t}` : t; }, some = () => said.some((t) => t && unhide(t).trim());
+  try { j = JSON.parse(text); } catch { j = text; }
+  const from = (x, deep = 0) => {
+    if (deep > 6 || x === null || x === undefined) return false;
+    if (typeof x === "string") { if (x.length < 8) return false; const right = versesFromText(x, b, c, put); if (!right) said = []; return some(); }
+    if (typeof x !== "object") return false;
+    if (Array.isArray(x)) return versesFromList(x, b, c, put, notes) || x.some((y) => from(y, deep + 1));
+    const k = Object.keys(x); if (k.length && k.every((y) => /^\d{1,3}$/.test(y)) && k.some((y) => typeof x[y] === "string")) { for (const y of k) if (typeof x[y] === "string") put(+y, plainWords(x[y])); return some(); }
+    const first = ["data", "chapter", "content", "verses", "passages", "passage", "html", "text", "body", "results"].filter((y) => y in x); return [...first, ...k.filter((y) => !first.includes(y) && typeof x[y] === "object")].some((y) => from(x[y], deep + 1));
+  }, notes = new Map((j?.chapter?.footnotes || []).map((x) => [x.noteId, plainWords(x.text || "")]));
+  if (!from(j)) return null;
+  for (const x of [j?.data?.copyright, j?.copyright, j?.data?.attribution]) if (typeof x === "string" && !credit) credit = plainWords(x).replace(/\s+/g, " ").trim().slice(0, 600);
+  if (typeof j?.meta?.fumsToken === "string") token = j.meta.fumsToken;
+  const books = []; books[b] = []; books[b][c - 1] = Array.from(said, (t) => (t || "").replace(/\s+([,.;:!?])/g, "$1"));
+  const all = takeMarks(books), [marks, heads, feet, refs] = all[`${b + 1}.${c}`] || [""], got = setPage(books[b][c - 1], all.paras || /\d[LIJ]/.test(marks) ? marks : `${await lib.lentParas(b, c)} ${marks}`, heads, feet, refs);
+  return got.verses.length ? { ...got, credit, token } : null;
+}
+
+// ---- connecting one
+
+const LANGS = { eng: "en", spa: "es", fra: "fr", fre: "fr", deu: "de", ger: "de", por: "pt", ita: "it", nld: "nl", grc: "el", ell: "el", hbo: "he", heb: "he", arb: "ar", ara: "ar", lat: "la" };
+class ServiceModal extends (Modal || class {}) {
+  constructor(plugin, done, old = null) { super(plugin.app); this.plugin = plugin; this.done = done; this.old = old; }
+  onOpen() { this.contentEl.classList.add("lib-root", "lib-copy", "lib-own"); if (this.old) return this.again(); this.draw("apibible"); }
+  onClose() { this.contentEl.replaceChildren(); }
+  box(label, value = "", more = {}) { const i = h("input.lib-ref-box", { type: "text", "aria-label": label, placeholder: label, autocomplete: "off", spellcheck: "false", ...more }); i.value = value; return i; }
+  // A button that works on something and says so. What goes wrong is said in its place.
+  act(text, said, work) { const go = h("button.lib-btn.lib-main", { type: "button", text }); go.addEventListener("click", async () => { go.disabled = true; said.textContent = "One moment…"; try { await work(); if (said.isConnected && said.textContent === "One moment…") said.textContent = ""; } catch (e) { if (!(e instanceof OnlineError)) console.error("Library: Bible service", e); said.textContent = e instanceof OnlineError ? e.message : "That didn't work. Try again."; } go.disabled = false; }); return go; }
+  draw(kind) {
+    const pick = h("select.lib-net-pick", { "aria-label": "Which service" }, h("option", { value: "apibible", text: "API.Bible" }), h("option", { value: "own", text: "Another service" })); pick.value = kind; pick.addEventListener("change", () => this.draw(pick.value));
+    this.contentEl.replaceChildren(h("h2", { text: "Connect a Bible service" }), h("p.lib-own-p", { text: "Read a Bible here with a key of your own. Use one you have permission to read." }), pick, ...(kind === "own" ? this.other() : this.apiBible()),
+      h("p.lib-own-p", { text: `Your key stays on this ${device()}. Chapters come one at a time over the internet and aren't saved.` }));
+  }
+  apiBible() {
+    const said = h("p.lib-own-said", { role: "status" }), had = [...this.plugin.lib.online.values()].find((o) => o.about.secret.endsWith("-api-bible") && o.key)?.key || "", key = this.box("Paste your key here", had, { type: "password" }), list = h("select.lib-net-pick", { "aria-label": "Your Bibles", hidden: true }), acts = h("div.lib-copy-acts");
+    let found = []; const find = this.act("Show my Bibles", said, async () => {
+      const k = key.value.trim(); if (!k) throw new OnlineError("key", "Paste your key first."); if (noNet()) throw new OnlineError("offline", "There is no internet connection now.");
+      let r; try { r = await requestUrl({ url: `${API_BIBLE}/v1/bibles?include-full-details=true`, headers: { "api-key": k }, throw: false }); } catch { throw new OnlineError("offline", "API.Bible couldn't be reached. Check your internet connection."); }
+      if (r.status === 401 || r.status === 403) throw new OnlineError("key", "API.Bible didn't accept that key. Copy it again and make sure all of it is there."); if (r.status !== 200) throw new OnlineError("down", "API.Bible couldn't be opened just now. Try again later.");
+      found = (JSON.parse(r.text)?.data || []).filter((x) => typeof x?.id === "string"); if (!found.length) throw new OnlineError("none", "There are no Bibles on that key yet. Choose some on API.Bible's website first.");
+      const name = (x) => String(x.nameLocal || x.name || x.id), en = (x) => x.language?.id === "eng"; found.sort((x, y) => en(y) - en(x) || name(x).localeCompare(name(y)));
+      list.replaceChildren(...found.map((x, i) => h("option", { value: String(i), text: `${name(x)}${en(x) ? "" : ` (${x.language?.name || "another language"})`}` }))); list.hidden = false; acts.replaceChildren(add);
+    }), add = this.act("Add this Bible", said, async () => {
+      const x = found[+list.value], name = String(x.nameLocal || x.name).trim().slice(0, 80), lang = LANGS[x.language?.id] || x.language?.id || "en";
+      await this.keep({ kind: "apibible", bible: x.id, name, tag: String(x.abbreviationLocal || x.abbreviation || name).trim().slice(0, 12), lang, rtl: x.language?.scriptDirection === "RTL", credit: plainWords(x.copyright || "").replace(/\s+/g, " ").trim().slice(0, 600) }, key.value.trim());
+    });
+    key.addEventListener("input", () => { list.hidden = true; acts.replaceChildren(find); }); acts.append(find);
+    return [h("ol.lib-net-steps", null, h("li", null, "Open ", h("a", { href: "https://api.bible", text: "API.Bible" }), " and make an account."), h("li", { text: "Choose the Bibles you want there." }), h("li", { text: "Copy the key they give you and paste it here." })), key, list, said, acts, h("p.lib-own-p", { text: "API.Bible is told which chapters are opened, without your name. Its rules ask for that." })];
+  }
+  other() {
+    const said = h("p.lib-own-said", { role: "status" }), address = this.box("https://…/{code}/{chapter}"), key = this.box("Your key, if it needs one", "", { type: "password" }), header = this.box("Authorization: Bearer {key}"), name = this.box("Name of the Bible"), tag = this.box("Short name, such as NLT", "", { maxlength: "12" });
+    const field = (t, i, more) => h("label.lib-net-f", null, h("span", { text: t }), i, more ? h("small", { text: more }) : "");
+    const go = this.act("Try it and add it", said, async () => {
+      const a = address.value.trim(), k = key.value.trim(), n = name.value.trim(); if (!safeHost(a)) throw new OnlineError("address", "The address has to begin with https://."); if (!a.includes("{chapter}") || !/\{(?:book|code|number)\}/.test(a)) throw new OnlineError("address", "The address needs {chapter} in it, and {book}, {code} or {number} for the book.");
+      if (!n && !tag.value.trim()) throw new OnlineError("name", "Give the Bible a name."); if (header.value.trim() && !header.value.includes("{key}")) throw new OnlineError("header", "The line for the key needs {key} in it.");
+      const t = (tag.value.trim() || n).slice(0, 12); await this.keep({ kind: "own", address: a, name: n || t, tag: t, key: !!k, header: header.value.trim(), lang: "" }, k);
+    });
+    return [field("Address of a chapter", address, "Write {code} where the book goes as JHN, {book} for John or {number} for 43, and {chapter} for the chapter."), field("Key", key), field("How the key is sent", header, "Leave this empty unless the service asks for something else. You can also put {key} in the address."), field("Name", name), field("Short name", tag), said, h("div.lib-copy-acts", null, go)];
+  }
+  // Tries John 3, or Genesis 1 where there is no New Testament, and keeps the Bible when a chapter can be read.
+  async keep(x, key) {
+    const { plugin } = this, { lib, data } = plugin, tags = [...BIBLES, ...[...lib.online.values()].map((o) => o.about)].map((y) => squash(y.tag));
+    if (x.kind === "apibible" && (data.services || []).some((y) => y.bible === x.bible)) { const old = (data.services || []).find((y) => y.bible === x.bible); lib.online.get(old.id).key = key; return this.ready(old); }
+    if (tags.includes(squash(x.tag))) { if (x.kind === "own") throw new OnlineError("name", `There is already a Bible called ${x.tag} here. Choose another short name.`); for (let i = 2; tags.includes(squash(x.tag)); i++) x.tag = `${x.tag.replace(/ \d$/, "").slice(0, 10)} ${i}`; }
+    x.id = `net-${(x.tag.toLowerCase().replace(/[^a-z0-9]+/g, "") || "bible").slice(0, 12)}-${Date.now().toString(36)}`;
+    const o = new ServiceBible(lib, serviceAbout(x)); let got; try { got = await o.ask([42, 3], key); } catch (e) { if (e.kind !== "none") throw e.kind === "key" ? new OnlineError("key", `${o.about.by} didn't accept that key for this Bible.`) : e; got = await o.ask([0, 1], key); }
+    if (!x.lang) { const t = got.verses.map((v) => v.text).join(" "); x.lang = /[\u0590-\u05ff]/.test(t) ? "he" : /[\u0600-\u06ff]/.test(t) ? "ar" : /[\u0370-\u03ff]/.test(t) ? "el" : /\b(?:the|and|that)\b/i.test(t) ? "en" : "und"; x.rtl = /^(?:he|ar)$/.test(x.lang); }
+    const mine = putService(plugin, x); if (key) { mine.key = key; if (mine.key !== key) { lib.online.delete(x.id); throw new OnlineError("keep", `Your key couldn't be kept on this ${device()}. Update Obsidian, then try again.`); } }
+    (data.services ??= []).push(x); await this.ready(x);
+  }
+  async ready(x) { this.plugin.keep(); await this.plugin.findBibles(); this.close(); new Notice(`The ${x.name} is ready.`); this.done?.(x.id); }
+  // The key again, on another device or after it was changed.
+  again() {
+    const o = this.old, said = h("p.lib-own-said", { role: "status" }), key = this.box("Paste your key here", "", { type: "password" });
+    this.contentEl.append(h("h2", { text: `Your key for the ${o.about.tag}` }), h("p.lib-own-p", { text: `Paste the key you have from ${o.about.by}. It stays on this ${device()}.` }), key, said, h("div.lib-copy-acts", null, this.act("Save", said, async () => {
+      const k = key.value.trim(); if (!k) throw new OnlineError("key", "Paste your key first."); try { await o.ask([42, 3], k); } catch (e) { if (e.kind !== "none") throw e; } o.key = k; if (o.key !== k) throw new OnlineError("keep", `Your key couldn't be kept on this ${device()}. Update Obsidian, then try again.`); await this.ready({ id: o.id, name: o.about.name });
+    })));
+  }
+}
+const keyModal = (plugin, o, done) => (o.about.service ? new ServiceModal(plugin, done, o) : new OnlineModal(plugin, o, done));
+function serviceSettings(el, tab) {
+  const { plugin } = tab;
+  for (const x of plugin.data.services || []) {
+    const o = plugin.lib.online.get(x.id); if (!o) continue;
+    const row = new Setting(el).setName(x.name).setDesc(o.ready ? `${x.tag}, from ${o.about.by}. A chapter at a time over the internet.` : `Needs your key from ${o.about.by} on this ${device()}.`);
+    row.addButton((b) => b.setButtonText("Remove").onClick(async () => { o.forget(); plugin.lib.online.delete(x.id); plugin.data.services = plugin.data.services.filter((y) => y.id !== x.id); plugin.keep(); await plugin.findBibles(); tab.display(); }));
+    if (!o.about.free) row.addButton((b) => b.setButtonText(o.key ? "Change the key" : "Add the key").onClick(() => new ServiceModal(plugin, () => tab.display(), o).open()));
+  }
+  new Setting(el).setName("A Bible service of your own").setDesc("With a key from API.Bible or another service, you can read its Bibles here.").addButton((b) => b.setButtonText("Connect").onClick(() => new ServiceModal(plugin, () => tab.display()).open()));
+}
+Object.assign(module.exports.test, { chapterFromAnswer, ServiceBible, ServiceModal, serviceAbout, safeHost });
 // ------------------------------------------------ Greek, Hebrew and dictionaries someone already has
 // A word study also opens what the owner has on that word: a note about it, or its entry in a lexicon or dictionary kept
 // in the vault. They are looked for each time by their names, so a new one is used as soon as it is there.
@@ -8605,7 +9886,8 @@ const textOf = (s) => String(s ?? "").replace(/<br\s*\/?>|<\/p>/gi, "\n").replac
 function helpEntries(path, raw) {
   const out = [], lang = langOf(path), add = (keys, head, text, at) => { text = String(text).trim(); if (text.length > 1 && keys.length) out.push({ keys: [...new Set(keys)], head: head.trim(), text, at }); };
   const keysOf = (head, bare = lang) => { const n = strongIn(head, bare), w = inScript(head).map(bareGreek).filter((x) => x.length > 1), e = plain(textOf(head).replace(/[*_#[\]]/g, "").replace(/\([^)]*\)|[GH]\d+/g, " ")); return [...(n ? [n] : []), ...w, ...(e && e.length < 40 ? [`=${e}`] : [])]; };
-  const row = (id, o) => {
+  const row = (id, was) => {
+    const o = Object.fromEntries(Object.entries(was).map(([k, v]) => [k, Array.isArray(v) && v.length && v.every((y) => typeof y === "string") ? v.join("\n") : v])); // meanings in a list
     const has = (re) => Object.keys(o).find((k) => re.test(k) && o[k] !== null && typeof o[k] !== "object" && String(o[k]).trim());
     const num = has(/^(?:strong'?s?(?:[_ -]?(?:number|num|no|id|code)\.?)?|number|num|no|id|code)$/i), word = has(/^(?:lemma|word|term|headword|title|name|greek|hebrew|unicode|lexeme|entry)/i), said = has(/^(?:trans?lit|xlit|pron)/i), body = Object.keys(o).filter((k) => k !== num && k !== word && typeof o[k] !== "object" && String(o[k] ?? "").trim() && (/def|mean|gloss|desc|entr|text|usage|deriv|kjv|content|note|kind|sense|short|long/i.test(k) || !/^(?:id|pos|morph|freq|count|sort)$/i.test(k)));
     const own = [num && o[num], id].filter(Boolean).map((x) => strongIn(String(x), langOf(`${path} ${o.language || o.lang || ""}`) || (/[\u0590-\u05ff]/.test(o[word] || "") ? "H" : /[\u0370-\u03ff]/.test(o[word] || "") ? "G" : ""))).find(Boolean);
@@ -8625,7 +9907,7 @@ function helpEntries(path, raw) {
   }
   if (/\.xml$/i.test(path)) {
     const doc = new DOMParser().parseFromString(raw, "text/xml");
-    for (const e of doc.querySelectorAll("entry, entryFree, item, div[type='entry']")) { const id = ["strongs", "n", "id", "key", "xml:id"].map((k) => e.getAttribute(k)).filter(Boolean), w = e.querySelector("greek[unicode], w[lemma], w, orth, title, hi"), word = w?.getAttribute("unicode") || w?.getAttribute("lemma") || w?.textContent || "", text = textOf(e.textContent); add([...id.flatMap((x) => keysOf(x)), ...keysOf(word, "")], word, text); }
+    for (const e of doc.querySelectorAll("entry, entryFree, item, div[type='entry']")) { const id = ["strongs", "n", "id", "key", "xml:id"].map((k) => e.getAttribute(k)).filter(Boolean), w = e.querySelector("greek[unicode], w[lemma], w, orth, title, hi"), word = w?.getAttribute("unicode") || w?.getAttribute("lemma") || w?.textContent || "", text = textOf([...e.childNodes].map((y, i, all) => (i && y.nodeType === 1 && all[i - 1].nodeType === 1 ? "\n" : "") + y.textContent).join("")); add([...id.flatMap((x) => keysOf(x)), ...keysOf(word, "")], word, text); }
     return out;
   }
   // A note: each heading, or each line that begins with a number, a Greek or Hebrew word, or a word in bold, starts an entry.
@@ -8666,18 +9948,47 @@ class Helps {
   }
 }
 
-// The part of a word's page that shows them.
-async function ownHelps(plugin, id, x, open) {
-  const list = await plugin.helps.on(id, x), lang = id[0], shelf = (await plugin.owned.load().catch(() => [])).filter((b) => /lexicon|\bbdag\b|\bbdb\b|\bhalot\b|\btdnt\b|\btwot\b|\bnidntte?\b|\bnidotte\b|thayer|gesenius|louw|word stud|expository dictionary/i.test(b.title) && ![/hebrew|\bbdb\b|halot|twot|nidotte|gesenius|old testament/i, /greek|bdag|tdnt|nidntt|thayer|louw|new testament/i][lang === "G" ? 0 : 1].test(b.title.replace(/old and new|old & new/i, "")));
-  if (!list.length && !shelf.length) return null;
+// An English word or a name in the owner's own dictionaries: by the heading of an entry, or by the name of a note in a folder of them.
+Helps.prototype.named = async function (term) {
+  const w = plain(term), out = [], { app } = this.plugin; if (!w || w.length > 60) return out;
+  const forms = [...new Set([w, w.replace(/ies$/, "y"), w.replace(/(ss|sh|ch|x)es$/, "$1"), w.replace(/([^s])s$/, "$1")])].filter((x) => x.length > 1 || x === w);
+  for (const f of this.files()) {
+    if (!HELP_NAME.test(f.path)) continue;
+    const base = f.path.split("/").pop().replace(/\.\w+$/, ""), also = [(/\.md$/i.test(f.path) && app.metadataCache.getFileCache(f)?.frontmatter?.aliases) || []].flat().filter((v) => typeof v === "string");
+    if ([base, ...also].some((x) => forms.includes(plain(x)))) { const raw = await this.plugin.lib.read(f.path).catch(() => ""), at = bodyStart(raw); if (raw.slice(at).trim()) out.push({ path: f.path, title: base, text: raw.slice(at).trim(), at }); continue; }
+    if (!(HELP_NAME.test(base) || /\.(?:json|csv|tsv|xml)$/i.test(f.path)) || f.stat.size > 6e7) continue;
+    const map = await this.entries(f).catch((e) => { console.error("Library: dictionary not read", f.path, e); return new Map(); }), hit = forms.map((x) => map.get(`=${x}`)).find(Boolean);
+    for (const e of (hit || []).slice(0, 3)) out.push({ path: f.path, title: base, head: e.head, text: e.text, at: e.at });
+  }
+  return out;
+};
+
+// An entry's words without the marks of a note.
+const entryText = (e) => (/\.(?:md|markdown)$/i.test(e.path) ? e.text.replace(/^#{1,6}[ \t]+/gm, "").replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, "$1$2") : e.text);
+const noHead = (lines, e) => (lines.length > 1 && plain(lines[0].replace(/<[^>]+>/g, "")) === plain(e.head || e.title) ? lines.slice(1) : lines); // its name stands over it already
+// The beginning of the owner's own entries on a word, for the panel under the Bible.
+async function ownShort(plugin, id, x, open) {
+  return (await plugin.helps.on(id, x)).slice(0, 2).map((e) => {
+    const lines = entryText(e).replace(/<\/?b>/g, "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    return h("button.lib-card-o", { type: "button", title: `Open ${e.title}`, onclick: () => open(e.path, e.at) }, h("b", { text: e.title }), h("span", { dir: "auto", text: noHead(lines, e).join(" ").slice(0, 400) }));
+  });
+}
+// The part of a page that shows them.
+function helpBox(list, open) {
   const box = h("section.lib-helps", null, h("h3.lib-h", { text: "In your own books" }));
   for (const e of list.slice(0, 12)) {
-    const body = h("div.lib-def"), text = /\.(?:md|markdown)$/i.test(e.path) ? e.text.replace(/^#{1,6}[ \t]+/gm, "").replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, "$1$2") : e.text;
-    const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean), short = lines.length > 6 || text.length > 900;
+    const body = h("div.lib-def"), text = entryText(e);
+    const lines = noHead(text.split(/\n+/).map((l) => l.trim()).filter(Boolean), e), short = lines.length > 6 || text.length > 900;
     const fill = (all) => { let n = 0; body.replaceChildren(...(all ? lines : lines.filter((l, i) => i < 6 && (n += l.length) < 1200 || i === 0)).map((l) => { const p = h("p", { dir: "auto" }, rich(!all && l.length > 1200 ? `${l.slice(0, 1200)}…` : l)); linkRefs(p, true); return p; }), short && !all ? h("button.lib-more", { type: "button", text: "Show the whole entry", onclick: () => fill(true) }) : ""); };
     fill(false);
     box.append(h("div.lib-help", null, h(e.at !== undefined ? "button.lib-help-t" : "div.lib-help-t", e.at !== undefined ? { type: "button", title: `Open ${e.title}`, onclick: () => open(e.path, e.at) } : null, h("b", { text: e.title }), e.head && plain(e.head) !== plain(e.title) ? h("span", { text: e.head }) : ""), body));
   }
+  return box;
+}
+async function ownHelps(plugin, id, x, open) {
+  const list = await plugin.helps.on(id, x), lang = id[0], shelf = (await plugin.owned.load().catch(() => [])).filter((b) => /lexicon|\bbdag\b|\bbdb\b|\bhalot\b|\btdnt\b|\btwot\b|\bnidntte?\b|\bnidotte\b|thayer|gesenius|louw|word stud|expository dictionary/i.test(b.title) && ![/hebrew|\bbdb\b|halot|twot|nidotte|gesenius|old testament/i, /greek|bdag|tdnt|nidntt|thayer|louw|new testament/i][lang === "G" ? 0 : 1].test(b.title.replace(/old and new|old & new/i, "")));
+  if (!list.length && !shelf.length) return null;
+  const box = helpBox(list, open);
   if (shelf.length) box.append(h("p.lib-help-s", { text: `You ${list.length ? "also " : ""}own ${andJoin(shelf.slice(0, 5).map((b) => `${b.title} (${b.app})`))}.` }));
   return box;
 }
@@ -9108,7 +10419,7 @@ Object.assign(LibraryView.prototype, {
     this.contentEl.querySelector(".lib-welcome")?.remove();
     const { plugin, setup } = this, n = setup.step, said = h("p.lib-own-said", { role: "status" }), body = h("div.lib-setup"), acts = h("div.lib-setup-acts");
     const page = h("div.lib-welcome", { "data-key": key, role: "dialog", "aria-labelledby": "lib-setup-h" }, h("div", null,
-      h("nav.lib-setup-at", null, SETUP.map((t, i) => passed(i) ? "" : h("button", { type: "button", text: t, "aria-current": i === n ? "step" : null, "data-done": i < n ? "1" : null, disabled: plugin.bare && i ? "" : null, onclick: () => this.step(i) }))), body, said, acts));
+      h("nav.lib-setup-at", null, SETUP.map((t, i) => passed(i) ? "" : h("button", { type: "button", text: t, "aria-current": i === n ? "step" : null, "data-done": i < n ? "1" : null, disabled: plugin.bare && i ? "" : null, onclick: () => this.step(i) }))), body, h("div.lib-setup-foot", null, said, acts))); // what happens is told beside the button, always in sight
     const go = h("button.lib-btn.lib-main", { type: "button", text: "Next" }), link = (text, onclick) => h("button.lib-more", { type: "button", text, onclick });
     const title = (t, about) => body.append(h("h2", { id: "lib-setup-h", text: t, tabindex: "-1" }), h("p.lib-own-p", { text: about }));
     // One of several, the way a form has it.
@@ -9129,6 +10440,7 @@ Object.assign(LibraryView.prototype, {
 
   setupBible({ page, body, said, go, link, title, choice }) {
     const { plugin, setup } = this, own = (plugin.data.myBibles || []).map((x) => [x.id, x.name, plugin.bare ? "Already in your vault. The Berean Standard Bible comes with it" : "Your own copy"]), mine = new Set(own.map((x) => x[0]));
+    for (const x of onlineBibles(plugin, plugin.data.myBibles || [])) if (!mine.has(x.id)) { own.push([x.id, x.name, `Read over the internet with your own key${plugin.bare ? ". The Berean Standard Bible comes with it" : ""}`]); mine.add(x.id); }
     const here = plugin.bare ? [] : BIBLES.filter((b) => !b.orig && !mine.has(b.id)).map((b) => FREE.find((x) => x[0] === bibleKey(b.id)) || [bibleKey(b.id), b.name, ""]), had = new Set(here.map((x) => x[0]));
     const more = FREE.filter((x) => PACKS[x[0]] && !had.has(x[0]) && !(plugin.bare && x[0] === "vulgate")), rows = [...own, ...here, ...more], fresh = own.find((x) => setup.own && !setup.own.has(x[0]));
     setup.own = mine;
@@ -9137,9 +10449,11 @@ Object.assign(LibraryView.prototype, {
     if (!rows.some((x) => x[0] === setup.bible)) setup.bible = rows[0][0];
     // The Berean Standard Bible is always there: it is the one whose verses are counted.
     const need = () => [...new Set([setup.bible, ...(plugin.bare ? ["bsb"] : [])])].filter((x) => PACKS[x] && !had.has(x) && !mine.has(x)), label = () => { const x = need(); go.textContent = x.length ? `Download and go on (${megabytes(x)})` : "Next"; };
-    title("Choose your Bible", `It stays on this ${device()} and works without the internet. ${more.length ? "You can add the others later." : "You can switch between them any time."}`);
+    title("Choose your Bible", `${onlineBibles(plugin, []).length ? `The ones you download stay on this ${device()} and work` : `It stays on this ${device()} and works`} without the internet. ${more.length ? "You can add the others later." : "You can switch between them any time."}`);
     const names = choice(rows, setup.bible, (id) => { setup.bible = id; label(); }), other = link("Use a Bible file you already have", () => new OwnedModal(plugin, () => this.welcome()).open());
     body.append(other);
+    for (const x of onlineToAdd(plugin)) body.append(link(`Read the ${x.tag} with a free key of your own`, () => new OnlineModal(plugin, plugin.lib.online.get(x.id), (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); }).open()));
+    body.append(link("Connect another Bible service", () => new ServiceModal(plugin, (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); }).open()));
     label();
     go.addEventListener("click", async () => {
       const all = [...page.querySelectorAll("button")], off = all.filter((b) => b.disabled);
@@ -9157,11 +10471,25 @@ Object.assign(LibraryView.prototype, {
   },
 
   setupLibrary(ctx) {
-    const { plugin } = this, { live } = plugin, { body, said, go, link, title } = ctx;
-    title("Sign in to the library", "Commentaries, sermons and books by the Church Fathers, the Reformers, the Puritans and thousands of others open beside the passage you are reading.");
+    const { plugin, setup } = this, { live } = plugin, { page, body, said, go, link, title } = ctx, here = () => page.isConnected && this.setup?.step === 1, anew = () => { this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); };
     go.addEventListener("click", () => this.step(2));
-    if (live.on) return void body.append(h("p.lib-setup-ok", null, icon("check"), h("span", { text: "You're signed in." })));
-    body.append(h("p.lib-own-p", { text: "It's free. You sign in once, in your browser, and books open here as you read them." }));
+    const heard = (f) => { live.listeners.add(f); this.stopSetup = () => { live.listeners.delete(f); live.cancel?.(); }; };
+    // Signed in, but the library hasn't let this person in yet: the code from the invitation.
+    if (live.on && live.uninvited) {
+      title(CODE_ASK, CODE_ABOUT);
+      body.append(codeBox(live, () => { setup.letIn = true; anew(); }));
+      go.classList.remove("lib-main"); go.textContent = "Not now";
+      return heard(() => { if (here() && !live.on) anew(); });
+    }
+    if (live.on && setup.letIn) return title("You're in", "On your other devices, sign in with the same email address.");
+    title("Sign in to the library", "Commentaries, sermons and books by the Church Fathers, the Reformers, the Puritans and thousands of others open beside the passage you are reading.");
+    if (live.on) {
+      body.append(h("p.lib-setup-ok", null, icon("check"), h("span", { text: "You're signed in." })));
+      live.invitation().then((got) => { if (got !== true && here()) { if (live.uninvited) anew(); else said.textContent = got.message; } }, () => {});
+      return;
+    }
+    setup.letIn = false;
+    body.append(h("p.lib-own-p", { text: "It's free. You sign in once, in your browser, and books open here as you read them." }), h("p.lib-own-p", { text: SAME_ADDRESS }));
     const stop = link("Cancel", () => live.cancel?.()), sign = h("button.lib-btn.lib-main", { type: "button", text: "Sign in" });
     stop.hidden = true; body.append(h("p.lib-live-acts", null, sign, stop));
     go.classList.remove("lib-main"); go.textContent = "Not now";
@@ -9173,9 +10501,13 @@ Object.assign(LibraryView.prototype, {
         sign.disabled = false; stop.hidden = true;
       }
     });
-    // Signed in, the guide goes on by itself.
-    const on = () => { if (live.on && this.setup?.step === 1) this.step(2); };
-    live.listeners.add(on); this.stopSetup = () => { live.listeners.delete(on); live.cancel?.(); };
+    // Signed in, the guide goes on by itself, unless the library asks for a code first.
+    heard(async () => {
+      if (!live.on || !here()) return;
+      stop.hidden = true; said.textContent = "You're signed in. One moment…";
+      const got = await live.invitation().catch(() => true);
+      if (here() && live.on) { if (got === true) this.step(2); else anew(); }
+    });
   },
 
   setupBooks({ body, go, title }) {
@@ -9233,10 +10565,10 @@ Object.assign(LibraryView.prototype, {
   },
 
   setupLayout({ go, title, choice, body }) {
-    const { setup } = this, signed = this.plugin.live.on;
+    const { setup } = this, { live } = this.plugin, signed = live.on && !live.uninvited;
     setup.layout ??= setup.again ? "keep" : signed && !onPhone() ? "commentary" : "bible";
     title("How should it open?", `You can change this any time under Layouts, at the ${onPhone() ? "end" : "bottom"} of the menu.`);
-    choice([...(setup.again ? [["keep", "As it is now", "Your open tabs stay"]] : []), ["commentary", "Bible and a commentary", `The commentary follows your Bible as you move${signed ? "" : ". It asks you to sign in first"}`], ["guide", "Bible and a passage guide", "What there is on the passage, on one page"], ["bible", "Bible by itself", ""], ["two", "Two Bibles side by side", ""]], setup.layout, (id) => { setup.layout = id; });
+    choice([...(setup.again ? [["keep", "As it is now", "Your open tabs stay"]] : []), ["commentary", "Bible and a commentary", `The commentary follows your Bible as you move${signed ? "" : live.on ? ". It asks for your code first" : ". It asks you to sign in first"}`], ["guide", "Bible and a passage guide", "What there is on the passage, on one page"], ["bible", "Bible by itself", ""], ["two", "Two Bibles side by side", ""]], setup.layout, (id) => { setup.layout = id; });
     body.append(h("p.lib-own-p.lib-setup-tip", { text: onTouch() ? "While you read, tap a verse for its commentaries and guides. Hold a word to choose it, then tap More." : "While you read, right-click a verse for its commentaries and for passage, exegesis and sermon guides." }));
     go.addEventListener("click", () => this.step(5));
   },

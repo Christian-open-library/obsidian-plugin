@@ -22,7 +22,11 @@ Add it the same way. You can click its words and open the word study, as in the 
 
 ## A Greek or Hebrew dictionary
 
-Put the file into your Obsidian folder. Its name has to say what it is, for example `My Greek lexicon`. It can be a table with the Strong's number, the word and the meaning (`My Greek lexicon.csv`), or a note with a heading for each word (`My Hebrew lexicon.md`). Your entry shows on the word's page under ours, in the part "In your own books".
+Put the file into your Obsidian folder. Its name has to say what it is, for example `My Greek lexicon`. It can be a table with the Strong's number, the word and the meaning (`My Greek lexicon.csv`), or a note with a heading for each word (`My Hebrew lexicon.md`). When you click a word, the beginning of your entry shows under ours. The word's page has all of it, in the part "In your own books".
+
+## A Bible dictionary in English
+
+Put it in your Obsidian folder too, with "dictionary" in its name. `My Bible dictionary.md` shows the plainest kind, a note with a heading for each word. A table (CSV), JSON or XML works as well, and so does a folder of notes named after the words. Choose a word in your Bible, press the right mouse button and choose **Look it up in the library's dictionaries**. Yours stands first and the library's follow.
 
 ## A commentary or notes on a book of the Bible
 

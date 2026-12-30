@@ -2,7 +2,7 @@
 
 Read the Bible on one side and what Christians have written about it on the other. Click a verse, and the Church Fathers, the Reformers, the Puritans and thousands of other old writers who dealt with it come up beside it. Open one and keep reading.
 
-This is a test version, so back up your notes before you use it.
+This is a test version, so back up your notes before you use it. While we test, the library's books open only with the code from an invitation. You can [sign up to test](https://christianopenlibrary.org/testers.html). The Bibles, the Greek and Hebrew and your own notes work without it.
 
 It is free. The books come from the [Christian Open Library](https://christianopenlibrary.org). The Bibles stay on your own device.
 
@@ -32,8 +32,11 @@ Under "Display" you can switch to the font and the color of your own theme. If y
 
 ## What you already have
 
-- **A Bible in your vault** is found by itself, whether it has a note for each chapter or each book, and stands beside the free ones. You can also add one from a file (USFM, USFX, USX, OSIS, Zefania, theWord, JSON, CSV, Markdown or plain text), a single gospel or letter too.
+- **A Bible in your vault** is found by itself, whether it has a note for each chapter or each book, and stands beside the free ones. You can also add one from a file (USFM, USFX, USX, OSIS, Zefania, theWord, JSON, CSV, Markdown or plain text), a single gospel or letter too. Its paragraphs, headings, footnotes and cross-references come along when the file has them.
+- **The Greek and Hebrew behind your own Bible**: click a word in a Bible you added and you see the Greek or Hebrew word it stands for. The plugin works this out on your own device, so now and then a word leads to the wrong one or to none. The first time takes about a minute.
+- **A Bible from a service on the internet**, with a key of your own. The list of versions has the English Standard Version, for which Crossway gives people free keys, and "Another Bible" for the rest. That can be one from API.Bible, or from any service that has an address for each chapter. Use a Bible you have permission to read. Chapters come one at a time and aren't saved, so you need internet for it, and searches look in the Bibles on your device. The words of an English one lead to the Greek and Hebrew, as in a Bible you added.
 - **Greek and Hebrew Bibles, lexicons, dictionaries and word notes** in your vault come up in the word studies. Name the note or the entry by the word (ἀγάπη, or agape in a folder called Greek) or by its Strong's number (G26). The words of a Greek or Hebrew Bible of your own can be clicked like those in ours.
+- **Bible dictionaries of your own**, such as Easton's or Smith's as a file or a folder of notes, open beside the library's when you look up a word or a name.
 - **Commentaries, sermons and study notes** come up on the passages they treat, in whatever folder they are.
 - **PDFs** are read in the background and searched like the rest, unless they are scans.
 - **"Add books and files"** takes a photo of your shelf, e-books, Word documents, PDFs, spreadsheets, and the lists that Logos, Kindle and other apps give you. E-books without a lock and Word documents become notes you can read here. The rest are listed by title.
@@ -57,6 +60,7 @@ Folders outside the vault work on a Mac and on Linux, not yet on Windows.
 1. Turn the plugin on, then click the books icon at the left of the window.
 2. Choose a Bible. The Greek and Hebrew follow while you read.
 3. Click "Sign in". Your browser opens. When it asks to open Obsidian, allow it. You do it once.
+4. Paste the code from your invitation. On your other devices, sign in with the same email address and you won't need it again.
 
 It needs Obsidian 1.11.4 or later.
 
@@ -74,6 +78,7 @@ The Bibles are the 66 books. The Douay-Rheims and the Vulgate are here without t
 
 - **The Christian Open Library** (`mcp.christianopenlibrary.org`): when you open the writers on a verse, a passage guide or a sermon guide, open or read a book, look for words inside one, or look a word up in the library's dictionaries, the verse, the words or the place in the book are sent, with your sign-in. While the two sides are linked, moving to another verse asks for its writers. Words from your own notes are sent only if you choose them and press "Look it up in the library's dictionaries".
 - **The library's website** (`christianopenlibrary.org`), for the list of its books, titles and writers only, once a week. Nothing about you or your notes is sent, and looking through the shelves asks nothing. When you open a book, it also asks which books can go to an e-reader. That names only a group of about a thousand books, not yours. "Send to my e-reader" opens the book's page at `read.christianopenlibrary.org` in your browser. Nothing is sent until you press Send there.
+- **A Bible service you connected yourself**: Crossway (`api.esv.org`), API.Bible (`rest.api.bible`) or the address you gave. It gets your key and the chapter you open. API.Bible is also told which chapters were opened (`fums.api.bible`), with a random number for your device and no name, because its rules ask for that. The key is kept in Obsidian's own secret storage on that device.
 - **Its sign-in page** (WorkOS), in your browser, once. The plugin also asks that service itself when you sign in and each time it renews the sign-in while you read. The sign-in is kept in Obsidian's own secret storage, not among your notes. You can sign out in the settings.
 - **GitHub**, for the Bibles, the Greek and Hebrew and what the photo reader needs to know letters by, once each, when you first use them. Each file is checked against its fingerprint. These are data. The plugin never downloads a program. Your photos are read on your own device and are not sent anywhere.
 - **The Internet Archive** (`archive.org`), only when you open a printed page. Where the library doesn't know the page number, the plugin asks the Archive's own search for a few of the book's words to find it.
@@ -84,7 +89,7 @@ Links open in your browser or in the app they belong to: scans at archive.org, H
 
 A sign-in is needed because the library has a daily limit for each person, which keeps it free and quick for everyone. The plugin stops by itself after more than a long day's reading. Books open a few passages at a time and are not stored on your device. Quotes you save are.
 
-The plugin reads the notes, PDFs and dictionaries in your vault to search them and to show what you have on a passage or a word. Its index is kept in Obsidian's own storage on your device, and the words it takes from PDFs and from your own Bibles in the plugin's folder. Turn the plugin off and the index is cleared a few seconds later. Remove it and its folder, its settings and the sign-in go too. That works while the plugin is on when you remove it. It looks outside the vault only when you press "Find books on this computer", choose a file, add a folder, or turn on the search through Miyo, whose folders are then read too. It skips folders called Private, Journal and the like. It looks whether Miyo, a search app, is installed when you open the settings, and starts it only after you turn that on. It writes a note only when you ask it to. There are no ads and no tracking in it.
+The plugin reads the notes, PDFs and dictionaries in your vault to search them and to show what you have on a passage or a word. Its index is kept in Obsidian's own storage on your device, and the words it takes from PDFs and from your own Bibles in the plugin's folder. Turn the plugin off and the index is cleared a few seconds later. Remove it and its folder, its settings and the sign-in go too. That works while the plugin is on when you remove it. It looks outside the vault only when you press "Find books on this computer", choose a file, add a folder, or turn on the search through Miyo, whose folders are then read too. It skips folders called Private, Journal and the like. It looks whether Miyo, a search app, is installed when you open the settings, and starts it only after you turn that on. It writes a note only when you ask it to. There are no ads in it and no analytics of ours. The library's [privacy page](https://christianopenlibrary.org/privacy.html) says what its server keeps.
 
 ## Asking an AI
 

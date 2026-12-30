@@ -98,14 +98,44 @@ function parsePassages(text, prime) {
 // ------------------------------------------------------------ from the Bible's data to blocks of text
 // A block is a heading, a table of words, or lines of pieces: {num}, {t, red} or {note}.
 
+// A Bible with a page of its own keeps its paragraphs, poetry, headings and footnotes: they are read from the page the reader itself sets.
+function pageBlocks(b, c, detail, take) {
+  const out = [], used = new Map(), seen = new Set();
+  let heads = [];
+  for (const el of Reader.prototype.typeset({ chapter: c, detail }).children) {
+    const stanza = el.matches(".lib-stanza");
+    if (!stanza && !el.matches(".lib-p")) { heads.push({ kind: el.matches(".lib-head") ? "head" : "sub", text: el.textContent }); continue; }
+    const lines = [];
+    for (const l of stanza ? el.children : [el]) {
+      const line = { in: l.matches(".lib-in1") ? 1 : l.matches(".lib-in2") ? 2 : 0, bits: [] };
+      for (const n of l.children) {
+        const v = +n.dataset.v, w = take(v), at = used.get(v) || 0;
+        if (n.matches(".lib-fn")) { if (w && at >= w[0] && at <= w[1] && (at || !w[0])) line.bits.push({ note: tidy(detail.notes.get(n.dataset.n) || "") }); continue; }
+        if (!n.matches(".lib-v")) continue;
+        const t = n.textContent;
+        used.set(v, at + t.length);
+        const s = w ? Math.max(0, w[0] - at) : 0, e = w ? Math.min(t.length, w[1] - at) : 0;
+        if (e <= s) { heads = []; continue; }
+        if (heads.length) { if (!s) { if (lines.length || line.bits.length) out.push({ kind: "text", stanza, lines: lines.splice(0) }); out.push(...heads); } heads = []; }
+        if (!seen.has(v)) { seen.add(v); line.bits.push({ num: v, c }); }
+        line.bits.push({ t: t.slice(s, e), red: n.matches(".lib-woc") });
+      }
+      if (line.bits.some((x) => x.t)) lines.push(line);
+    }
+    if (lines.length) out.push({ kind: "text", stanza, lines });
+  }
+  return out;
+}
 const origText = (words, toks) => { let s = ""; for (let i = 0; i < (toks || []).length; i += 2) { const w = words.f[toks[i]][0]; s += w + (w.endsWith("\u05be") ? "" : " "); } return s; };
 
 async function runBlocks(lib, id, run, prime, cut) {
   const a = uncode(run.lo), z = uncode(run.hi), b = a.book, out = [], bible = BIBLE.get(id);
-  const words = bible.orig ? await lib.words(b) : null, text = bible.orig ? null : await lib.bible(id);
+  const words = bible.orig ? await lib.words(b) : null, text = bible.orig ? null : bible.net ? await lib.online.get(id).passage(run) : await lib.bible(id);
   for (let c = a.chapter; c <= z.chapter; c++) {
     const lo = c === a.chapter ? a.v : 1, hi = c === z.chapter ? z.v : 999;
     const take = (v) => (v >= lo && v <= hi ? cut?.get(code(b, c, v)) || (cut ? null : [0, Infinity]) : null);
+    const detail = lib.keepsPage(id) ? await lib.pageFor(id, b, c) : null;
+    if (detail) { out.push(...pageBlocks(b, c, detail, take)); continue; }
     const line = { in: 0, bits: [] }, rows = [], n = words ? words.c[c - 1].length : (text[b]?.[c - 1] || []).length;
     for (let v = lo; v <= Math.min(hi, n); v++) {
       const w = take(v), toks = words?.c[c - 1][v - 1]?.[0];

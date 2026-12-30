@@ -60,7 +60,7 @@ Object.assign(LibraryView.prototype, {
     this.contentEl.querySelector(".lib-welcome")?.remove();
     const { plugin, setup } = this, n = setup.step, said = h("p.lib-own-said", { role: "status" }), body = h("div.lib-setup"), acts = h("div.lib-setup-acts");
     const page = h("div.lib-welcome", { "data-key": key, role: "dialog", "aria-labelledby": "lib-setup-h" }, h("div", null,
-      h("nav.lib-setup-at", null, SETUP.map((t, i) => passed(i) ? "" : h("button", { type: "button", text: t, "aria-current": i === n ? "step" : null, "data-done": i < n ? "1" : null, disabled: plugin.bare && i ? "" : null, onclick: () => this.step(i) }))), body, said, acts));
+      h("nav.lib-setup-at", null, SETUP.map((t, i) => passed(i) ? "" : h("button", { type: "button", text: t, "aria-current": i === n ? "step" : null, "data-done": i < n ? "1" : null, disabled: plugin.bare && i ? "" : null, onclick: () => this.step(i) }))), body, h("div.lib-setup-foot", null, said, acts))); // what happens is told beside the button, always in sight
     const go = h("button.lib-btn.lib-main", { type: "button", text: "Next" }), link = (text, onclick) => h("button.lib-more", { type: "button", text, onclick });
     const title = (t, about) => body.append(h("h2", { id: "lib-setup-h", text: t, tabindex: "-1" }), h("p.lib-own-p", { text: about }));
     // One of several, the way a form has it.
@@ -81,6 +81,7 @@ Object.assign(LibraryView.prototype, {
 
   setupBible({ page, body, said, go, link, title, choice }) {
     const { plugin, setup } = this, own = (plugin.data.myBibles || []).map((x) => [x.id, x.name, plugin.bare ? "Already in your vault. The Berean Standard Bible comes with it" : "Your own copy"]), mine = new Set(own.map((x) => x[0]));
+    for (const x of onlineBibles(plugin, plugin.data.myBibles || [])) if (!mine.has(x.id)) { own.push([x.id, x.name, `Read over the internet with your own key${plugin.bare ? ". The Berean Standard Bible comes with it" : ""}`]); mine.add(x.id); }
     const here = plugin.bare ? [] : BIBLES.filter((b) => !b.orig && !mine.has(b.id)).map((b) => FREE.find((x) => x[0] === bibleKey(b.id)) || [bibleKey(b.id), b.name, ""]), had = new Set(here.map((x) => x[0]));
     const more = FREE.filter((x) => PACKS[x[0]] && !had.has(x[0]) && !(plugin.bare && x[0] === "vulgate")), rows = [...own, ...here, ...more], fresh = own.find((x) => setup.own && !setup.own.has(x[0]));
     setup.own = mine;
@@ -89,9 +90,11 @@ Object.assign(LibraryView.prototype, {
     if (!rows.some((x) => x[0] === setup.bible)) setup.bible = rows[0][0];
     // The Berean Standard Bible is always there: it is the one whose verses are counted.
     const need = () => [...new Set([setup.bible, ...(plugin.bare ? ["bsb"] : [])])].filter((x) => PACKS[x] && !had.has(x) && !mine.has(x)), label = () => { const x = need(); go.textContent = x.length ? `Download and go on (${megabytes(x)})` : "Next"; };
-    title("Choose your Bible", `It stays on this ${device()} and works without the internet. ${more.length ? "You can add the others later." : "You can switch between them any time."}`);
+    title("Choose your Bible", `${onlineBibles(plugin, []).length ? `The ones you download stay on this ${device()} and work` : `It stays on this ${device()} and works`} without the internet. ${more.length ? "You can add the others later." : "You can switch between them any time."}`);
     const names = choice(rows, setup.bible, (id) => { setup.bible = id; label(); }), other = link("Use a Bible file you already have", () => new OwnedModal(plugin, () => this.welcome()).open());
     body.append(other);
+    for (const x of onlineToAdd(plugin)) body.append(link(`Read the ${x.tag} with a free key of your own`, () => new OnlineModal(plugin, plugin.lib.online.get(x.id), (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); }).open()));
+    body.append(link("Connect another Bible service", () => new ServiceModal(plugin, (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); }).open()));
     label();
     go.addEventListener("click", async () => {
       const all = [...page.querySelectorAll("button")], off = all.filter((b) => b.disabled);
@@ -109,11 +112,25 @@ Object.assign(LibraryView.prototype, {
   },
 
   setupLibrary(ctx) {
-    const { plugin } = this, { live } = plugin, { body, said, go, link, title } = ctx;
-    title("Sign in to the library", "Commentaries, sermons and books by the Church Fathers, the Reformers, the Puritans and thousands of others open beside the passage you are reading.");
+    const { plugin, setup } = this, { live } = plugin, { page, body, said, go, link, title } = ctx, here = () => page.isConnected && this.setup?.step === 1, anew = () => { this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); };
     go.addEventListener("click", () => this.step(2));
-    if (live.on) return void body.append(h("p.lib-setup-ok", null, icon("check"), h("span", { text: "You're signed in." })));
-    body.append(h("p.lib-own-p", { text: "It's free. You sign in once, in your browser, and books open here as you read them." }));
+    const heard = (f) => { live.listeners.add(f); this.stopSetup = () => { live.listeners.delete(f); live.cancel?.(); }; };
+    // Signed in, but the library hasn't let this person in yet: the code from the invitation.
+    if (live.on && live.uninvited) {
+      title(CODE_ASK, CODE_ABOUT);
+      body.append(codeBox(live, () => { setup.letIn = true; anew(); }));
+      go.classList.remove("lib-main"); go.textContent = "Not now";
+      return heard(() => { if (here() && !live.on) anew(); });
+    }
+    if (live.on && setup.letIn) return title("You're in", "On your other devices, sign in with the same email address.");
+    title("Sign in to the library", "Commentaries, sermons and books by the Church Fathers, the Reformers, the Puritans and thousands of others open beside the passage you are reading.");
+    if (live.on) {
+      body.append(h("p.lib-setup-ok", null, icon("check"), h("span", { text: "You're signed in." })));
+      live.invitation().then((got) => { if (got !== true && here()) { if (live.uninvited) anew(); else said.textContent = got.message; } }, () => {});
+      return;
+    }
+    setup.letIn = false;
+    body.append(h("p.lib-own-p", { text: "It's free. You sign in once, in your browser, and books open here as you read them." }), h("p.lib-own-p", { text: SAME_ADDRESS }));
     const stop = link("Cancel", () => live.cancel?.()), sign = h("button.lib-btn.lib-main", { type: "button", text: "Sign in" });
     stop.hidden = true; body.append(h("p.lib-live-acts", null, sign, stop));
     go.classList.remove("lib-main"); go.textContent = "Not now";
@@ -125,9 +142,13 @@ Object.assign(LibraryView.prototype, {
         sign.disabled = false; stop.hidden = true;
       }
     });
-    // Signed in, the guide goes on by itself.
-    const on = () => { if (live.on && this.setup?.step === 1) this.step(2); };
-    live.listeners.add(on); this.stopSetup = () => { live.listeners.delete(on); live.cancel?.(); };
+    // Signed in, the guide goes on by itself, unless the library asks for a code first.
+    heard(async () => {
+      if (!live.on || !here()) return;
+      stop.hidden = true; said.textContent = "You're signed in. One moment…";
+      const got = await live.invitation().catch(() => true);
+      if (here() && live.on) { if (got === true) this.step(2); else anew(); }
+    });
   },
 
   setupBooks({ body, go, title }) {
@@ -185,10 +206,10 @@ Object.assign(LibraryView.prototype, {
   },
 
   setupLayout({ go, title, choice, body }) {
-    const { setup } = this, signed = this.plugin.live.on;
+    const { setup } = this, { live } = this.plugin, signed = live.on && !live.uninvited;
     setup.layout ??= setup.again ? "keep" : signed && !onPhone() ? "commentary" : "bible";
     title("How should it open?", `You can change this any time under Layouts, at the ${onPhone() ? "end" : "bottom"} of the menu.`);
-    choice([...(setup.again ? [["keep", "As it is now", "Your open tabs stay"]] : []), ["commentary", "Bible and a commentary", `The commentary follows your Bible as you move${signed ? "" : ". It asks you to sign in first"}`], ["guide", "Bible and a passage guide", "What there is on the passage, on one page"], ["bible", "Bible by itself", ""], ["two", "Two Bibles side by side", ""]], setup.layout, (id) => { setup.layout = id; });
+    choice([...(setup.again ? [["keep", "As it is now", "Your open tabs stay"]] : []), ["commentary", "Bible and a commentary", `The commentary follows your Bible as you move${signed ? "" : live.on ? ". It asks for your code first" : ". It asks you to sign in first"}`], ["guide", "Bible and a passage guide", "What there is on the passage, on one page"], ["bible", "Bible by itself", ""], ["two", "Two Bibles side by side", ""]], setup.layout, (id) => { setup.layout = id; });
     body.append(h("p.lib-own-p.lib-setup-tip", { text: onTouch() ? "While you read, tap a verse for its commentaries and guides. Hold a word to choose it, then tap More." : "While you read, right-click a verse for its commentaries and for passage, exegesis and sermon guides." }));
     go.addEventListener("click", () => this.step(5));
   },

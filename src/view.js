@@ -8,9 +8,16 @@ const bare = (w) => w.replace(/[\s.,;·\u0387\u05be\u05c3]+$/, "");
 const tagOf = (id, b) => (id === "orig" ? origName(b) : BIBLE.get(id).tag);
 
 // The links to the Greek and Hebrew number the words of a verse by letters only; figures such as 3,000 are counted apart.
+// Any alphabet will do. Chinese, Thai and their like are written without spaces, so there the system says where a word ends.
+// The worker in match.js uses this too, so it leans on nothing outside itself.
 function letterWords(text) {
-  let k = 0, n = 0;
-  return [...text.matchAll(/[A-Za-z]+|\d[\d,]*|[\u0370-\u03ff\u1f00-\u1fff][\u0300-\u036f\u0370-\u03ff\u1f00-\u1fff\u2019\u02bc]*|[\u05d0-\u05ea][\u0591-\u05bd\u05bf-\u05c7\u05d0-\u05ea]*/g)].map((m) => ({ k: /\d/.test(m[0]) ? -1 - n++ : k++, s: m.index, e: m.index + m[0].length, w: m[0] }));
+  let k = 0, n = 0; const out = [];
+  for (const m of text.matchAll(/\d[\d,]*|[\u0370-\u03ff\u1f00-\u1fff][\u0300-\u036f\u0370-\u03ff\u1f00-\u1fff\u2019\u02bc]*|[\u05d0-\u05ea][\u0591-\u05bd\u05bf-\u05c7\u05d0-\u05ea]*|\p{L}[\p{L}\p{M}]*/gu)) {
+    if (/\d/.test(m[0])) out.push({ k: -1 - n++, s: m.index, e: m.index + m[0].length, w: m[0] });
+    else if (/[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff]/.test(m[0]) && typeof Intl.Segmenter === "function") for (const x of new Intl.Segmenter(undefined, { granularity: "word" }).segment(m[0])) out.push({ k: k++, s: m.index + x.index, e: m.index + x.index + x.segment.length, w: x.segment });
+    else out.push({ k: k++, s: m.index, e: m.index + m[0].length, w: m[0] });
+  }
+  return out;
 }
 function nextChapter(b, c, d) {
   c += d;
@@ -168,7 +175,7 @@ class Reader {
   nav() {
     const b = iconButton("chevron-left", "Back", () => this.back()), f = iconButton("chevron-right", "Forward", () => this.forward());
     b.disabled = !this.past.length; f.disabled = !this.future.length;
-    return h("div.lib-nav", null, iconButton(onPhone() ? "menu" : "list", onPhone() ? "Menu" : "Back to results", () => this.view.contentEl.classList.remove("lib-reading"), ".lib-only-narrow"), b, f);
+    return h("div.lib-nav", null, iconButton(onPhone() ? "menu" : "list", "Menu", () => this.view.contentEl.classList.remove("lib-reading"), ".lib-only-narrow"), b, f);
   }
   // Everything that isn't needed on the page itself.
   moreTool(items = []) {
@@ -215,11 +222,13 @@ class Reader {
         await this.go({ ...this.place, bibles: next }, { keep: true });
         if (beside) this.verEl.open = true; // still choosing
       } }, h("span", { text: b.orig ? (b.id === "orig" ? origName(p.book) : b.name) : b.name.replace(/ \d{4}$/, "") }), icon(on.includes(b.id) ? "check" : "minus"));
-      const spare = this.lib.toAdd();
+      const spare = this.lib.toAdd(), keyed = onlineToAdd(this.view.plugin);
       list.replaceChildren(h("label.lib-beside", { for: many.id }, many, "Side by side"),
         beside && this.english().length > 1 && window.CSS?.highlights ? h("label.lib-diffs", null, (() => { const c = h("input", { type: "checkbox" }); c.checked = !!this.opts.diffs; c.addEventListener("change", () => { this.opts.diffs = c.checked; this.view.plugin.keep(); if (c.checked) for (const s of this.sections) markDiffs(s); this.view.paint(); }); return c; })(), "Underline the differences") : "",
         h("div.lib-vers-l", null, BIBLES.map(row)),
-        spare.length ? h("div.lib-vers-l", null, h("h3.lib-h", { text: `Add to this ${device()}` }), spare.map(([id, t]) => h("button.lib-chip", { type: "button", "data-add": id, onclick: async () => { box.open = false; if (await getPacks(this.view.plugin, [id]) && this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); } }, h("span", { text: t }), h("i", { text: megabytes([id]) })))) : "");
+        this.place?.kind === "bible" ? h("div.lib-vers-l", null, h("h3.lib-h", { text: `Add to this ${device()}` }), spare.map(([id, t]) => h("button.lib-chip", { type: "button", "data-add": id, onclick: async () => { box.open = false; if (await getPacks(this.view.plugin, [id]) && this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); } }, h("span", { text: t }), h("i", { text: megabytes([id]) }))),
+          keyed.map((x) => h("button.lib-chip", { type: "button", "data-add": x.id, onclick: () => { box.open = false; new OnlineModal(this.view.plugin, this.lib.online.get(x.id), (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: x.name }), h("i", { text: "needs a key" }))),
+          h("button.lib-chip", { type: "button", "data-add": "service", onclick: () => { box.open = false; new ServiceModal(this.view.plugin, (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: "Another Bible" }), h("i", { text: "from a service" }))) : "");
     };
     box.addEventListener("toggle", () => { if (box.open) fill(); });
     fill();
@@ -280,6 +289,7 @@ class Reader {
       this.scrollTo(first, p.from, 0.16);
     } else if (p.at > 1) this.scrollTo(first, p.at, 0.02);
     await this.grow(1);
+    this.lib.linkSoon(this.bibles);
     if (live() && p.from) this.scrollTo(first, p.from, 0.16); // a verse near the end needed the next chapter below it
   }
   scrollTo(sec, v, share) {
@@ -293,17 +303,17 @@ class Reader {
   async section(b, c) {
     const ids = this.bibles, orig = ids.some((i) => BIBLE.get(i).orig);
     const [detail, sets, words, ...texts] = await Promise.all([null, Promise.all(ids.map((i) => this.lib.setting(i, b, c))), orig ? this.lib.lexicon().catch(() => null).then(() => this.lib.words(b)) : null, ...ids.map((i) => (BIBLE.get(i).orig ? null : this.lib.bible(i)))]);
-    const sec = { book: b, chapter: c, detail, sets, words };
+    const sec = { book: b, chapter: c, detail, sets, words, page: ids[0] === "prime" && detail ? detail : sets.find((x) => x?.notes.size || x?.verses.some((v) => v.xrefs.length)) || sets[0] };
     sec.texts = ids.map((id, i) => ({ id, verses: texts[i]?.[b]?.[c - 1] || [] }));
     if (ids.length > 1) sec.el = this.columns(sec, ids.includes("prime"));
-    else sec.el = sets[0] ? this.typeset({ chapter: c, detail: sets[0] }) : this.columns(sec, ids[0] === "prime");
+    else sec.el = sets[0] ? this.typeset({ chapter: c, detail: sets[0], lang: this.lib.ownBible(ids[0]) ? BIBLE.get(ids[0]).lang || "" : BIBLE.get(ids[0])?.net ? this.lib.online.get(ids[0]).about.lang : "en" }) : this.columns(sec, ids[0] === "prime");
     sec.el.dataset.b = b;
     sec.el.dataset.c = c;
     this.copying.show(sec);
     if (this.opts.diffs && this.english().length > 1) { markDiffs(sec); this.view.paint(); }
     return sec;
   }
-  english() { return this.bibles.filter((b) => !BIBLE.get(b).orig && !BIBLE.get(b).lang && b !== "vulgate"); }
+  english() { return this.bibles.filter((b) => !BIBLE.get(b).orig && !BIBLE.get(b).net && !BIBLE.get(b).lang && b !== "vulgate"); }
   // Reading runs on into the next chapter, or back into the one before.
   async grow(d) {
     const edge = this.sections[d > 0 ? this.sections.length - 1 : 0], n = edge && nextChapter(edge.book, edge.chapter, d), id = this.showing;
@@ -368,8 +378,8 @@ class Reader {
   }
 
   // One chapter set as in a printed Bible: paragraphs, poetry lines, headings.
-  typeset({ chapter, detail }) {
-    const page = h("article.lib-chapter", { lang: "en" });
+  typeset({ chapter, detail, lang = "en" }) {
+    const page = h("article.lib-chapter", lang ? { lang } : null);
     let block = null, line = null, verse = false, needBlock = true, needLine = false, lineCls = "", cont = false, red = false, added = false, notes = 0, letters = 0;
     const holder = () => {
       if (needBlock || !block) {
@@ -390,7 +400,7 @@ class Reader {
         if (!buf) return;
         const to = holder();
         if (!numbered) {
-          to.append(vi === 0 ? h("b.lib-num", { "data-v": v.v, "aria-label": `Chapter ${chapter}`, text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: String(v.v) }), ...held);
+          to.append(vi === 0 && v.v < 3 ? h("b.lib-num", { "data-v": v.v, "aria-label": `Chapter ${chapter}`, text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: String(v.v) }), ...held);
           numbered = true;
         }
         to.append(h(`span.lib-v${red ? ".lib-woc" : ""}${added ? ".lib-added" : ""}`, { "data-v": v.v, text: buf }));
@@ -479,6 +489,7 @@ class Reader {
     const k = this.wordAt(e, sec, v, id);
     if (k === null) return null;
     const l = await this.lib.linksAt(id, sec.book, sec.chapter, v);
+    this.coming = l.length ? null : await this.lib.wordsComing(id).then((x) => x && { ...x, k, id, sec, v }); // its links are made now, if they weren't yet
     return [...new Set(l.flatMap((x, i) => (i % 2 === 0 && x === k ? [l[i + 1]] : [])))];
   }
   // One version's words for a verse, piece by piece as they stand on the page.
@@ -544,23 +555,31 @@ class Reader {
     const single = this.copying.codes.size <= r.to - r.from + 1; // one passage inside one chapter
     let cites = 0;
     if (r.from && single) for (const rec of lib.recs.values()) if (hasRange(rec.r, lo, hi)) cites++;
-    const mine = this.sections.flatMap((x) => (x.detail?.verses || []).filter((v) => this.copying.has(x, v.v)).map((v) => ({ ...v, from: x.detail.notes }))), own = joinRefs(mine.flatMap((v) => v.xrefs)).slice(0, 80);
+    const mine = this.sections.flatMap((x) => (x.page?.verses || []).filter((v) => this.copying.has(x, v.v)).map((v) => ({ ...v, from: x.page.notes }))), own = joinRefs(mine.flatMap((v) => v.xrefs)).slice(0, 80);
     const refs = own.length || !r.from || !single || r.to - r.from > 9 ? own : (await Promise.all(Array.from({ length: r.to - r.from + 1 }, (_, i) => lib.crossRefs(r.book, r.chapter, r.from + i)))).flat().filter((x, i, all) => all.findIndex((y) => refText(y) === refText(x)) === i).slice(0, 40);
     if (this.sel !== s) return;
     const notes = mine.flatMap((v) => v.marks.filter((m) => m.kind === "n").map((m) => v.from.get(m.val))).filter(Boolean);
     const vs = s.toks && (r.from ? W.c[r.chapter - 1][r.from - 1] : [W.z[r.chapter], []]);
     await this.markAll(sec, s.from, s.toks);
     if (this.sel !== s) return;
-    const cards = (s.toks || []).map((i) => {
+    const helps = [], cards = (s.toks || []).map((i) => {
       const f = W.f[vs[0][2 * i]], g = W.g[vs[0][2 * i + 1]], x = lex[f[2]];
       if (!x) return h("div.lib-card", null, h("p.lib-card-w", null, h("b", { lang: isNT(r.book) ? "el" : "he", text: bare(f[0]) }), h("i", { text: f[1] }), h("span", { text: g })));
-      const uses = x[6], def = x[4].replace(/<\/?[bi]>/g, "").replace(/\s+/g, " ");
+      const uses = x[6], def = x[4].replace(/<\/?[bi]>/g, "").replace(/\s+/g, " "), mine = h("div");
+      helps.push(ownShort(this.view.plugin, f[2], x, (path, at) => this.view.go({ kind: "doc", path, at })).then((l) => mine.replaceWith(...l), (e) => console.error("Library: own dictionaries", e)));
       return h("div.lib-card", null,
         h("p.lib-card-w", null, h("b", { lang: isNT(r.book) ? "el" : "he", text: bare(f[0]) }), h("i", { text: f[1] }), h("span", { text: g })),
         h("p.lib-card-m", { text: W.p[f[3]] || "" }),
-        h("p.lib-card-d", null, "From ", h("b", { lang: isNT(r.book) ? "el" : "he", text: x[0] }), h("i", { text: ` ${x[1]}` }), `, “${x[2]}”`, def && def.length < 240 && def !== x[2] ? `: ${def}` : ""),
+        h("p.lib-card-d", null, "From ", h("b", { lang: isNT(r.book) ? "el" : "he", text: x[0] }), h("i", { text: ` ${x[1]}` }), `, “${x[2]}”`, def && def.length < 240 && def !== x[2] ? `: ${def}` : ""), mine,
         h("button.lib-btn", { type: "button", onclick: () => this.view.go({ kind: "word", id: f[2] }) }, uses > 1 ? `Word study: all ${nf.format(uses)} uses` : "Word study: used only here"));
     });
+    // The word pressed has nothing behind it yet. It is shown as soon as it does, if the same verse is still open.
+    const soon = this.coming; this.coming = null;
+    if (soon && !s.toks && soon.sec === sec && soon.v === s.at) {
+      const line = h("div.lib-card", null, h("p.lib-card-m.lib-soon", { role: "status", text: soon.text })); cards.push(line);
+      soon.then.then(async () => { if (this.sel !== s) return; const l = await this.lib.linksAt(soon.id, sec.book, sec.chapter, soon.v), t = [...new Set(l.flatMap((x, i) => (i % 2 === 0 && x === soon.k ? [l[i + 1]] : [])))]; if (this.sel !== s) return; if (t.length) this.selectVerse(sec, soon.v, "", t, soon.id); else line.remove(); }).catch((e) => console.error("Library: word", e));
+    }
+    if (helps.length) { await Promise.race([Promise.all(helps), new Promise((r) => setTimeout(r, 200))]); if (this.sel !== s) return; } // the owner's own dictionaries, there at once when they were read before
     this.trayEl.replaceChildren(
       h("div.lib-tray-top", null, h("b", { text: r.from ? this.copying.label : `${bookName(r.book)} ${r.chapter}, title` }),
         r.from ? h("button.lib-btn.lib-main", { type: "button", text: "Passage guide", onclick: () => this.view.guide("passage", this.guideRef()) }) : "",
@@ -582,8 +601,9 @@ class Reader {
   commentators(ref) {
     const seen = new Set(), short = (a) => a.replace(/ *\([^)]*\)/g, "").replace(/^Carl Friedrich Keil and Franz Delitzsch$/, "Keil and Delitzsch"), list = this.view.shelfOn(ref).filter((x) => x.shelf !== "Sermons" && !/^Anon/.test(x.author) && !seen.has(x.author) && seen.add(x.author));
     if (!list.length) return "";
+    const near = this.lib.onChapter(ref.book, ref.chapter), all = near.notes.length + near.books.length + this.view.shelfOn(ref).length; // what the page it opens lists, two books by one writer too
     return h("div.lib-by", null, h("h3.lib-h", { text: "Commentaries" }), h("p", null, list.slice(0, 7).map((x) => h("button.lib-by-n", { type: "button", title: x.title, text: short(x.author), onclick: (e) => this.view.openBook(x, ref, { newTab: Keymap.isModEvent(e) }) })),
-      list.length > 7 ? h("button.lib-by-n.lib-by-all", { type: "button", text: `All ${list.length}`, onclick: (e) => this.view.go({ kind: "library", q: `${bookName(ref.book)} ${ref.chapter}` }, { newTab: Keymap.isModEvent(e) }) }) : ""));
+      list.length > 7 ? h("button.lib-by-n.lib-by-all", { type: "button", text: `All ${nf.format(all)}`, onclick: (e) => this.view.go({ kind: "library", q: `${bookName(ref.book)} ${ref.chapter}` }, { newTab: Keymap.isModEvent(e) }) }) : ""));
   }
 
   // What to show when the pointer rests on a cross-reference, a footnote or a passage in a book.
@@ -596,9 +616,9 @@ class Reader {
       return x ? [...x.childNodes] : null;
     }
     if (el.matches(".lib-ref")) { const r = refOf(el); return [h("b", { text: `${refText(r)}, ${HOME.tag}` }), h("p", { text: verseText(prime, r, 6) })]; }
-    const art = el.closest("[data-c]"), sec = this.sections.find((s) => s.el === art), v = sec?.detail.verses.find((x) => x.v === +el.dataset.v);
+    const art = el.closest("[data-c]"), sec = this.sections.find((s) => s.el === art), v = sec?.page?.verses.find((x) => x.v === +el.dataset.v);
     if (!v) return null;
-    if (el.matches(".lib-fn")) return [h("p", null, noteText(sec.detail.notes.get(el.dataset.n) || ""))];
+    if (el.matches(".lib-fn")) return [h("p", null, noteText(sec.page.notes.get(el.dataset.n) || ""))];
     return joinRefs(v.xrefs.filter((x) => x.mark === el.dataset.x)).map((x) => this.view.refRow(x, prime));
   }
 
@@ -1213,11 +1233,12 @@ class LibraryView extends ItemView {
   }
 
   showStatus() {
-    const p = this.lib.progress || this.plugin.pdfs?.progress, what = this.lib.progress ? EDITION.mine.replace("my", "your") : "your PDFs", { getting, missed } = this.plugin;
+    const p = this.lib.progress || this.plugin.pdfs?.progress, what = this.lib.progress ? EDITION.mine.replace("my", "your") : "your PDFs", { getting, missed, linking } = this.plugin;
     this.statusEl.replaceChildren(getting ? h("div.lib-busy", { text: getting })
       : missed ? h("span", null, "The Greek and Hebrew didn't arrive. ", h("button.lib-more", { type: "button", text: "Try again", onclick: missed }))
       : p
       ? h("div.lib-progress", null, h("span", { text: `Reading ${what}: ${nf.format(p.done)} of ${nf.format(p.of)}` }), h("i", { style: `width:${((p.done / p.of) * 100).toFixed(1)}%` }))
+      : linking ? h("div.lib-busy", { text: linking })
       : !EDITION.vaultFirst || this.lib.recs.size ? "" // nothing to report
       : this.lib.busy !== false ? h("span", { text: "Getting ready" })
       : h("span", null, "Nothing to search yet. ", h("button.lib-more", { type: "button", text: "Add a folder", onclick: () => pick(this.plugin, true) })));
@@ -1304,7 +1325,7 @@ class LibraryView extends ItemView {
   }
 
   // The English versions now in use, for searching and for the label beside a passage.
-  localBibles() { const l = (this.reader?.group === "bible" ? this.reader.bibles : this.opts.bibles).filter((b) => BIBLE.has(b) && !BIBLE.get(b).orig); return l.length ? l : ["prime"]; }
+  localBibles() { const l = (this.reader?.group === "bible" ? this.reader.bibles : this.opts.bibles).filter((b) => BIBLE.has(b) && !BIBLE.get(b).orig && !BIBLE.get(b).net); return l.length ? l : ["prime"]; }
 
   // "Go to": the same choices as the box that opens over any note (quickItems in shelf.js).
   goRows(q) {
@@ -1532,7 +1553,7 @@ class LibraryPlugin extends Plugin {
     this.addSettingTab(new LibrarySettings(this.app, this));
     setUpMyBibles(this); setUpPdfs(this);
     setUpShelves(this);
-    setUpLive(this); setUpGuides(this);
+    setUpLive(this); setUpOnline(this); setUpGuides(this);
     setUpOwned(this); setUpCatalog(this);
     setUpNotes(this);
     setUpMarks(this); setUpHighlights(this);
@@ -1556,6 +1577,7 @@ class LibraryPlugin extends Plugin {
     // Someone's own Bibles stand before the Greek and Hebrew.
     for (let i = ALL_BIBLES.length - 1; i >= 0; i--) if (ALL_BIBLES[i].own) ALL_BIBLES.splice(i, 1);
     const mine = []; for (const x of this.data.myBibles || []) if (await there(`bibles/${x.id}.json`)) mine.push({ id: x.id, name: x.name, tag: x.tag, own: true, lang: x.lang || "" });
+    mine.push(...onlineBibles(this, mine));
     ALL_BIBLES.splice(ALL_BIBLES.findIndex((b) => b.orig), 0, ...mine);
     allBibles();
     oneBsb();
@@ -1595,7 +1617,7 @@ class LibraryPlugin extends Plugin {
     for (const { view } of this.app.workspace.getLeavesOfType(VIEW)) view?.again?.();
   }
   keepLast() { if (this.wrote === null) this.saving ||= {}; return this.keepNow(true); }
-  onunload() { clearTimeout(this.soon); this.keepLast(); document.body.classList.remove("lib-mytheme"); leaveNothing(this); if (window.CSS?.highlights) { for (let n = 1; n < 7; n++) CSS.highlights.delete(`lib-mk${n}`); CSS.highlights.delete("lib-match"); CSS.highlights.delete("lib-word"); CSS.highlights.delete("lib-diff"); } }
+  onunload() { this.gone = true; clearTimeout(this.lib?.linkTimer); this.lib?.linker?.terminate(); clearTimeout(this.soon); this.keepLast(); document.body.classList.remove("lib-mytheme"); leaveNothing(this); if (window.CSS?.highlights) { for (let n = 1; n < 7; n++) CSS.highlights.delete(`lib-mk${n}`); CSS.highlights.delete("lib-match"); CSS.highlights.delete("lib-word"); CSS.highlights.delete("lib-diff"); } }
   keep() { clearTimeout(this.saving); this.saving = setTimeout(() => this.keepNow(), 800); }
   // How far a book was read changes with every scroll, so by itself it is saved only every five minutes, and at the end.
   keepNow(all) { if (!this.saving) return null; clearTimeout(this.saving); this.saving = null; noteGone(this.data, this.saved); const out = toShare(this), text = asText(out); if (text === this.wrote) return null; const loud = asText({ ...out, left: null, opened: null }); if (!all && loud === this.loud) { this.saving = setTimeout(() => this.keepNow(true), Math.max(800, 3e5 - (Date.now() - (this.wroteAt || 0)))); return null; } this.wrote = text; this.loud = loud; this.wroteAt = Date.now(); this.saved = JSON.parse(JSON.stringify(this.data)); return Promise.resolve(this.saveData(out)).catch((e) => { this.wrote = null; throw e; }); } // also when Obsidian closes, so nothing marked in the last moment is lost
@@ -1619,6 +1641,7 @@ class LibrarySettings extends PluginSettingTab {
     liveSettings(el, this);
     bibleSettings(el, this);
     myBibleSettings(el, this);
+    onlineSettings(el, this);
     ownedSettings(el, this);
     highlightSettings(el, this);
     notesSettings(el, this);

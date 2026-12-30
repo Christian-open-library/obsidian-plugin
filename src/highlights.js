@@ -133,9 +133,9 @@ class HighlightNote {
   }
   // What is highlighted in these verses: { want, lost }. lost: verses whose Bible isn't here, so their lines are left alone.
   async wanted(verses, id) {
-    const { marks = {}, wordMarks = {} } = this.plugin.data, want = [], lost = new Set(), whole = BIBLE.has(id) && !BIBLE.get(id).orig ? id : BIBLES.find((b) => !b.orig)?.id, list = [...verses].sort((a, b) => a - b);
+    const { marks = {}, wordMarks = {} } = this.plugin.data, want = [], lost = new Set(), whole = BIBLE.has(id) && !BIBLE.get(id).orig && !isNet(id) ? id : BIBLES.find((b) => !b.orig && !b.net)?.id, list = [...verses].sort((a, b) => a - b);
     const put = async (lo, hi, n, id, cut) => {
-      let words = ""; try { words = id && BIBLE.has(id) ? shorten(await this.words(id, lo, hi, cut)) : ""; } catch (e) { console.error("Library: words of a highlight", e); }
+      let words = ""; try { words = id && BIBLE.has(id) && !isNet(id) ? shorten(await this.words(id, lo, hi, cut)) : ""; } catch (e) { console.error("Library: words of a highlight", e); }
       if (!words) { for (let c = lo; c <= hi; c++) lost.add(c); return; }
       const a = uncode(lo), x = { lo, hi, n, words, at: refText({ book: a.book, chapter: a.chapter, from: a.v, to: hi % 1000 }) }; x.line = this.verseLine(x, id); want.push(x);
     };

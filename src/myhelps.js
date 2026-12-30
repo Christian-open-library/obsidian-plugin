@@ -14,7 +14,8 @@ const textOf = (s) => String(s ?? "").replace(/<br\s*\/?>|<\/p>/gi, "\n").replac
 function helpEntries(path, raw) {
   const out = [], lang = langOf(path), add = (keys, head, text, at) => { text = String(text).trim(); if (text.length > 1 && keys.length) out.push({ keys: [...new Set(keys)], head: head.trim(), text, at }); };
   const keysOf = (head, bare = lang) => { const n = strongIn(head, bare), w = inScript(head).map(bareGreek).filter((x) => x.length > 1), e = plain(textOf(head).replace(/[*_#[\]]/g, "").replace(/\([^)]*\)|[GH]\d+/g, " ")); return [...(n ? [n] : []), ...w, ...(e && e.length < 40 ? [`=${e}`] : [])]; };
-  const row = (id, o) => {
+  const row = (id, was) => {
+    const o = Object.fromEntries(Object.entries(was).map(([k, v]) => [k, Array.isArray(v) && v.length && v.every((y) => typeof y === "string") ? v.join("\n") : v])); // meanings in a list
     const has = (re) => Object.keys(o).find((k) => re.test(k) && o[k] !== null && typeof o[k] !== "object" && String(o[k]).trim());
     const num = has(/^(?:strong'?s?(?:[_ -]?(?:number|num|no|id|code)\.?)?|number|num|no|id|code)$/i), word = has(/^(?:lemma|word|term|headword|title|name|greek|hebrew|unicode|lexeme|entry)/i), said = has(/^(?:trans?lit|xlit|pron)/i), body = Object.keys(o).filter((k) => k !== num && k !== word && typeof o[k] !== "object" && String(o[k] ?? "").trim() && (/def|mean|gloss|desc|entr|text|usage|deriv|kjv|content|note|kind|sense|short|long/i.test(k) || !/^(?:id|pos|morph|freq|count|sort)$/i.test(k)));
     const own = [num && o[num], id].filter(Boolean).map((x) => strongIn(String(x), langOf(`${path} ${o.language || o.lang || ""}`) || (/[\u0590-\u05ff]/.test(o[word] || "") ? "H" : /[\u0370-\u03ff]/.test(o[word] || "") ? "G" : ""))).find(Boolean);
@@ -34,7 +35,7 @@ function helpEntries(path, raw) {
   }
   if (/\.xml$/i.test(path)) {
     const doc = new DOMParser().parseFromString(raw, "text/xml");
-    for (const e of doc.querySelectorAll("entry, entryFree, item, div[type='entry']")) { const id = ["strongs", "n", "id", "key", "xml:id"].map((k) => e.getAttribute(k)).filter(Boolean), w = e.querySelector("greek[unicode], w[lemma], w, orth, title, hi"), word = w?.getAttribute("unicode") || w?.getAttribute("lemma") || w?.textContent || "", text = textOf(e.textContent); add([...id.flatMap((x) => keysOf(x)), ...keysOf(word, "")], word, text); }
+    for (const e of doc.querySelectorAll("entry, entryFree, item, div[type='entry']")) { const id = ["strongs", "n", "id", "key", "xml:id"].map((k) => e.getAttribute(k)).filter(Boolean), w = e.querySelector("greek[unicode], w[lemma], w, orth, title, hi"), word = w?.getAttribute("unicode") || w?.getAttribute("lemma") || w?.textContent || "", text = textOf([...e.childNodes].map((y, i, all) => (i && y.nodeType === 1 && all[i - 1].nodeType === 1 ? "\n" : "") + y.textContent).join("")); add([...id.flatMap((x) => keysOf(x)), ...keysOf(word, "")], word, text); }
     return out;
   }
   // A note: each heading, or each line that begins with a number, a Greek or Hebrew word, or a word in bold, starts an entry.
@@ -75,18 +76,47 @@ class Helps {
   }
 }
 
-// The part of a word's page that shows them.
-async function ownHelps(plugin, id, x, open) {
-  const list = await plugin.helps.on(id, x), lang = id[0], shelf = (await plugin.owned.load().catch(() => [])).filter((b) => /lexicon|\bbdag\b|\bbdb\b|\bhalot\b|\btdnt\b|\btwot\b|\bnidntte?\b|\bnidotte\b|thayer|gesenius|louw|word stud|expository dictionary/i.test(b.title) && ![/hebrew|\bbdb\b|halot|twot|nidotte|gesenius|old testament/i, /greek|bdag|tdnt|nidntt|thayer|louw|new testament/i][lang === "G" ? 0 : 1].test(b.title.replace(/old and new|old & new/i, "")));
-  if (!list.length && !shelf.length) return null;
+// An English word or a name in the owner's own dictionaries: by the heading of an entry, or by the name of a note in a folder of them.
+Helps.prototype.named = async function (term) {
+  const w = plain(term), out = [], { app } = this.plugin; if (!w || w.length > 60) return out;
+  const forms = [...new Set([w, w.replace(/ies$/, "y"), w.replace(/(ss|sh|ch|x)es$/, "$1"), w.replace(/([^s])s$/, "$1")])].filter((x) => x.length > 1 || x === w);
+  for (const f of this.files()) {
+    if (!HELP_NAME.test(f.path)) continue;
+    const base = f.path.split("/").pop().replace(/\.\w+$/, ""), also = [(/\.md$/i.test(f.path) && app.metadataCache.getFileCache(f)?.frontmatter?.aliases) || []].flat().filter((v) => typeof v === "string");
+    if ([base, ...also].some((x) => forms.includes(plain(x)))) { const raw = await this.plugin.lib.read(f.path).catch(() => ""), at = bodyStart(raw); if (raw.slice(at).trim()) out.push({ path: f.path, title: base, text: raw.slice(at).trim(), at }); continue; }
+    if (!(HELP_NAME.test(base) || /\.(?:json|csv|tsv|xml)$/i.test(f.path)) || f.stat.size > 6e7) continue;
+    const map = await this.entries(f).catch((e) => { console.error("Library: dictionary not read", f.path, e); return new Map(); }), hit = forms.map((x) => map.get(`=${x}`)).find(Boolean);
+    for (const e of (hit || []).slice(0, 3)) out.push({ path: f.path, title: base, head: e.head, text: e.text, at: e.at });
+  }
+  return out;
+};
+
+// An entry's words without the marks of a note.
+const entryText = (e) => (/\.(?:md|markdown)$/i.test(e.path) ? e.text.replace(/^#{1,6}[ \t]+/gm, "").replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, "$1$2") : e.text);
+const noHead = (lines, e) => (lines.length > 1 && plain(lines[0].replace(/<[^>]+>/g, "")) === plain(e.head || e.title) ? lines.slice(1) : lines); // its name stands over it already
+// The beginning of the owner's own entries on a word, for the panel under the Bible.
+async function ownShort(plugin, id, x, open) {
+  return (await plugin.helps.on(id, x)).slice(0, 2).map((e) => {
+    const lines = entryText(e).replace(/<\/?b>/g, "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    return h("button.lib-card-o", { type: "button", title: `Open ${e.title}`, onclick: () => open(e.path, e.at) }, h("b", { text: e.title }), h("span", { dir: "auto", text: noHead(lines, e).join(" ").slice(0, 400) }));
+  });
+}
+// The part of a page that shows them.
+function helpBox(list, open) {
   const box = h("section.lib-helps", null, h("h3.lib-h", { text: "In your own books" }));
   for (const e of list.slice(0, 12)) {
-    const body = h("div.lib-def"), text = /\.(?:md|markdown)$/i.test(e.path) ? e.text.replace(/^#{1,6}[ \t]+/gm, "").replace(/!?\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>").replace(/(^|\W)[*_]([^*_\n]+)[*_](?=\W|$)/g, "$1$2") : e.text;
-    const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean), short = lines.length > 6 || text.length > 900;
+    const body = h("div.lib-def"), text = entryText(e);
+    const lines = noHead(text.split(/\n+/).map((l) => l.trim()).filter(Boolean), e), short = lines.length > 6 || text.length > 900;
     const fill = (all) => { let n = 0; body.replaceChildren(...(all ? lines : lines.filter((l, i) => i < 6 && (n += l.length) < 1200 || i === 0)).map((l) => { const p = h("p", { dir: "auto" }, rich(!all && l.length > 1200 ? `${l.slice(0, 1200)}…` : l)); linkRefs(p, true); return p; }), short && !all ? h("button.lib-more", { type: "button", text: "Show the whole entry", onclick: () => fill(true) }) : ""); };
     fill(false);
     box.append(h("div.lib-help", null, h(e.at !== undefined ? "button.lib-help-t" : "div.lib-help-t", e.at !== undefined ? { type: "button", title: `Open ${e.title}`, onclick: () => open(e.path, e.at) } : null, h("b", { text: e.title }), e.head && plain(e.head) !== plain(e.title) ? h("span", { text: e.head }) : ""), body));
   }
+  return box;
+}
+async function ownHelps(plugin, id, x, open) {
+  const list = await plugin.helps.on(id, x), lang = id[0], shelf = (await plugin.owned.load().catch(() => [])).filter((b) => /lexicon|\bbdag\b|\bbdb\b|\bhalot\b|\btdnt\b|\btwot\b|\bnidntte?\b|\bnidotte\b|thayer|gesenius|louw|word stud|expository dictionary/i.test(b.title) && ![/hebrew|\bbdb\b|halot|twot|nidotte|gesenius|old testament/i, /greek|bdag|tdnt|nidntt|thayer|louw|new testament/i][lang === "G" ? 0 : 1].test(b.title.replace(/old and new|old & new/i, "")));
+  if (!list.length && !shelf.length) return null;
+  const box = helpBox(list, open);
   if (shelf.length) box.append(h("p.lib-help-s", { text: `You ${list.length ? "also " : ""}own ${andJoin(shelf.slice(0, 5).map((b) => `${b.title} (${b.app})`))}.` }));
   return box;
 }

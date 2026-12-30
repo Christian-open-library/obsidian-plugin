@@ -47,6 +47,7 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .lib-box:focus-within { border-color: var(--accent); }
 .lib-badge { display: grid; place-items: center; flex: none; width: 20px; height: 28px; color: var(--text-muted); }
 .lib-box-in { flex: 1; min-width: 0; display: flex; align-items: center; height: 32px; padding: 0 2px 0 7px; }
+.lib-root input.lib-q::placeholder { font-size: 14px; letter-spacing: -.01em; }
 .lib-root input.lib-q { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; outline: none; font: 400 15px/1.2 var(--font-interface); color: var(--text-normal); }
 .lib-root input::placeholder { color: var(--text-muted); opacity: .8; }
 .lib-root .lib-clear { width: 26px; height: 26px; }
@@ -291,6 +292,10 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .lib-root .lib-def p { margin-bottom: .3em; }
 .lib-root .lib-def .lib-more { margin-inline-start: 0; font-family: var(--font-interface); font-size: 14px; }
 .lib-word .lib-h { padding: 20px 0 6px; }
+.lib-root .lib-card-o { display: block; width: 100%; height: auto; margin: 9px 0 11px; padding: 2px 0 2px 12px; border: 0; border-left: 2px solid var(--rule); border-radius: 0; background: none; box-shadow: none; font: inherit; line-height: 1.45; text-align: start; white-space: normal; color: var(--text-normal); cursor: pointer; }
+.lib-card-o b { display: block; font-weight: 600; }
+.lib-card-o span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; color: var(--text-muted); }
+.lib-root .lib-card-o:hover b { text-decoration: underline; }
 .lib-help { margin: 0 0 14px; padding-left: 14px; border-left: 2px solid var(--rule); }
 .lib-root .lib-help-t { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; padding: 2px 0; font: inherit; text-align: left; color: var(--text-normal); background: none; border: 0; box-shadow: none; height: auto; white-space: normal; }
 .lib-root button.lib-help-t { cursor: pointer; }
@@ -350,13 +355,26 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 @container lib (max-width: 960px) {
   .lib-side { max-width: 230px; }
 }
+/* Either the menu or the page. On a computer the two stay beside each other in half of a small screen, where a new Obsidian has its graph in the other half. */
 @container lib (max-width: 720px) {
+  .lib-side { max-width: 216px; }
+  body:not(.is-mobile) .lib-root .lib-small { gap: 9px; padding-inline: 6px; }
+  body:not(.is-mobile) .lib-small .lib-go-t { font-size: 12.5px; }
+  .is-mobile .lib-side { width: 100%; max-width: none; }
+  .is-mobile :is(.lib-panes, .lib-grip, .lib-reading .lib-side, .lib-pane:not(.lib-active), .lib-side-btn) { display: none !important; }
+  .is-mobile .lib-noside .lib-side { width: 100%; }
+  .is-mobile .lib-reading .lib-panes { display: flex !important; }
+  .is-mobile .lib-only-narrow { display: inline-flex !important; }
+}
+@container lib (max-width: 620px) {
   .lib-side { width: 100%; max-width: none; }
   .lib-panes, .lib-grip, .lib-reading .lib-side, .lib-pane:not(.lib-active), .lib-side-btn { display: none !important; }
   .lib-noside .lib-side { width: 100%; }
   .lib-reading .lib-panes { display: flex !important; }
   .lib-only-narrow { display: inline-flex !important; }
 }
+body:not(.is-mobile) .lib-root .lib-only-narrow { width: auto; gap: 5px; padding-inline: 6px; font-size: 13px; }
+body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 
 /* a title with its author beneath */
 .lib-go2 { display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 0 10px; padding: 6px 10px; line-height: 1.35; }
@@ -529,6 +547,7 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .lib-root .lib-setup-at button { flex: 1 0 auto; justify-content: flex-start; white-space: nowrap; padding: 8px 4px; margin-bottom: -1px; border-radius: 0; border-bottom: 2px solid transparent; font-size: 14px; color: var(--text-muted); text-align: left; }
 .lib-root .lib-setup-at button[data-done] { color: var(--text-normal); }
 .lib-root .lib-setup-at button[aria-current] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-normal); }
+@container lib (max-width: 400px) { .lib-setup-at { gap: 2px; } .lib-root .lib-setup-at button { padding-inline: 2px; font-size: 13px; } }
 .lib-setup .lib-own-p { margin-top: 8px; }
 .lib-root .lib-setup > .lib-more { margin: 8px 0 0; }
 .lib-setup-rows { margin: 18px -10px 14px; }
@@ -540,7 +559,10 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .lib-setup .lib-copy-set { margin: 8px 0 10px -9px; }
 .lib-root .lib-setup .lib-setup-tip { margin-top: 18px; }
 .lib-root .lib-setup .lib-own-p + div > .lib-setup-ok { margin-top: 16px; }
-.lib-setup-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; position: sticky; bottom: 0; margin-top: 14px; padding: 14px 0 18px; border-top: 1px solid var(--rule); background: var(--page); box-shadow: 0 30px 0 var(--page); }
+.lib-setup-foot { position: sticky; bottom: 0; margin-top: 14px; padding: 14px 0 18px; border-top: 1px solid var(--rule); background: var(--page); box-shadow: 0 30px 0 var(--page); }
+.lib-root .lib-setup-foot .lib-own-said { min-height: 0; margin: 0 0 12px; }
+.lib-setup-foot .lib-own-said:empty { display: none; }
+.lib-setup-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .lib-setup-acts > span { flex: 1; }
 .lib-root .lib-setup-acts .lib-more { margin: 0; }
 .lib-setup-end { flex-basis: 100%; text-align: right; }
@@ -633,6 +655,14 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 @keyframes lib-busy { from { background-position: 0 0; } to { background-position: 100% 0; } }
 @media (prefers-reduced-motion: reduce) { .lib-busy::after { animation: none; background: var(--accent); } }
 .lib-root .lib-live-acts { margin-top: 16px; }
+.lib-code { max-width: 26em; margin-top: 14px; }
+.lib-root .lib-code input.lib-ref-box { width: 100%; max-width: none; height: 38px; margin: 0; border-color: var(--rule); }
+.lib-root .lib-code .lib-own-said { min-height: 0; margin-top: 8px; color: var(--text-normal); }
+.lib-root .lib-code .lib-own-said:empty { display: none; }
+.lib-root .lib-code .lib-live-acts { margin-top: 12px; }
+.lib-root .lib-setup .lib-own-p + .lib-setup-ok { margin-top: 16px; }
+.lib-root .lib-code p:not(.lib-own-said, .lib-live-acts) { margin-top: 12px; color: var(--text-muted); line-height: 1.5; }
+.lib-root .lib-code .lib-more { display: inline; margin: 0; padding: 0; }
 .lib-root .lib-live-note p + p:not(.lib-live-acts) { margin-top: 8px; }
 .lib-root .lib-welcome .lib-live-acts { margin-top: 22px; }
 .lib-status:empty { display: none; }
@@ -803,11 +833,13 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
   .lib-sep { margin-inline: 2px; }
   .lib-shown label { padding: 0 6px; }
 }
-@container pane (max-width: 500px) {
+@container pane (max-width: 620px) { /* half of the window a new Obsidian starts with */
   .lib-bar1 > .lib-fold, .lib-lead > .lib-cover { display: none; }
   .lib-root .lib-part { padding: 0 6px; }
   .lib-part:last-child:nth-child(n+4) { display: none; } /* Display: under the three dots here */
   .lib-root .lib-lead input.lib-ref-box { min-width: 98px; padding-inline: 6px; }
+}
+@container pane (max-width: 500px) {
   .lib-bar2[data-part="Read"] { gap: 3px; }
   .lib-bar2[data-part="Read"] :is(.lib-tool > span:not(.lib-icon), .lib-tool-t) { display: none; }
   .lib-shown { flex-wrap: wrap; }
@@ -897,7 +929,7 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .is-phone .lib-tray-body { padding-bottom: calc(12px + var(--lib-foot)); }
 .is-phone .modal-content.lib-root.lib-copy { padding: 0 16px 18px !important; }
 .is-phone .lib-copy-view { height: auto; min-height: 88px; max-height: 190px; margin: 10px 0; }
-.is-phone .lib-setup-acts { padding-bottom: calc(10px + var(--lib-foot)); }
+.is-phone .lib-setup-foot { padding-bottom: calc(10px + var(--lib-foot)); }
 .is-phone .lib-copybar-edge { padding-bottom: calc(6px + var(--lib-foot)); }
 .is-phone.is-hidden-nav .lib-copybar-edge { padding-bottom: calc(6px + var(--lib-safe)); }
 .is-mobile :is(.lib-root, .lib-m2) { -webkit-tap-highlight-color: transparent; --background-modifier-hover: transparent; } /* a press leaves no colour behind */
@@ -1052,9 +1084,10 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 
 /* the setup guide: its buttons stay at the foot, in one row */
 .is-phone .lib-welcome > div { display: flex; flex-direction: column; min-height: 100%; }
-.is-phone .lib-setup-acts { margin-top: auto; flex-wrap: nowrap; }
+.is-phone .lib-setup-foot { margin-top: auto; }
+.is-phone .lib-setup-acts { flex-wrap: nowrap; }
 .is-phone .lib-setup-end { flex-basis: auto; }
-@media (max-height: 500px) { .is-phone .lib-setup-acts { position: static; } } /* held sideways they would cover half of it */
+@media (max-height: 500px) { .is-phone .lib-setup-foot { position: static; } } /* held sideways they would cover half of it */
 .is-phone .lib-root .lib-setup .lib-own-p + .lib-setup-ok { margin-top: 16px; }
 
 /* ---------- a tablet's own measures (src/tablet.js): less over the text and beside it, and still room for a finger */
@@ -1169,6 +1202,20 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .is-tablet .lib-root .lib-ask-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .is-tablet .lib-ask-acts .lib-more { margin: 0; }
 
+/* A Bible read over the internet with the reader's own key (online.js) */
+.lib-net-foot { clear: both; margin-top: 2em; padding-top: 1em; border-top: 1px solid var(--background-modifier-border); font: 400 13px/1.5 var(--font-interface); color: var(--text-muted); }
+.lib-net-foot p { margin: 10px 0 0; }
+.lib-net-on { display: flex; flex-wrap: wrap; gap: 8px; }
+.lib-net-no { font-family: var(--font-interface); }
+.lib-root .lib-net-steps { margin: 12px 0 16px; padding-inline-start: 1.4em; line-height: 1.6; }
+.lib-root .lib-net-steps li + li { margin-top: 4px; }
+.lib-root select.lib-net-pick { display: block; width: 100%; height: 34px; margin: 12px 0; }
+.lib-root select.lib-net-pick[hidden] { display: none; }
+.lib-net-f { display: block; margin: 0 0 12px; }
+.lib-net-f > span { display: block; margin-bottom: 4px; font-size: 13px; }
+.lib-net-f > small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+.lib-root .lib-net-f input.lib-ref-box { width: 100%; max-width: none; }
+
 /* ---------- made by tools/tablet-css.mjs from the rules above; change nothing here */
 .lib-root button:is(.is-tablet.is-tablet *) { padding: 0; }
 .lib-go:is(.is-tablet.is-tablet *) { padding: 5px 10px; }
@@ -1183,6 +1230,7 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .lib-root .lib-toc button:is(.is-tablet.is-tablet *) { padding: 5px 8px 5px calc(8px + var(--in, 0) * 20px); }
 .lib-root .lib-shelf-row:is(.is-tablet.is-tablet *) { padding: 7px 10px; }
 .lib-root .lib-x:is(.is-tablet.is-tablet *) { padding: 4px 8px; }
+.lib-root .lib-card-o:is(.is-tablet.is-tablet *) { padding: 2px 0 2px 12px; }
 .lib-root .lib-help-t:is(.is-tablet.is-tablet *) { padding: 2px 0; }
 .lib-root .lib-way:is(.is-tablet.is-tablet *) { padding: 4px 8px; }
 .lib-root .lib-use:is(.is-tablet.is-tablet *) { padding: 6px 8px; }
@@ -1196,8 +1244,12 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .lib-root .lib-welcome-r:is(.is-tablet.is-tablet *) { padding: 9px 12px 9px 38px; }
 .lib-welcome .lib-btn:is(.is-tablet.is-tablet *) { padding: 8px 18px; }
 .lib-root .lib-setup-at button:is(.is-tablet.is-tablet *) { padding: 8px 4px; }
+@container lib (max-width: 400px) {
+.lib-root .lib-setup-at button:is(.is-tablet.is-tablet *) { padding-inline: 2px; }
+}
 .lib-root .lib-ink:is(.is-tablet.is-tablet *) { padding: 0; }
 .lib-m2 :is(.lib-m2-r, .lib-m2-i):is(.is-tablet.is-tablet *) { padding: 5px 10px; }
+.lib-root .lib-code .lib-more:is(.is-tablet.is-tablet *) { padding: 0; }
 .lib-root .lib-kind:is(.is-tablet.is-tablet *) { padding: 0 10px; }
 .lib-root .lib-guide .lib-x:is(.is-tablet.is-tablet *) { padding: 5px 12px; }
 .lib-root .lib-gw:is(.is-tablet.is-tablet *) { padding: 4px 12px; }
@@ -1218,7 +1270,7 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .lib-root .lib-part:is(.is-tablet.is-tablet *) { padding: 0 6px; }
 .lib-root .lib-tool:is(.is-tablet.is-tablet *) { padding-inline: 6px; }
 }
-@container pane (max-width: 500px) {
+@container pane (max-width: 620px) {
 .lib-root .lib-part:is(.is-tablet.is-tablet *) { padding: 0 6px; }
 }
 .lib-root .lib-chart-b button:is(.is-tablet.is-tablet *) { padding: 0; }

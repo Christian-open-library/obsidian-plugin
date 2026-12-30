@@ -808,21 +808,6 @@ class Library {
     if (!this.bibles.has(id)) this.bibles.set(id, this.app.vault.adapter.read(this.asset(`bibles/${id}.json`)).then(JSON.parse));
     return this.bibles.get(id);
   }
-  // Where a free Bible's paragraphs, lines of poetry and headings fall, for the ones that come with it. The headings that
-  // fall inside a verse are among the events.
-  async setting(id, b, c) {
-    const file = id === "prime" ? HOME.file : id;
-    if (!SET.has(file)) return null;
-    this._set ??= new Map();
-    if (!this._set.has(file)) this._set.set(file, this.app.vault.adapter.read(this.asset(`layout/${file}.json`)).then(JSON.parse).catch(() => ({})));
-    const [all, books] = await Promise.all([this._set.get(file), this.bible(id)]), [marks, heads = {}] = all[`${b + 1}.${c}`] || [];
-    if (marks === undefined) return null;
-    const events = new Map(), put = (v, e) => { if (!events.has(v)) events.set(v, []); events.get(v).push(e); };
-    for (const [v, l] of Object.entries(heads)) for (const [n, kind, text] of l) if (n) put(+v, { n, k: kind, val: text });
-    for (const m of marks.matchAll(/(\d+):(\d+)(\w)/g)) put(+m[1], { n: +m[2], k: m[3] });
-    const verses = (books[b]?.[c - 1] || []).flatMap((text, i) => (text ? [{ v: i + 1, text, marks: [], xrefs: [], heads: (heads[i + 1] || []).filter((x) => !x[0]).map(([, kind, t]) => ({ kind, text: t })) }] : []));
-    return { verses, events, notes: new Map() };
-  }
   async searchBible(id, terms, max = Infinity) {
     const books = await this.bible(id), hits = [];
     const run = (ts) => {
@@ -848,8 +833,9 @@ class Library {
   // Which original word stands behind each English one, for the Bibles that have that: chapters of verses, [word, original word, …].
   links(id) {
     const file = id === "prime" ? HOME.file : id;
-    if (!LINKED.has(file)) return Promise.resolve(null);
     const m = (this._links ??= new Map());
+    // The others get theirs on this device (match.js). While they are being made there are none.
+    if (!LINKED.has(file)) { if (!this.linkable(id)) return Promise.resolve(null); if (!m.has(id)) m.set(id, this.madeLinks(id).then((l) => { if (!l && m.get(id) === was) m.delete(id); return l; })); const was = m.get(id); return was; }
     if (!m.has(file)) m.set(file, this.app.vault.adapter.read(this.asset(`links/${file}.json`)).then(JSON.parse).catch(() => null));
     return m.get(file);
   }

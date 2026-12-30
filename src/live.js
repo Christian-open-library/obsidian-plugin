@@ -5,6 +5,7 @@
 // lately and the place in each, and any quote the reader saves.
 
 const LIVE_HOST = "https://mcp.christianopenlibrary.org", MCP = "2026-07-28", KEYCHAIN = EDITION.keychain, METER = "library-live-meter";
+const INVITE = "library/invitation", INVITED = "org.christianopenlibrary/invitation", TESTERS = "https://christianopenlibrary.org/testers.html";
 const LIVE_LINK = "christian-library"; // obsidian://christian-library?ref=P…
 // Where the plugin stops by itself. Following the Bible stops sooner than reading does.
 const LIVE_MAX = { minute: 24, calls: 380, read: 1400, auto: 400, words: 500 };
@@ -37,7 +38,7 @@ class Live {
   }
   get on() { return !!this.key?.refresh || !!this.key?.access; }
   hold(key) {
-    this.key = key; this.shut = null;
+    this.key = key; this.shut = null; if (!key) this.uninvited = null;
     try { this.app.secretStorage.setSecret(KEYCHAIN, key ? JSON.stringify(key) : ""); } catch (e) { console.error("Library: the sign-in couldn't be kept; it lasts until Obsidian closes", e); }
   }
   tell() { for (const f of this.listeners) f(); }
@@ -84,7 +85,7 @@ class Live {
     for (const [k, v] of Object.entries({ response_type: "code", client_id: app.client_id, redirect_uri: back, code_challenge: hash, code_challenge_method: "S256", state, ...(at.own ? { provider: "authkit" } : { scope: "openid offline_access", resource: about.resource }) })) go.searchParams.set(k, v);
     return go.href;
   }
-  signedIn(key) { this.hold(key); noteSignedIn(this.plugin, true); this.tell(); }
+  signedIn(key) { this.uninvited = null; this.hold(key); noteSignedIn(this.plugin, true); this.tell(); }
   async signInWith(step, code, done, fail, opened, bySelf, other) {
     const http = node("http"), good = (u) => this.good(u);
     if (!http && (bySelf || !byLink())) throw new LiveError("signin", "Signing in works in Obsidian on a computer.");
@@ -134,7 +135,7 @@ class Live {
       } catch (e) { if (e.kind === "signin" && this.key === k) { this.hold(null); this.tell(); } throw e; }
     })().finally(() => { this.renewing = null; }));
   }
-  signOut() { this.cancel?.(); this.finishing = null; if (byLink()) this.underWay(null); noteSignedIn(this.plugin, false); this.hold(null); this.kept.clear(); this.tell(); }
+  signOut() { this.cancel?.(); this.finishing = null; if (byLink()) this.underWay(null); noteSignedIn(this.plugin, false); this.hold(null); this.kept.clear(); this.tocs = null; this.tell(); }
 
   // ------------------------------------------------------------ asking
 
@@ -146,7 +147,8 @@ class Live {
     for (;;) {
       const now = Date.now(), times = (kept(`${METER}-minute`) || []).filter((t) => t <= now && now - t < 60000);
       if (times.length < LIVE_MAX.minute) return void keepIt(`${METER}-minute`, [...times, now]);
-      await new Promise((r) => setTimeout(r, 60050 - (now - times[0])));
+      const wait = 60050 - (now - times[0]); this.heldUntil = now + wait; // a page that waits on this says so (liveWait)
+      await new Promise((r) => setTimeout(r, wait));
     }
   }
   // by itself: true for a lookup nobody asked for, made because the Bible moved.
@@ -159,41 +161,61 @@ class Live {
     if (this.kept.size > 150) this.kept.delete(this.kept.keys().next().value);
     return got;
   }
+  // One request, with the sign-in renewed when it has run out.
+  async post(method, params, name) {
+    const over = () => new LiveError("signin", "Sign in to read the library."), rest = (e) => { this.quiet = Date.now() + 12e4; return e; }; // what the library can't answer now isn't asked again by itself for two minutes
+    if (this.key && this.key.until - Date.now() < 45000) await this.renew();
+    if (!this.key) throw over();
+    const send = () => { if (name) this.add(1, 0); return this.http(`${this.host}/mcp`, { method: "POST", contentType: "application/json",
+      headers: { Accept: "application/json, text/event-stream", Authorization: `Bearer ${this.key.access}`, "MCP-Protocol-Version": MCP, "Mcp-Method": method, ...(name ? { "Mcp-Name": name } : null) },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params: { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": MCP, "io.modelcontextprotocol/clientInfo": { name: "christian-open-library-obsidian", version: this.plugin.manifest?.version || "0" }, "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/ui": {} } } } } }) }).catch((e) => { throw rest(e); }); };
+    let r = await send();
+    if (r.status === 401) { await this.renew(); if (name) await this.pace(); if (!this.key) throw over(); r = await send(); }
+    if (r.status === 401) { this.hold(null); this.tell(); throw new LiveError("signin", "Your sign-in has run out. Sign in again."); }
+    if (r.status === 403) { const why = String(r.json?.error?.message || "This account can't use the library.").slice(0, 300); this.shut = { until: Date.now() + 6e5, why }; throw new LiveError("stopped", why); } // a paused account isn't asked for again and again
+    if (!r.json?.result && !(r.json?.error?.code === -32601)) throw rest(new LiveError("offline", "The library didn't answer. Try again in a moment."));
+    return r.json.result || null;
+  }
+  // While the plugin is being tested the library opens by invitation. Each person gives the code from their email once.
+  // True when this person is in, or when no invitation is needed; otherwise what the library says about it. The code isn't kept.
+  async invitation(code) {
+    const had = this.uninvited, res = await this.post(INVITE, code ? { code } : {});
+    if (!res || res.invited !== false) { this.uninvited = null; if (had || code) this.tell(); return true; }
+    const said = { why: String(res.why || "needed"), message: String(res.message || "You need an invitation to open the library here.").slice(0, 300), at: Date.now() };
+    if (said.why !== "later") this.uninvited = said;
+    return said;
+  }
   async fetch(name, args, itself) {
     if (!this.on) throw new LiveError("signin", "Sign in to read the library.");
     const m = this.meter();
     if (this.shut?.until > Date.now()) throw new LiveError("no", this.shut.why); // switched off by the library: asked again in half an hour
     if (itself && (m.read >= LIVE_MAX.auto || this.quiet > Date.now())) throw new LiveError("rest", "");
     if (m.read >= LIVE_MAX.read || m.calls >= LIVE_MAX.calls) throw new LiveError("limit", `You've reached today's reading limit. It starts again at ${resetsAt()}.`);
+    if (itself && Date.now() - this.uninvited?.at < 6e4) throw new LiveError("code", this.uninvited.message); // nor is somebody without an invitation asked about at every verse
     await this.pace();
-    if (this.key && this.key.until - Date.now() < 45000) await this.renew();
-    if (!this.key) throw new LiveError("signin", "Sign in to read the library.");
-    const send = () => (this.add(1, 0), this.http(`${this.host}/mcp`, { method: "POST", contentType: "application/json",
-      headers: { Accept: "application/json, text/event-stream", Authorization: `Bearer ${this.key.access}`, "MCP-Protocol-Version": MCP, "Mcp-Method": "tools/call", "Mcp-Name": name },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args, _meta: { "io.modelcontextprotocol/protocolVersion": MCP, "io.modelcontextprotocol/clientInfo": { name: "christian-open-library-obsidian", version: this.plugin.manifest?.version || "0" }, "io.modelcontextprotocol/clientCapabilities": { extensions: { "io.modelcontextprotocol/ui": {} } } } } }) }));
-    const rest = (e) => { this.quiet = Date.now() + 12e4; return e; }; // what the library can't answer now isn't asked again by itself for two minutes
-    let r = await send().catch((e) => { throw rest(e); });
-    if (r.status === 401) { await this.renew(); await this.pace(); if (!this.key) throw new LiveError("signin", "Sign in to read the library."); r = await send().catch((e) => { throw rest(e); }); }
-    if (r.status === 401) { this.hold(null); this.tell(); throw new LiveError("signin", "Your sign-in has run out. Sign in again."); }
-    if (r.status === 403) { const why = String(r.json?.error?.message || "This account can't use the library.").slice(0, 300); this.shut = { until: Date.now() + 6e5, why }; throw new LiveError("stopped", why); } // a paused account isn't asked for again and again
-    const res = r.json?.result, text = res?.content?.[0]?.text || "";
-    if (!res) throw rest(new LiveError("offline", "The library didn't answer. Try again in a moment."));
+    const res = await this.post("tools/call", { name, arguments: args }, name), text = res?.content?.[0]?.text || "", first = text.split("\n")[0].slice(0, 300);
+    if (!res) throw new LiveError("offline", "The library didn't answer. Try again in a moment.");
+    if (res.isError && res._meta?.[INVITED]) {
+      if (res._meta[INVITED] === "later") throw new LiveError("offline", first);
+      this.uninvited = { why: "needed", message: first, at: Date.now() }; throw new LiveError("code", first);
+    }
+    this.uninvited = null;
     if (res.isError) {
       const over = /limit\b[^.:]{0,60}\breached/i.test(text);
       if (over && /daily|today|per day/i.test(text) && !/inside one book|a minute|per minute|people using this app/i.test(text)) { const n = this.meter(); this.add(Math.max(0, LIVE_MAX.calls - n.calls), 0); } // no more asking until tomorrow
       if (over) throw new LiveError("limit", /per minute|a minute/i.test(text) ? "The library is busy. Try again in a minute." : /inside one book/i.test(text) && !/for the whole library/i.test(text) ? `You've searched inside books as much as one day allows. It starts again at ${resetsAt()}.` : /whole library|together/i.test(text) ? `So many people are reading that the library has reached its limit for today. It starts again at ${resetsAt()}.` : `You've reached today's reading limit. It starts again at ${resetsAt()}.`);
-      if (/switched off/i.test(text)) this.shut = { until: Date.now() + 18e5, why: text.split("\n")[0].slice(0, 300) };
+      if (/switched off/i.test(text)) this.shut = { until: Date.now() + 18e5, why: first };
       if (/^There is no passage P\d/.test(text)) throw new LiveError("no", "That passage isn't in the library. The link may have a wrong number in it."); // an AI can miswrite one
-      throw new LiveError("no", text.split("\n")[0].slice(0, 300));
+      throw new LiveError("no", first);
     }
     this.add(0, name === "find_works" ? 0 : res.structuredContent?.view === "typed" ? 6 : name === "search_library" && args.mode !== "exact" ? 0 : (text.match(/^(?:\[\d+\] )?P\d{6,12}(?= · |$)/gm) || []).length);
     return { text, data: res.structuredContent || null };
   }
 
   async writers(ref, filters, offset, { limit = 8, ...how } = {}) { return readHits((await this.ask("find_scripture_citations", { reference: refText(ref).replace("–", "-"), limit, ...(offset ? { offset } : null), ...filters }, how)).text); }
-  async search(q, filters, exact, offset) { return readHits((await this.ask("search_library", { query: q.slice(0, 480), limit: exact ? 20 : 12, ...(exact ? { mode: "exact", ...(offset ? { offset } : null) } : null), ...filters })).text); }
+  async search(q, filters, exact, offset, { limit = exact ? 20 : 12, ...how } = {}) { return readHits((await this.ask("search_library", { query: q.slice(0, 480), limit, ...(exact ? { mode: "exact", ...(offset ? { offset } : null) } : null), ...filters }, how)).text); }
   // Present-day church documents aren't shown for reading here. The churches have the official copies.
-  async read(at, before, after) { const got = readPassages((await this.ask("read_passage", { ...at, before, after })).text); if (got.book.permitted) { this.closed.add(got.book.work); throw this.closedWork(); } return got; }
+  async read(at, before, after, how) { const got = readPassages((await this.ask("read_passage", { ...at, before, after }, how)).text); if (got.book.permitted) { this.closed.add(got.book.work); throw this.closedWork(); } return got; }
   closedWork() { return new LiveError("closed", "This church document isn't open for reading here. The church that wrote it has the official copy."); }
   // Which picture of a scan has these words, by the search the Internet Archive's own book reader uses.
   async leafBySearch({ id, q }) {
@@ -207,7 +229,12 @@ class Live {
     const n = w.length > 6 ? 4 : 3; if (w.length > 4) for (const few of [w.slice(0, n), w.slice(-n)]) { const at = await find(`"${few.join(" ")}"`); if (at.length === 1) return { id, leaf: at[0] }; }
     return null;
   }
-  async contents(ref) { return (await this.ask("show_page", { ref: `T${ref.slice(1)}` })).data?.contents || []; }
+  async contents(ref, how) {
+    const work = Math.floor(+ref.slice(1) / 1e5), had = (this.tocs ??= new Map()).get(work); if (had) return had;
+    const got = (await this.ask("show_page", { ref: `T${ref.slice(1)}` }, how)).data?.contents, list = Array.isArray(got) ? got.filter((x) => Array.isArray(x) && typeof x[0] === "string" && /^P\d{6,12}$/.test(x[2])) : [];
+    this.tocs.set(work, list); if (this.tocs.size > 60) this.tocs.delete(this.tocs.keys().next().value);
+    return list;
+  }
 }
 function openBrowser(url) { const shell = node("electron")?.shell; if (shell?.openExternal) shell.openExternal(url); else window.open(url); }
 
@@ -225,6 +252,14 @@ function readLabel(line) {
 }
 // "First Peter › F I R S T P E T E R." says the same thing twice: the second, set in spaced letters in the book, is left out of the heading.
 function onceHeads(s) { const t = (x) => x.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase(); return s.split(" › ").filter((x, i, all) => !(i && /^(?:\p{L}\.? ){3,}\p{L}\W*$/u.test(x) && t(x) === t(all[i - 1]))).join(" › "); }
+// The verses in "(cites Rom 8:38-39)" or "(comments on Gen 1:1, found by verse number)". One that names a whole chapter gives none,
+// and a long row of them is a table of contents or an index.
+function placesIn(bit) {
+  const at = [...bit.matchAll(/(\d+):(\d+)(?:-(?:(\d+):)?(\d+))?/g)].map((m) => ({ chapter: +m[1], from: +m[2], to: m[3] && m[3] !== m[1] ? 999 : +(m[4] || m[2]) }));
+  const short = !at.length && /(?:cites|comments on) (?:Obad\w*|Phi?le?m\w*|[23] John|Jude) (\d[\d, –-]*)/.exec(bit); // "Jude 5-6": books of one chapter are cited without it
+  if (short) for (const m of short[1].matchAll(/(\d+)(?:[-–](\d+))?/g)) at.push({ chapter: 1, from: +m[1], to: +(m[2] || m[1]) });
+  return Object.assign(at, { many: /…/.test(bit) || at.length > 4 });
+}
 function readBlock(block) {
   const lines = block.split("\n"), m = /^(?:\[\d+\] )?P(\d{6,12})(?: · (.*))?$/.exec(lines.shift()), x = { ref: `P${m[1]}`, work: Math.floor(+m[1] / 1e5), pages: "", section: "", match: "", note: "", who: "", ocr: false, source: "", from: "", scan: "", turns: [] };
   let rest = m[2] || "";
@@ -233,7 +268,7 @@ function readBlock(block) {
   for (const bit of rest.split(" · ")) {
     if (/^pp?\. \S/.test(bit) && !x.pages) x.pages = bit;
     else if (/^Match: /.test(bit)) x.match = bit.slice(7);
-    else if (/^\((?:cites|comments on) /.test(bit)) x.on = /^\(comments/.test(bit);
+    else if (/^\((?:cites|comments on) /.test(bit)) { x.on = /^\(comments/.test(bit); x.at = placesIn(bit); }
     else if (bit && bit !== "(requested passage)") parts.push(unmark(bit));
   }
   x.section = onceHeads(parts.join(" · "));
@@ -302,6 +337,13 @@ function cutLines(lines) {
   const most = Math.max(...lines.map((l) => l.length)), all = lines.slice(0, -1);
   return all.length > 0 && most > 55 && most < 84 && lines.slice(1).some((l) => /^\p{Ll}/u.test(l)) && all.filter((l, i) => l.length + 1 + lines[i + 1].split(" ")[0].length > most - 3).length >= all.length * 0.9;
 }
+// Where in a passage the comment on a verse begins, when it isn't at the top: "28. And we know", "Ver. 28.", "Verse 105.—".
+function verseSpot(el, verse) {
+  if (!verse) return null;
+  const is = new RegExp(`^\\W*(?:(?:verse|ver|v)s?\\b\\.? *)?${verse}(?![\\d:]| *[-–] *\\d)`, "i"), text = (x) => [...x.childNodes].filter((n) => !n.classList?.contains("lib-pn")).map((n) => n.textContent).join("");
+  const all = [...el.querySelectorAll("p, blockquote, h4")].filter((x) => !x.parentElement.closest("blockquote")), at = all.findIndex((x) => is.test(text(x)));
+  return at > 0 ? all[at] : null;
+}
 function passageBody(text, ocr) {
   return text.replace(/^[ \t]*_{6,}[ \t]*$/gm, "").split(/\n{2,}/).map((x) => x.trim()).filter(Boolean).map((para) => {
     const head = /^#{1,6} +(.*)$/s.exec(para);
@@ -331,12 +373,50 @@ const YEARS = /^(?:(?:c|ca|b|d|fl|r|est)\. |(?:founded|renewed|early|mid|late|tr
 const yearsOf = (who) => who.split("(").map((x) => x.split(/, |\)/)[0].trim()).find((x) => YEARS.test(x)) || "";
 const workLine = (x) => [x.title, x.year].filter(Boolean).join(", ");
 
+// ---------------------------------------------------------------- the code from an invitation
+
+const SAME_ADDRESS = "Sign in with any email address. If you use more than one device, use the same address on each one.";
+const CODE_ASK = "Paste your code", CODE_ABOUT = "It's in your invitation email. You only do this once.", CODE_IN = "You're in. On your other devices, sign in with the same email address.";
+// The box itself. done: once the library has let this person in.
+function codeBox(live, done) {
+  const box = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", autocapitalize: "characters", "aria-label": "Your code", placeholder: "ABCD-1234-EFGH" }), said = h("p.lib-own-said", { role: "status" }), link = (text, onclick) => h("button.lib-more", { type: "button", text, onclick }), out = () => live.signOut();
+  const go = h("button.lib-btn.lib-main", { type: "button", text: "Open the library", onclick: async () => {
+    const typed = box.value.trim(), code = /[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}(?![0-9a-z])/i.exec(typed)?.[0] || typed.slice(0, 100); // copied with the words around it, the code alone is sent
+    if (!code) return void box.focus();
+    go.disabled = true; said.textContent = "One moment…"; let got;
+    try { got = await live.invitation(code); } catch (e) { got = { message: e instanceof LiveError ? e.message : "That didn't work. Try again." }; if (!(e instanceof LiveError)) console.error("Library: code", e); }
+    go.disabled = false;
+    if (got === true) { box.value = ""; said.textContent = ""; return done?.(); }
+    said.textContent = got.message; again.hidden = got.why !== "used"; had.hidden = !again.hidden; box.focus();
+  } }), again = h("button.lib-btn", { type: "button", hidden: true, text: "Sign out", onclick: out }), had = h("p", null, "Used your code already? ", link("Sign out", out), " and sign in with the same email address you used then.");
+  box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !go.disabled) { e.preventDefault(); go.click(); } });
+  return h("div.lib-code", null, box, said, h("p.lib-live-acts", null, go, again), had, h("p", null, "No code? ", link("Sign up to test", () => openBrowser(TESTERS))));
+}
+class CodeModal extends (Modal || class {}) {
+  constructor(plugin, done) { super(plugin.app); this.plugin = plugin; this.done = done; }
+  onOpen() {
+    const { contentEl, plugin: { live } } = this, over = () => { if (!live.on || !live.uninvited) this.close(); };
+    contentEl.classList.add("lib-root", "lib-copy", "lib-own");
+    contentEl.append(h("h2", { text: CODE_ASK }), h("p.lib-own-p", { text: CODE_ABOUT }), codeBox(live, () => new Notice(CODE_IN, 9000)));
+    live.listeners.add(over); this.off = () => live.listeners.delete(over);
+  }
+  onClose() { this.off?.(); this.contentEl.replaceChildren(); this.done?.(); }
+}
+// Signed in from the menu or the settings: it says so, or asks for the code if no open page does.
+async function nowSignedIn(plugin, done) {
+  const got = await plugin.live.invitation().catch(() => true);
+  if (got === true) { new Notice("You're signed in."); return done?.(); }
+  if ([...document.querySelectorAll(".lib-code")].some((x) => x.offsetParent)) return done?.();
+  if (plugin.live.uninvited) new CodeModal(plugin, done).open(); else { new Notice(got.message, 9000); done?.(); }
+}
+
 // ---------------------------------------------------------------- its pages: writers on a verse, searching, a book, its contents, its printed page
 
 Object.assign(Reader.prototype, {
 
   // What to show instead of a page: signing in, or what went wrong, in words.
   liveTrouble(e, again) {
+    if (e.kind === "code" && this.live.on) return h("div.lib-live-note.lib-own", null, h("h2", { text: CODE_ASK }), h("p", { text: CODE_ABOUT }), codeBox(this.live, () => new Notice(CODE_IN, 9000)));
     const { live } = this, button = (text, onclick) => h("button.lib-btn.lib-main", { type: "button", text, onclick });
     if (e.kind === "signin" || !live.on) {
       const say = h("p.lib-live-say", { "aria-live": "polite" }), b = button("Sign in", async () => {
@@ -346,7 +426,7 @@ Object.assign(Reader.prototype, {
       }), stop = h("button.lib-more", { type: "button", hidden: true, text: "Cancel", onclick: () => live.cancel?.() });
       if (signedBefore(this.live.plugin)) return h("div.lib-live-note", null, h("h2", { text: "Sign in again" }), h("p", { text: "Your sign-in has run out. Once you're back in, this page picks up where you were." }), h("p.lib-live-acts", null, b, stop), say);
       return h("div.lib-live-note", null, h("h2", { text: "The Christian Open Library" }), h("p", { text: "Read the Church Fathers, the Reformers, the Puritans and thousands of other old Christian writers beside your Bible. Open any verse to see who wrote about it." }),
-        h("p", { text: `It's free. You sign in once, in your browser. Books open here a few passages at a time as you read, and only the quotes you save are kept on this ${device()}.` }), h("p.lib-live-acts", null, b, stop), say);
+        h("p", { text: `It's free. You sign in once, in your browser. Books open here a few passages at a time as you read, and only the quotes you save are kept on this ${device()}.` }), h("p", { text: SAME_ADDRESS }), h("p.lib-live-acts", null, b, stop), say);
     }
     if (!(e instanceof LiveError)) console.error("Library: open library", e);
     const el = h("div.lib-live-note", null, h("p", { text: e instanceof LiveError ? e.message : "That couldn't be shown." }), e.kind === "offline" || !(e instanceof LiveError) ? h("p", null, button("Try again", again)) : "");
@@ -356,7 +436,12 @@ Object.assign(Reader.prototype, {
   liveWait(text) {
     const el = h("p.lib-empty.lib-busy", { text });
     this.pageEl.replaceChildren(h("div.lib-live-list", null, el)); this.pageEl.scrollTop = 0;
-    setTimeout(() => { if (el.isConnected) el.textContent = `${text.replace(/…$/, "")}. This is taking longer than usual…`; }, 7000);
+    const from = Date.now(), tick = setInterval(() => {
+      if (!el.isConnected) return clearInterval(tick);
+      const left = Math.ceil(((this.live.heldUntil || 0) - Date.now()) / 1000), slow = Date.now() - from > 7000;
+      const now = left > 1 ? `Many books were opened in the last minute, so this one waits a little: ${left} seconds.` : slow ? `${text.replace(/…$/, "")}. This is taking longer than usual…` : text;
+      if (el.textContent !== now) el.textContent = now;
+    }, 500);
     return el;
   },
   remembered(x) { return this.opts.live.books[x] || null; },
@@ -387,7 +472,7 @@ Object.assign(Reader.prototype, {
   // `bare` leaves out what the passage says; `more` is a word on which passage this is, when the book was listed above.
   hitRow(x, ref, { bare, more } = {}) {
     if (x.permitted) return "";
-    const open = (e) => this.view.openFirst(x, { kind: "live", ref: x.ref, work: x.work }, { newTab: Keymap.isModEvent(e) });
+    const open = (e) => this.view.openFirst(x, { kind: "live", ref: x.ref, work: x.work, ...(ref?.from ? { verse: ref.from } : null) }, { newTab: Keymap.isModEvent(e) });
     this.lastSeen(x);
     return h("button.lib-hit", { type: "button", "data-ref": x.ref, onclick: open }, h("span.lib-hit-t", null, h("b", { text: x.author || x.title }), h("i", { text: yearsOf(x.who) })),
       h("span.lib-hit-m", { text: [x.author ? workLine(x) : x.year, x.pages || more].filter(Boolean).join(", ") }), bare ? "" : h("span.lib-hit-p", { text: taste(x, ref) }), this.view.isMine(x) ? h("span.lib-hit-n", { text: "Opens your own copy" }) : "", x.note ? h("span.lib-hit-n", { text: x.note }) : "");
@@ -474,10 +559,10 @@ Object.assign(Reader.prototype, {
     this.liveBar(p);
     if (!this.live.on) return void this.pageEl.replaceChildren(this.liveTrouble({ kind: "signin" }));
     this.liveWait("Opening the book…");
-    let got;
+    let got, note = "";
     if (p.find) { // opened at a passage: found first, then read there
       const named = refText(p.find);
-      try { const x = await this.placeInLive(p); if (!live()) return; if (x?.ref) p = { kind: "live", work: x.work, ref: x.ref }; else { p = { kind: "live", work: p.work, ref: p.ref, first: true }; new Notice(`${named} couldn't be found in this book, so it opens at the beginning.`); } } catch (e) { return void (live() && this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })))); }
+      try { const x = await this.placeInLive({ ...p, still: live }); if (!live()) return; if (x?.ref) { note = placeNote(x, p.find); p = { kind: "live", work: x.work, ref: x.ref, verse: x.mention || x.part ? 0 : (x.instead || p.find).from }; } else { p = { kind: "live", work: p.work, ref: p.ref, first: true }; note = `${named} couldn't be found in this book, so it opens at the beginning.`; } } catch (e) { return void (live() && this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })))); }
     }
     const first = p.first ? `P${p.work}00001` : p.ref;
     try { got = p.page ? await this.live.read({ work_id: p.work, page: p.page }, 0, 5) : await this.live.read({ ref: first }, p.first ? 0 : 1, p.first ? 5 : 4); } catch (e) {
@@ -577,8 +662,11 @@ Object.assign(Reader.prototype, {
     this.pageEl.replaceChildren(page);
     this.pageEl.scrollTop = 0;
     const spot = page.querySelector(`[data-ref="${start}"]`);
-    if (spot && spot !== page.querySelector(".lib-psg")) { spot.classList.add("lib-here-psg"); this.pageEl.scrollTop += spot.getBoundingClientRect().top - this.pageEl.getBoundingClientRect().top - (onTablet() ? 14 : 40); }
+    if (spot && spot !== page.querySelector(".lib-psg")) spot.classList.add("lib-here-psg");
+    const to = spot && (verseSpot(spot, p.verse) || (spot !== page.querySelector(".lib-psg") && spot));
+    if (to) this.pageEl.scrollTop += to.getBoundingClientRect().top - this.pageEl.getBoundingClientRect().top - (onTablet() ? 14 : 40);
     trail();
+    if (note) new Notice(note, 7000); // with the page there to read it by
     if (near()) down();
   },
 
@@ -707,14 +795,15 @@ Object.assign(LibraryView.prototype, {
 });
 function liveSettings(el, tab) {
   const { plugin } = tab, { live } = plugin, m = live.meter(), again = () => tab.display();
-  new Setting(el).setName("Christian Open Library").setDesc(live.on ? `Signed in. Read today: ${nf.format(m.read)} of about ${nf.format(LIVE_MAX.read)} passages.` : "Sign in to read old Christian writers beside your Bible. It's free.")
-    .addButton((b) => b.setButtonText(live.on ? "Sign out" : "Sign in").onClick(async () => {
+  const row = new Setting(el).setName("Christian Open Library").setDesc(live.on && live.uninvited ? `Signed in. To open the library, paste your code. ${CODE_ABOUT}` : live.on ? `Signed in. Read today: ${nf.format(m.read)} of about ${nf.format(LIVE_MAX.read)} passages.` : "Sign in to read old Christian writers beside your Bible. It's free.");
+  if (live.on && live.uninvited) row.addButton((b) => b.setButtonText(CODE_ASK).onClick(() => new CodeModal(plugin, again).open()));
+  row.addButton((b) => b.setButtonText(live.on ? "Sign out" : "Sign in").onClick(async () => {
       if (live.on) { live.signOut(); return again(); }
       if (!byLink()) new Notice("Finish signing in in your browser."); // there, the sign-in says what to do itself
-      try { await live.signIn(); new Notice("You're signed in."); } catch (e) { if (e.kind !== "cancel") new Notice(e instanceof LiveError ? e.message : "Signing in didn't work. Try again."); }
+      try { await live.signIn(); return void await nowSignedIn(plugin, again); } catch (e) { if (e.kind !== "cancel") new Notice(e instanceof LiveError ? e.message : "Signing in didn't work. Try again."); }
       again();
     }));
   new Setting(el).setName("Folder for saved quotes").setDesc("Quotes you save from the open library go here, one note for each book.").addText((t) => t.setPlaceholder(plugin.app.vault.getAbstractFileByPath("Quotes") ? "Quotes" : "Library quotes").setValue(plugin.data.live.folder).onChange((v) => { plugin.data.live.folder = v.trim(); plugin.keep(); }));
 }
 
-Object.assign(module.exports.test, { Live, LiveError, readHits, readWorks, readPassages, inlineText, passageBody, flat, taste });
+Object.assign(module.exports.test, { Live, LiveError, CodeModal, readHits, readWorks, readPassages, inlineText, passageBody, flat, taste, verseSpot });

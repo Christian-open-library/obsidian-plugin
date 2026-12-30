@@ -51,13 +51,24 @@ function slimList(full) {
 const NUMBERED = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth"];
 const numeral = (s) => { const n = { i: 1, v: 5, x: 10, l: 50, c: 100 }; let t = 0; [...s.toLowerCase()].forEach((c, i, a) => { t += n[c] < (n[a[i + 1]] || 0) ? -n[c] : n[c]; }); return t; };
 // Whether a passage stands under that chapter's heading: "CHAPTER IV." with the book's name near it, or "Ephesians 4:1-16" at its head.
-function opensChapter(x, { book, chapter }) {
+// one: the book is on that book of the Bible alone, so its name in the text will do. In a book on many it must stand in the heading.
+function opensChapter(x, { book, chapter }, one) {
   const is = (s) => (/^\d/.test(s) ? +s : numeral(s)) === chapter, from = TITLES[book].source.replace("(?! [A-Z][a-z])", ""), name = new RegExp(from, "i"); // a heading can be in capitals
   if (oneChapter(book) && name.test(x.section)) return true;
-  if ([...x.section.matchAll(/\b(?:chap(?:ter)?|psalm)\b\.? *(\d+|[ivxlc]+)\b/gi)].some((m) => is(m[1])) && name.test(`${x.section} ${x.text}`)) return true;
+  if ([...x.section.matchAll(/\b(?:chap(?:ter)?|psalm)\b\.? *(\d+|[ivxlc]+)\b/gi)].some((m) => is(m[1])) && name.test(one ? `${x.section} ${x.text}` : x.section)) { const l = placeLines(x.text).filter((y) => y.book === book); return !l.length || l.some((y) => y.ch <= chapter && y.last >= chapter); }
   const at = new RegExp(`${from}[.,]? *(?:chap(?:ter|\\.)? *)?(\\d+|[ivxlc]+)\\b`, "i");
-  return [x.section, x.text.slice(0, 60)].some((s) => { const m = at.exec(s); return !!m && is(m[1]); });
+  return [x.section, x.text.slice(0, 60)].some((s, i) => { const m = at.exec(s); return !!m && is(m[1]) && (!i || /^[\W\d]*$/.test(s.slice(0, m.index))); }); // the text must begin with it
 }
+// A sermon's or a chapter's text, given with its place: "'If children, then heirs.'—ROMANS viii. 17."
+function textIs(x, { book, chapter }) {
+  const m = new RegExp(`[—–-] ?(?:St\\.? )?${TITLES[book].source.replace("(?! [A-Z][a-z])", "")}[.,]? *(\\d+|[ivxlc]+)\\b`, "i").exec(x.text.slice(0, 1200));
+  return !!m && (/^\d/.test(m[1]) ? +m[1] : numeral(m[1])) === chapter;
+}
+// A table of contents names every passage and speaks of none: by its heading, or by its lines, most of them short and ending in a page number.
+const LIST_HEAD = /^\W*(?:(?:the|a|an|general|analytical|brief|short) )*(?:(?:table|index|summary) of (?:the )?)?(?:contents?\b\W*(?:(?:of|to) (?:the )?(?:\w+ )?(?:vol|book|work|part)\w*.{0,20})?|ind(?:ex|ices)\b.*)$/i;
+const isList = (x) => { const s = x.section || ""; if (x.at?.many || s.split(" › ").some((h) => LIST_HEAD.test(h))) return true; const l = x.text.split("\n").map((y) => y.trim()).filter(Boolean), n = l.filter((y) => y.length < 90 && (/[^\d:. ]\W*\d{1,3}$/.test(y) || /^[ivxlc\d.,:;()\s–-]+ \d{1,3}$/i.test(y))).length;
+  if (new Set(placeLines(x.text).map((p) => `${p.book} ${p.ch}`)).size > 3) return true; // "Psalm 7", "Psalm 8" and on, one under the other
+  return (l.length > 6 && n > l.length / 2) || (n > 2 && /\b(?:contents|index)\b/i.test(s)); };
 function chaptersIn(title, b) {
   const most = BOOKS[b][2], fit = (x, y) => (x >= 1 && y >= x && y <= most ? [x, y] : null), name = BOOKS[b][0].replace(/^\d /, "").replace(/^Psalm$/, "Psal(?:ms?|ter|me|mes)");
   const v = (s) => (/^\d/.test(s) ? +s : numeral(s));
@@ -166,24 +177,6 @@ Object.assign(LibraryView.prototype, {
 });
 
 Object.assign(Reader.prototype, {
-  // Where a book speaks of a passage: its comment on it, or else the first place that names it. One question to the library.
-  // In a volume on several books of the Bible ("Romans to Revelation") a place that only names the passage may belong to
-  // another book, so a search inside the volume looks for the chapter's own heading. Without one the reader is told that the
-  // passage isn't found. When the book only follows the Bible by itself, nothing is searched and it stays where it is.
-  async placeInLive(p) {
-    const { find: ref } = p, vols = p.vols?.length > 1 ? p.vols : null, look = async (r) => {
-      const { hits } = await this.live.writers(r, vols ? { author: p.author } : { work_id: p.work }, 0, { limit: vols ? 8 : 3, itself: p.itself }), mine = hits.filter((x) => (vols || [p.work]).includes(x.work));
-      return mine.find((x) => x.on) || mine[0];
-    };
-    const sure = (x) => x && (x.on || titleBooks(x.title).size < 2);
-    let hit = await look(ref);
-    if (!sure(hit) && ref.from && !p.itself) { const near = await look({ ...ref, from: 0, to: 0 }); if (!hit || sure(near)) hit = near; }
-    if (!hit || sure(hit)) return hit;
-    if (p.itself) return { unsure: true };
-    const { hits } = await this.live.search(`${bookName(ref.book)} chapter ${ref.chapter}`, { work_id: hit.work }).catch(() => ({ hits: [] }));
-    return hits.find((x) => x.match !== "loose" && opensChapter(x, ref)) || null;
-  },
-
   // ------------------------------------------------------------ the Library page: the reader's own books and the open library's, on one set of shelves
   async showLibrary(p) {
     const { lib, view } = this, { plugin } = view, { catalog } = plugin, find = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": "Find by title, writer or passage", placeholder: "Title, writer or passage" });
@@ -274,4 +267,4 @@ function setUpCatalog(plugin) {
   plugin.catalog = new Catalog(plugin);
   plugin.app.workspace.onLayoutReady(() => { plugin.catalog.load(); });
 }
-Object.assign(module.exports.test, { slimList, chaptersIn, opensChapter, setName, Catalog });
+Object.assign(module.exports.test, { slimList, chaptersIn, opensChapter, isList, textIs, setName, Catalog });

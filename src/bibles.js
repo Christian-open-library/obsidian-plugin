@@ -64,8 +64,9 @@ async function getStudy(plugin) {
   if (plugin.lib.has("study") || plugin.getting) return;
   const views = () => { for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) view?.showStatus?.(); };
   plugin.getting = "Adding the Greek and Hebrew"; plugin.missed = null; views();
+  let here; plugin.studyHere = new Promise((r) => { here = r; });
   try { await plugin.lib.addPack("study"); } catch (e) { console.error("Library: download", e); plugin.missed = () => getStudy(plugin); }
-  plugin.getting = ""; views();
+  plugin.getting = ""; views(); here();
 }
 
 function bibleSettings(el, tab) {

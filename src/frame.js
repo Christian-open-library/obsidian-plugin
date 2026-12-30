@@ -87,7 +87,7 @@ Object.assign(Reader.prototype, {
     });
     this.drawTrail();
   },
-  localBible() { return this.bibles.find((b) => BIBLE.has(b) && !BIBLE.get(b).orig) || "prime"; },
+  localBible() { return this.bibles.find((b) => BIBLE.has(b) && !BIBLE.get(b).orig && !BIBLE.get(b).net) || "prime"; },
   drawTrail() {
     const p = this.place;
     if (p?.kind !== "bible" || !this.crumbEl) return;
@@ -112,11 +112,11 @@ Object.assign(Reader.prototype, {
         return;
       }
       if (this.place !== p && this.place?.work !== p.work) return;
-      if (hit?.unsure) return say(`Can't tell where ${refText(ref)} is in this book`);
+      if (hit?.unsure || hit?.mention) return say(`Can't tell where ${refText(ref)} is in this book`);
       if (!hit) return say(`Nothing here on ${refText(ref)}`);
-      const el = this.pageEl.querySelector(`[data-ref="${hit.ref}"]`);
-      if (el && hit.work === this.place.work) { this.pageEl.scrollTop += el.getBoundingClientRect().top - this.pageEl.getBoundingClientRect().top - 12; this.place.ref = hit.ref; } else await this.go({ kind: "live", work: hit.work, ref: hit.ref }, { keep: true });
-      say(`At ${refText(ref)}`);
+      const el = this.pageEl.querySelector(`[data-ref="${hit.ref}"]`), at = hit.instead || (hit.part ? { ...ref, from: 0 } : ref);
+      if (el && hit.work === this.place.work) { this.pageEl.scrollTop += (verseSpot(el, at.from) || el).getBoundingClientRect().top - this.pageEl.getBoundingClientRect().top - 12; this.place.ref = hit.ref; } else await this.go({ kind: "live", work: hit.work, ref: hit.ref, verse: at.from }, { keep: true });
+      say(hit.instead ? `Nothing on ${refText(ref)}. At ${refText(at)}` : hit.part ? `At ${refText({ ...ref, from: 0, to: 0 })}` : `At ${refText(ref)}`);
     }, asked ? 200 : 1600);
   },
 });
@@ -176,15 +176,15 @@ Object.assign(LibraryView.prototype, {
   // Signing in or out, by what is so now.
   account() {
     const { plugin } = this;
-    return plugin.live.on ? ["Sign out", "log-out", () => plugin.live.signOut()] : ["Sign in to the Christian Open Library", "log-in", async () => { try { await plugin.live.signIn(); new Notice("You're signed in."); } catch (x) { if (x.kind !== "cancel") new Notice(x instanceof LiveError ? x.message : "Signing in didn't work. Try again."); } }];
+    return plugin.live.on ? ["Sign out", "log-out", () => plugin.live.signOut()] : ["Sign in to the Christian Open Library", "log-in", async () => { try { await plugin.live.signIn(); await nowSignedIn(plugin); } catch (x) { if (x.kind !== "cancel") new Notice(x instanceof LiveError ? x.message : "Signing in didn't work. Try again."); } }];
   },
   settings() { this.app.setting?.open?.(); this.app.setting?.openTabById?.(this.plugin.manifest?.id); },
   footEl() {
     const row = (ic, text, run) => h("button.lib-go.lib-big", { type: "button", title: text, onclick: run }, icon(ic), h("span.lib-go-t", { text })), { plugin } = this;
-    return h("div.lib-foot", null, row("layout-panel-left", "Layouts", (e) => this.layoutMenu(e)),
+    return h("div.lib-foot", null, row("layout-panel-left", "Layouts", (e) => this.layoutMenu(e)), row("settings", "Settings", () => this.settings()),
       h("div.lib-foot-row", null,
-        iconButton("ellipsis-vertical", "More", (e) => this.reader.copying.menu(e, [["Add books and files", "plus", () => new OwnedModal(plugin, () => this.refreshStart()).open()], ["Setup guide", "list-checks", () => this.startSetup()], ["Send an idea or a problem", "message-square", () => new IdeasModal(plugin).open()], ["Support the library", "heart", () => openBrowser(GIVE.page)], ["Settings", "settings", () => this.settings()]])),
-        iconButton("circle-user-round", "The Christian Open Library: sign in or out", (e) => this.reader.copying.menu(e, [plugin.live.on && ["Signed in to the Christian Open Library", "check", () => {}], this.account()].filter(Boolean)), ".lib-user"),
+        iconButton("ellipsis-vertical", "More", (e) => this.reader.copying.menu(e, [["Add books and files", "plus", () => new OwnedModal(plugin, () => this.refreshStart()).open()], ["Setup guide", "list-checks", () => this.startSetup()], ["Send an idea or a problem", "message-square", () => new IdeasModal(plugin).open()], ["Support the library", "heart", () => openBrowser(GIVE.page)]])),
+        iconButton("circle-user-round", "The Christian Open Library: sign in or out", (e) => this.reader.copying.menu(e, [plugin.live.on && ["Signed in to the Christian Open Library", "check", () => {}], plugin.live.on && plugin.live.uninvited && [CODE_ASK, "key-round", () => new CodeModal(plugin).open()], this.account()].filter(Boolean)), ".lib-user"),
         iconButton("chevron-left", "Make this menu smaller or larger", () => this.toggleSide(), ".lib-side-btn")));
   },
 
