@@ -1,0 +1,12 @@
+name: Obsidian plugin
+description: An idea for the Obsidian plugin, or something in it that isn't working
+title: "Obsidian plugin: "
+labels: ["obsidian plugin"]
+body:
+  - type: textarea
+    id: message
+    attributes:
+      label: Your idea, or what isn't working
+      description: Anyone can read this page, so leave out anything private.
+    validations:
+      required: true

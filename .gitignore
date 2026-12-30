@@ -1,0 +1,12 @@
+node_modules/
+data.json
+bibles/
+layout/
+links/
+words/
+xrefs.json
+books.json
+pdf/
+photo/
+study/
+*.zip

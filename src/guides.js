@@ -1,0 +1,179 @@
+// ---------------------------------------------------------------- guides: everything on one passage, on one page
+// Right-click a verse for one. The passage guide is what others say on it, the exegesis guide its words, the sermon guide
+// what helps to preach it. Each gathers what is already here: the reader's own notes and books, the Greek and Hebrew, and
+// one question to the open library. A part with nothing in it isn't shown.
+
+const GUIDES = { passage: ["Passage guide", "Passage"], exegesis: ["Exegesis guide", "Exegesis"], sermon: ["Sermon guide", "Sermon"] };
+const runRef = ({ lo, hi }) => { const a = uncode(lo), b = uncode(hi); return { book: a.book, chapter: a.chapter, from: a.v, to: b.chapter === a.chapter ? b.v : 176 }; }; // a guide stays in one chapter
+const PLAIN_WORDS = new Set(["G2532", "G1161", "G3588", "H0853", "H9002"]); // and, but, the
+const PREACHED = /\b(?:sermons?|discourses?|homil\w+|preach\w*|pulpit)\b/i;
+
+Object.assign(LibraryView.prototype, {
+  guide(which, ref, mod) { return this.go({ kind: "guide", which, book: ref.book, chapter: ref.chapter, from: ref.from || 0, to: ref.to || 0 }, { newTab: mod }); },
+});
+
+Object.assign(Reader.prototype, {
+  // The passage chosen in this Bible, or the verse it is at.
+  guideRef() { return this.copying.codes.size ? runRef(this.copying.runs[0]) : spotOf(this.place); },
+
+  async showGuide(p, live) {
+    const { lib, view } = this, which = GUIDES[p.which] ? p.which : "passage", all = (await lib.prime())[p.book]?.[p.chapter - 1] || [];
+    const ref = { book: p.book, chapter: p.chapter, from: p.from || 0, to: Math.min(p.to || 0, all.length || 176) }, first = ref.from || 1, last = ref.from ? Math.max(first, ref.to) : all.length;
+    if (!live()) return;
+    const name = refText(ref), read = this.english()[0] || "prime", go = (more) => this.go({ kind: "guide", which, ...ref, ...more });
+    this.boxEl = this.refBox(name, "Passage", "Passage", (q) => go({ book: q.ref.book, chapter: q.ref.chapter, from: q.ref.from, to: q.ref.to }));
+    const kinds = h("div.lib-kinds", null, Object.entries(GUIDES).map(([k, [, short]]) => h("button.lib-kind", { type: "button", "aria-pressed": String(k === which), text: short, onclick: () => go({ which: k }) })));
+    this.barEl.replaceChildren(...[h("div.lib-bar1", null, this.nav(), this.boxEl, onTouch() ? "" : kinds,
+      this.moreTool([["Read it in the Bible", "book-open", () => view.go({ kind: "bible", ...ref })], ["Start a sermon note", "file-plus-2", () => this.sermonNote(ref, read)]])), onPhone() && h("div.lib-bar2", null, kinds)].filter(Boolean));
+    const page = h("article.lib-guide", null, h("header", null, onTablet() ? kinds : h("h2", { text: GUIDES[which][0] }), which === "sermon" ? h("button.lib-btn.lib-main", { type: "button", text: "Start a sermon note", onclick: () => this.sermonNote(ref, read) }) : ""));
+    const wait = h("p.lib-empty.lib-busy", { text: "Gathering…" });
+    // Parts are set out in order at once and filled as each is ready.
+    const jobs = [], part = (title, job, key) => {
+      const el = h("section", { hidden: true, "data-part": key || title });
+      page.append(el);
+      jobs.push((async () => { const kids = await job(); if (!live() || !kids || !kids.length) return; el.replaceChildren(h("h3.lib-h", { text: title }), ...kids); el.hidden = false; })().catch((e) => console.error(`Library guide, ${title}`, e)));
+    };
+    const some = (rows, n) => { // the first few, and the rest when asked
+      const more = rows.length > n ? h("button.lib-more", { type: "button", text: `Show ${rows.length - n} more`, onclick: () => more.replaceWith(...rows.slice(n)) }) : "";
+      return [...rows.slice(0, n), more].filter(Boolean);
+    };
+    const text = async (id) => (id === "prime" ? all : (await lib.bible(id))[ref.book]?.[ref.chapter - 1] || []), nums = Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => first + i);
+    const row = (title, side, under, words, open) => h("button.lib-hit", { type: "button", onclick: (e) => open(Keymap.isModEvent(e)) }, h("span.lib-hit-t", null, h("b", { text: title }), h("i", { text: side || "" })), under ? h("span.lib-hit-m", { text: under }) : "", words ? h("span.lib-hit-p", null, words) : "");
+    const docRow = (d) => row(d.title, dayText(d.date), [d.author, d.part ? `Part ${d.part}` : ""].filter(Boolean).join(" · "), d.snippet ? marked(d.snippet, []) : "", (mod) => view.go({ kind: "doc", path: d.path, at: d.best ? d.best.at : 0, hits: d.hits, terms: [], ref }, { newTab: mod }));
+    const found = (src, r = ref) => lib.searchDocs({ terms: [], ref: r }, src, live, () => {}).then((x) => (x || []).filter((d) => d.hits.length || d.score >= 100).sort((a, b) => b.score - a.score || (a.date < b.date ? 1 : -1)));
+
+    const verses = async () => { const t = await text(read); return [h("p.lib-guide-v", { role: "button", title: "Read it in the Bible", onclick: () => view.go({ kind: "bible", ...ref }) }, nums.slice(0, 12).flatMap((v) => [h("sup", { text: String(v) }), `${t[v - 1] || ""} `]), nums.length > 12 ? "…" : "")]; };
+
+    // The commentaries on it, each opened at the passage. The reader's own come first and show how they begin there.
+    const commentaries = async () => {
+      const near = lib.onChapter(ref.book, ref.chapter), list = [...near.notes, ...near.books], rows = await Promise.all(list.map(async (x, i) => {
+        const w = lib.workOf(x.path), hit = i < 4 && w ? await lib.placeIn(w, { ...ref, from: first }) : null, said = hit ? tidy((await lib.read(hit.path)).slice(hit.at, hit.at + 900)).slice(0, 420) : "";
+        return row(x.title, "", x.author, said, async (mod) => { const at = hit || (w && (await lib.placeIn(w, { ...ref, from: first }))); return view.go({ kind: "doc", path: at?.path || x.path, at: at?.at || 0 }, { newTab: mod }); });
+      }));
+      const theirs = view.shelfOn({ ...ref, from: first }).map((x) => row(x.title, "", [x.author, x.who.split(", ")[0]].filter(Boolean).join(", "), "", (mod) => view.openBook(x, { ...ref, from: first, to: last }, { newTab: mod })));
+      return [...rows.slice(0, 4), ...some([...rows.slice(4), ...theirs], Math.max(3, 7 - Math.min(4, rows.length)))];
+    };
+    // One question to the library, the same one "Old writers" asks, so going there next costs nothing.
+    const asked = this.live.on && p.which !== "exegesis" ? this.live.writers(ref, {}, 0) : null;
+    asked?.catch(() => {});
+    const library = async (sermons) => {
+      const everyone = (t) => h("button.lib-more", { type: "button", text: t, onclick: () => view.writers(ref) });
+      if (!asked) return [everyone("Sign in to see what the old writers said")];
+      let got;
+      try { got = await asked; } catch (e) { return [e.kind === "offline" ? this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })) : h("p.lib-empty", { text: e instanceof LiveError ? e.message : "The library didn't answer." })]; }
+      let hits = got.hits.slice(0, sermons ? undefined : 4);
+      if (sermons) {
+        const preached = (l) => l.filter((x) => PREACHED.test(x.title) || PREACHED.test(x.section || ""));
+        hits = preached(got.hits);
+        if (hits.length < 3 && got.more && got.onText > got.hits.length) hits = [...hits, ...preached((await this.live.writers(ref, {}, got.hits.length).catch(() => ({ hits: [] }))).hits)];
+      }
+      if (!hits.length) return sermons || !got.hits.length ? null : [everyone("Old writers on this passage")];
+      return [...hits.map((x) => this.hitRow(x, ref)).filter(Boolean), everyone(`All the old writers on ${name}`)];
+    };
+    const crossRefs = async () => {
+      const each = await Promise.all(nums.slice(0, 20).map((v) => lib.crossRefs(ref.book, ref.chapter, v))), out = [], seen = new Set();
+      for (let i = 0; i < 12; i++) for (const l of each) { const x = l[i], k = x && refText(x); if (x && !seen.has(k) && !(x.book === ref.book && x.chapter === ref.chapter)) { seen.add(k); out.push(x); } } // the best of each verse first
+      return out;
+    };
+    const refs = crossRefs(), passages = async () => { const [l, near, prime] = await Promise.all([refs, read === "prime" ? lib.prime() : lib.bible(read), lib.prime()]); return some(l.slice(0, 40).map((x) => view.refRow(x, near, prime)), 6); };
+
+    // The words of the passage: [verse, form, in English letters, meaning here, parsing, lexicon entry, its number]
+    const words = (async () => {
+      const [W, lex] = await Promise.all([lib.words(ref.book), lib.lexicon()]);
+      return nums.flatMap((v) => { const t = W.c[ref.chapter - 1]?.[v - 1]?.[0] || [], out = []; for (let i = 0; i < t.length; i += 2) { const f = W.f[t[i]]; out.push({ v, form: bare(f[0]), say: f[1], id: f[2], x: lex[f[2]], means: W.g[t[i + 1]], parse: W.p[f[3]] || "" }); } return out; });
+    })();
+    words.catch(() => {});
+    const lang = isNT(ref.book) ? "el" : "he", word = (w, side) => h("button.lib-gw", { type: "button", title: "Word study", onclick: (e) => view.go({ kind: "word", id: w.id }, { newTab: Keymap.isModEvent(e) }) }, h("b", { lang, text: w.form }), h("i", { text: w.say }), h("span", { text: w.means }), h("em", { text: side }));
+    const haveWords = BIBLE.has("orig");
+    const worth = async () => {
+      if (!haveWords) return null;
+      const by = new Map();
+      for (const w of await words) if (w.x && /^(?:noun|verb|adjective|adverb)$/.test(w.x[3]) && !by.has(w.x[5])) by.set(w.x[5], w);
+      return some([...by.values()].sort((a, b) => a.x[6] - b.x[6]).map((w) => word({ ...w, form: w.x[0], say: w.x[1], means: w.x[2] }, `${nums.length > 1 ? `v. ${w.v}, ` : ""}${w.x[6] === 1 ? "used only here" : plural(w.x[6], "use")}`)), 6);
+    };
+    const wordByWord = async () => {
+      if (!haveWords) return null;
+      const l = await words, rows = nums.map((v) => { const here = l.filter((w) => w.v === v); return here.length ? h("div.lib-gv", null, nums.length > 1 ? h("p.lib-gv-n", { text: `Verse ${v}` }) : "", here.map((w) => word(w, w.parse))) : null; }).filter(Boolean);
+      return some(rows, 3);
+    };
+    // How the passage hangs together: what is asserted, what is commanded, what leans on it, and the words that join it.
+    const bones = async () => {
+      if (!haveWords) return null;
+      const l = await words, is = (re, not) => l.filter((w) => /^verb/.test(w.parse) && re.test(w.parse) && !(not && not.test(w.parse)));
+      const groups = [["Commands", is(/imperative|cohortative|jussive/)], ["Main verbs", lang === "el" ? is(/indicative/) : is(/perfect|imperfect/, /participle|infinitive|cohortative|jussive/)], ["May, might, so that", is(/subjunctive|optative/)], ["Participles", is(/participle/)], ["Infinitives", is(/infinitive/)],
+        ["Joining words", l.filter((w) => w.x && /^conjunction/.test(w.parse) && !PLAIN_WORDS.has(w.id.slice(0, 5)))]].filter(([, x]) => x.length);
+      return groups.map(([t, x]) => h("div.lib-gv", null, h("p.lib-gv-n", { text: t }), some(x.map((w) => word(w, [nums.length > 1 ? `v. ${w.v}` : "", w.parse.replace(/^(?:verb|conjunction),? ?/, "")].filter(Boolean).join(", "))), 8)));
+    };
+    const versions = async () => {
+      if (nums.length > 8) return null;
+      const ids = BIBLES.filter((b) => !b.orig && !b.lang && b.id !== "vulgate"), rows = (await Promise.all(ids.map(async (b) => { const t = await text(b.id).catch(() => []), said = nums.map((v) => t[v - 1]).filter(Boolean).join(" "); return said ? h("button.lib-x", { type: "button", onclick: (e) => view.go({ kind: "bible", ...ref, bibles: [b.id] }, { newTab: Keymap.isModEvent(e) }) }, h("b", { text: b.tag }), h("span", { text: said })) : null; }))).filter(Boolean);
+      return rows.length > 1 ? some(rows, 4) : null;
+    };
+    const mine = (src, n) => async () => some((await found(src)).slice(0, 40).map(docRow), n);
+    const quotes = async () => { // on the passage itself, then on the passages that go with it best
+      const own = await found("quotes"), seen = new Set(own.map((d) => d.path)), near = [];
+      if (own.length < 6) for (const r of (await refs).slice(0, 6)) for (const d of await found("quotes", r)) if (!seen.has(d.path) && near.length < 12) { seen.add(d.path); near.push({ ...d, on: refText(r) }); }
+      return some([...own.map(docRow), ...near.map((d) => { const el = docRow(d); el.querySelector(".lib-hit-t i").textContent = `on ${d.on}`; return el; })], 5);
+    };
+
+    const S = EDITION.sermons.replace("%", name);
+    part("", verses, "text");
+    if (which === "passage") {
+      part("Commentaries", commentaries);
+      part("Old writers", () => library(false));
+      part("Passages that go with it", passages);
+      part("Words worth a look", worth);
+      part(S, mine("sermons", 3), "sermons");
+      part("Quotes and illustrations", mine("quotes", 3));
+    } else if (which === "exegesis") {
+      part("Word by word", wordByWord);
+      part("How it hangs together", bones);
+      part("Words worth a look", worth);
+      part("In other versions", versions);
+      part("Passages that go with it", passages);
+      part("Commentaries", commentaries);
+    } else {
+      part(S, mine("sermons", 4), "sermons");
+      part("How others preached it", () => library(true));
+      part("Quotes and illustrations", quotes);
+      part("Passages that go with it", passages);
+      part("Words worth a look", worth);
+      part("Commentaries", commentaries);
+    }
+    page.append(wait);
+    this.pageEl.replaceChildren(page);
+    this.pageEl.scrollTop = 0;
+    this.guideDone = Promise.all(jobs).then(async () => {
+      if (!live()) return;
+      wait.remove();
+      if (which !== "passage") return;
+      const own = await this.ownedOn(ref);
+      if (own && live()) page.append(own);
+    });
+  },
+
+  // A new note for a sermon on the passage, with its text at the top and room to write.
+  async sermonNote(ref, id) {
+    const { vault } = this.app, all = (SOURCES.find((s) => s.id === "sermons")?.folders || []).filter(Boolean), folder = all.find((f) => vault.getAbstractFileByPath(f)) || all[0] || "Sermons";
+    const verses = (await this.lib.prime())[ref.book][ref.chapter - 1].length, lo = code(ref.book, ref.chapter, ref.from || 1), hi = code(ref.book, ref.chapter, ref.from ? Math.min(ref.to, verses) : verses);
+    try {
+      const text = (await compose(this.lib, [id], [{ lo, hi }], { ...copyOpts(this.view.plugin.data), layout: "run", ref: "after" }))?.note || "";
+      const base = `${folder}/${refText(ref).replace(/:/g, ".")}`, d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      let path = `${base}.md`;
+      for (let i = 2; vault.getAbstractFileByPath(path); i++) path = `${base} (${i}).md`;
+      if (!vault.getAbstractFileByPath(folder)) await vault.createFolder(folder);
+      const near = (await this.lib.crossRefs(ref.book, ref.chapter, ref.from || 1)).slice(0, 5).map((x) => `- ${refText(x)}`).join("\n");
+      await vault.create(path, `---\npassage: "${refText(ref)}"\nchapter: ${yamlText(chapterLink(this.app, ref.book, ref.chapter) || `[[Notes on ${bookName(ref.book)} ${ref.chapter}]]`)}\ndate: ${day}\n---\n\n${text}\n\n## Main point\n\n\n## Outline\n\n\n## Illustrations\n\n\n## Application\n\n${near ? `\n## Passages that go with it\n\n${near}\n` : ""}`);
+      this.view.openNote(path);
+    } catch (e) { console.error("Library: sermon note", e); new Notice("The note couldn't be made."); }
+  },
+});
+
+function setUpGuides(plugin) {
+  plugin.addCommand({ id: "commentary", name: "Open a commentary", callback: async () => (await plugin.show()).commentary() });
+  for (const [which, [name]] of Object.entries(GUIDES)) plugin.addCommand({ id: `guide-${which}`, name, callback: async () => {
+    const view = await plugin.show(), lead = view.reader?.place?.kind === "bible" ? view.reader : view.leader();
+    return view.guide(which, lead ? lead.guideRef() : spotOf(plugin.data.last || HERE));
+  } });
+}
+Object.assign(module.exports.test, { runRef, GUIDES });

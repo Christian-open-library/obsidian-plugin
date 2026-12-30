@@ -1,0 +1,35 @@
+# Adding your own Bibles, dictionaries and commentaries
+
+Your own files stand beside the library's. Nothing in them is changed, and they stay on your device. Take the files in this folder as a pattern and put your own words in them.
+
+## A Bible
+
+In Obsidian open the library, choose **Add books and files**, then **Files on this computer**, and pick the file. You can also pick a whole folder.
+
+The plainest kind is a text file with one verse on each line: the book, the chapter and verse, then the words. Look at `My Greek New Testament.txt` and `My Hebrew Bible.txt`.
+
+    John 3:16 For God so loved the world
+
+A single gospel or letter is enough, from about 20 verses up. These kinds of files work too: USFM, USFX, USX, OSIS, Zefania, theWord (.ont, .ot, .nt), JSON, CSV and Markdown. Free Bibles in many languages can be found at [ebible.org](https://ebible.org).
+
+A Bible kept in Obsidian as notes, one for each chapter, is found by itself once 20 chapters are there. Name the notes like `John 3`.
+
+Files from e-Sword, MySword, MyBible, Logos, Olive Tree and Accordance can't be read.
+
+## A Greek or Hebrew Bible
+
+Add it the same way. You can click its words and open the word study, as in the Greek and Hebrew that come with the plugin. It needs no Strong's numbers. A word that isn't in our text at that verse can't be clicked. The Greek Old Testament can be read, but its words can't be clicked yet.
+
+## A Greek or Hebrew dictionary
+
+Put the file into your Obsidian folder. Its name has to say what it is, for example `My Greek lexicon`. It can be a table with the Strong's number, the word and the meaning (`My Greek lexicon.csv`), or a note with a heading for each word (`My Hebrew lexicon.md`). Your entry shows on the word's page under ours, in the part "In your own books".
+
+## A commentary or notes on a book of the Bible
+
+Write a note with a heading for each passage, such as `## Jude 1:3`. Say at the top which book of the Bible it is on. `My notes on Jude.md` shows how. The note then stands beside that chapter when you read it, and opens at the verse.
+
+E-books, PDFs and Word files can be added as well, under **Add books and files**.
+
+## Where the words in the examples come from
+
+The Greek and Hebrew are from the STEP Bible's texts by Tyndale House, Cambridge ([STEPBible.org](https://www.stepbible.org)), CC BY 4.0.
