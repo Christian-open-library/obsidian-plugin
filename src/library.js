@@ -340,6 +340,34 @@ function subjectOf(name, fm, rec) {
   return { chapters, books };
 }
 
+// Whether a file calls itself a commentary, by its name or by the folder it stands in, and whether it is on the whole Bible.
+const COMMENTS = /\bcommentar(?:y|ies)\b|\bcomentarios?\b|\bexposit(?:ion|ions|ory)\b|\bexpound\w*|\bexpositor'?s?\b|\bexegetical handbook\b|\bgnomon\b|\bannotations?\b|\bverse[- ]by[- ]verse\b|\bhomilies\b|\b(?:notes|lectures|sermons) (?:up)?on\b/i, ON_ALL = /\b(?:whole|holy|entire|complete|study) bible\b|\bbible (?:commentary|notes)\b|\b(?:commentary|notes) on the bible\b|\b(?:old|new) testaments?\b/i;
+const REVIEW = /\breviews?\b|\breseña\b/i, PAPERS = /\b(?:articles?|papers?|essays?|journals?|magazines?|clippings?|reviews?|blogs?|posts?|web ?clips?|read ?later|art[ií]culos?)\b/i; // a folder of these holds no books
+// "Romans", "Notes on the Gospel of John" or "Romans, week 3" has nothing in its name but the book of the Bible. "The Word in the Gospel of John" has.
+const PLAIN_NAME = /\b(?:the|a|an|my|our|on|in|of|to|for|by|from|and|book|books|gospel|epistles?|letters?|according|saint|st|apostle|paul|bible|study|studies|notes?|class|lectures?|lessons?|week|part|vol|volume|chapters?|overview|outline|introduction|intro|message|reading|commentary|exposition|prophet|prophecy|psalms?|first|second|third|i{1,3}|\d+)\b/g;
+const onlyNames = (title, b) => !plain(title).replace(new RegExp(`\\b${plain(bookName(b)).replace(/^\d /, "")}\\b`, "g"), " ").replace(PLAIN_NAME, " ").trim();
+
+// The chapters a text goes through, one passage after another, as a commentary does: headings that name their passage, or
+// numbered chapters and verses. Three headings in one book of the Bible are enough. Lines without a heading's mark, which may
+// be no more than the reference under a quotation, count when there are six. Either way they stand in the Bible's own order
+// and seldom skip a chapter: an article with a part on John 1, one on John 10 and one on John 17 goes through nothing.
+function goneThrough(refs) {
+  const by = new Map(), out = new Set(), add = (b, l) => { for (const x of l) for (let c = x.c; c <= x.c2; c++) out.add(code(b, c, 0)); };
+  for (const r of refs) {
+    if (r.sign?.list) continue;
+    const l = by.get(r.book) || by.set(r.book, []).get(r.book), at = r.c * 1000 + r.v;
+    if (l[l.length - 1]?.at !== at) l.push({ at, c: r.c, c2: Math.max(r.c, r.sign?.c2 || 0), head: !!r.sign?.head });
+  }
+  const rest = [];
+  let books = 0;
+  for (const [b, l] of by) {
+    const steps = l.slice(1), next = steps.filter((x, i) => x.at > l[i].at && x.c <= l[i].c2 + 1).length;
+    if ((l.filter((x) => x.head).length >= 3 || l.length >= 6) && next >= steps.length * 0.75) { books++; add(b, l); } else rest.push([b, l.filter((x) => x.head)]);
+  }
+  if (books > 1) for (const [b, l] of rest) add(b, l); // in a work on many books, a letter of one chapter has a heading or two
+  return out;
+}
+
 // Which books of the Bible a book is about: its "bible:" property if it has one, or else its title.
 const WHOLE = /^(?:(?:the )?(?:whole |holy )?bible|(?:the )?(?:old|new) testament)$/i;
 function booksIn(title, text) {
@@ -454,18 +482,20 @@ function inBits(m, x) {
   return true;
 }
 
-const READ = 5; // goes up when files need reading again
+const READ = 6; // goes up when files need reading again
 // far: a file outside the vault. There can be a gigabyte of them, so their words are kept as bits.
 function indexFile(name, text, far, on = booksIn(ownTitle(name), text)) {
   const words = new Set(), refs = new Set(), main = new Set();
   const addWord = (u, len, pre) => { words.add(u); if (len >= 4) words.add((pre ^ PREFIX) >>> 0); };
   walk(name, addWord, (r) => { refCodes(main, r); refCodes(refs, r); }, true);
   walk(text, addWord, (r) => refCodes(refs, r));
-  ownRefs(on, text, bodyStart(text), (r) => { refCodes(refs, r); for (let c = r.c + 1; c <= r.sign?.c2; c++) refs.add(code(r.book, c, 0)); });
+  const parts = [];
+  ownRefs(on, text, bodyStart(text), (r) => { parts.push(r); refCodes(refs, r); for (let c = r.c + 1; c <= r.sign?.c2; c++) refs.add(code(r.book, c, 0)); });
   const fm = text.slice(0, bodyStart(text)), sc = /^scripture:(.*(?:\r?\n[ \t]+-.*)*)/m.exec(fm);
   if (sc) walk(sc[1].replace(/\b([a-z])/g, (m) => m.toUpperCase()), null, (r) => refCodes(main, r));
   const pack = (s) => Uint32Array.from(s).sort();
-  return far ? { x: READ, b: wordBits(words), r: pack(refs), t: pack(main) } : { x: READ, w: pack(words), r: pack(refs), t: pack(main) };
+  const rec = { x: READ, r: pack(refs), t: pack(main), g: pack(goneThrough(parts)) }; // g: the chapters it goes through
+  return far ? { ...rec, b: wordBits(words) } : { ...rec, w: pack(words) };
 }
 
 function lowerBound(arr, x) {
@@ -781,7 +811,7 @@ class Library {
     let flag = "";
     if (fm && fm["candidate-status"]) flag = "Unreviewed AI candidate";
     else if (fm && fm["untrusted-source"]) flag = "Unreviewed article";
-    return { ...n, path, src, flag, date: fm && fm.date ? String(fm.date).slice(0, 10) : "", about: fm && fm.description ? String(fm.description) : "", keys: fm && Array.isArray(fm.keywords) ? fm.keywords.join(" ") : "" };
+    return { ...n, path, src, flag, date: fm && fm.date ? String(fm.date).replace(/^(\d{4}-\d\d-\d\d).*$/s, "$1") : "", about: fm && fm.description ? String(fm.description) : "", keys: fm && Array.isArray(fm.keywords) ? fm.keywords.join(" ") : "" };
   }
   async read(path) {
     if (isPrivate(path)) throw new Error("this folder is private and the Library never opens it");
@@ -996,7 +1026,7 @@ class Library {
     const best = hits.reduce((a, b) => (b.s + fit(b) > a.s + fit(a) ? b : a));
     return { path: best.path, at: best.at, ref: { book: ref.book, chapter: ref.chapter, from: best.v, to: best.to > 176 ? best.v : best.to } };
   }
-  // What the library has on one chapter: sermons preached on it, and books that dwell on it.
+  // What the library has on one chapter: sermons preached on it, and commentaries that have it.
   onChapter(b, c) {
     const lo = code(b, c, 0), hi = code(b, c, 999), key = `${lo}|${this.recs.size}|${!!this.busy}`;
     if (this._on?.key === key) return this._on;
@@ -1007,8 +1037,8 @@ class Library {
       any++;
       const src = sourceOf(rec.p), main = hasRange(rec.t, lo, hi);
       if (src !== "books" && !(src === "sermons" && main)) continue;
+      if (src === "books" && !this.commentsOn(rec, b, c)) continue;
       const n = lowerBound(rec.r, hi + 1) - lowerBound(rec.r, lo);
-      if (src === "books" && n < 4 && !main) continue;
       (src === "books" ? books : sermons).push({ path: rec.p, n: src === "books" ? this.weigh(rec, b, lo, hi) : n });
     }
     const best = (l, max) => {
@@ -1025,18 +1055,38 @@ class Library {
     const notes = this.notesOn(b, c), listed = new Set(notes.map((x) => x.work));
     return (this._on = { key, notes, sermons: best(sermons, 4), books: best(books.filter((x) => !listed.has(this.describe(x.path).work)), 5), most: best(books, 1)[0], any }); // most: the one "Open a commentary" opens, listed above or not
   }
-  // The vault's own notes and books on a chapter: first those about it, then those about its book of the Bible,
-  // then others that go through much of it. Sermons have a list of their own; quotes, illustrations and prayers don't count.
+  // Whether a file is a commentary on a chapter: 3 when it is named for it, 2 when it is on that book of the Bible, 1 when it
+  // goes through the chapter among others, 0 when it isn't one. How often it cites the chapter doesn't count by itself: an
+  // article that says "John 1:1–18" once cites eighteen verses (a tester's articles stood under "Commentary on John 1", 2026-12-30).
+  commentsOn(rec, b, c) {
+    const lo = code(b, c, 0), n = lowerBound(rec.r, code(b, c, 999) + 1) - lowerBound(rec.r, lo), name = lastName(rec.p).replace(NAMED, ""), dir = rec.p.slice(0, rec.p.length - lastName(rec.p).length), fm = this.frontmatter(rec.p), s = subjectOf(name, fm, rec);
+    const gone = rec.g || [], through = has(gone, lo); // no g: read by an older version, and soon read again
+    if (s.chapters.some((x) => x.book === b && c >= x.from && c <= x.to)) return 3;
+    // "John 12-21" in a name: a volume on ten chapters, when it has something on this one. (It is read as chapter 12 above, because a file's name can't hold a colon.)
+    if (n > 3 && [...name.matchAll(/\b((?:[1-3] )?[A-Z][a-z]+)\.? (\d{1,3}) ?[-–—] ?(\d{1,3})(?![\d:])/g)].some((m) => findBook(m[1]) === b && c >= +m[2] && c <= +m[3])) return 2;
+    if (s.chapters.length) return through ? 2 : 0;
+    const title = `${ownTitle(name)} ${rec.n?.title || ""}`, on = new Set(rec.on?.length ? rec.on : s.books), books = dir.split("/").slice(-3).join("/");
+    const said = !REVIEW.test(title) && (COMMENTS.test(title) || /commentar/i.test(dir) || /^commentar/i.test(fm?.type || ""));
+    if (on.has(b)) {
+      if (through) return 2;
+      const i = lowerBound(gone, code(b, 0, 0)), l = lowerBound(gone, code(b + 1, 0, 0));
+      if (l - i > 2 && (lo < gone[i] || lo > gone[l - 1])) return 0; // the volume or the part on other chapters
+      return (n > 3 || fm?.type === "commentary") && (said || onlyNames(ownTitle(name), b) || (sourceOf(rec.p) === "books" && !PAPERS.test(books) && !REVIEW.test(title))) ? 2 : 0;
+    }
+    if (through) return 1;
+    // One on the whole Bible, or one that doesn't say in its name what it is on: then most of what it cites is that book of the Bible.
+    return !on.size && said && n > 7 && (ON_ALL.test(title) || (lowerBound(rec.r, code(b + 1, 0, 0)) - lowerBound(rec.r, code(b, 0, 0))) * 2 > rec.r.length) ? 1 : 0;
+  }
+  // The vault's own notes and commentaries on a chapter: first those named for it, then those on its book of the Bible, then
+  // others that go through it. Sermons have a list of their own; quotes, illustrations and prayers don't count.
   notesOn(b, c) {
     const lo = code(b, c, 0), hi = code(b, c, 999), found = new Map();
     for (const rec of this.recs.values()) {
       const src = rec.p[0] === "/" ? null : sourceOf(rec.p);
       if (src !== "books" && src !== "study" && src !== "other") continue;
-      const n = lowerBound(rec.r, hi + 1) - lowerBound(rec.r, lo), fm = this.frontmatter(rec.p), s = subjectOf(lastName(rec.p).replace(NAMED, ""), fm, rec);
-      const on = s.chapters.some((x) => x.book === b && c >= x.from && c <= x.to), whole = !s.chapters.length && s.books.has(b);
-      const rank = on ? 3 : whole && (n > 3 || fm?.type === "commentary") ? 2 : !s.chapters.length && n > 7 ? 1 : 0;
+      const rank = this.commentsOn(rec, b, c);
       if (!rank) continue;
-      const d = this.describe(rec.p);
+      const n = lowerBound(rec.r, hi + 1) - lowerBound(rec.r, lo), fm = this.frontmatter(rec.p), d = this.describe(rec.p);
       if (fm?.title && fm.type === "commentary") d.title = String(fm.title);
       const key = plain(d.title), was = found.get(key); // a split book, or a second copy, is one row
       if (!was || rank > was.rank || (rank === was.rank && n > was.n)) found.set(key, { ...d, n, rank });

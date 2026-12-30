@@ -33,7 +33,8 @@ Object.assign(LibraryView.prototype, {
     if (plugin.bare) this.setup.step = 0;
     if (passed(this.setup.step)) this.setup.step++; // left there on a computer
     // A Bible in the vault may be found a moment after this page is first drawn.
-    const key = [this.setup.step, plugin.bare, BIBLES.map((b) => b.id), (plugin.data.myBibles || []).map((x) => x.id)].join();
+    // The page with the code box shows none of them and stays, with what is typed in it.
+    const key = (this.setup.step === 1 ? [1] : [this.setup.step, plugin.bare, BIBLES.map((b) => b.id), (plugin.data.myBibles || []).map((x) => x.id)]).join();
     if (had && (had.dataset.key === key || had.dataset.busy)) return;
     this.drawSetup(key);
   },
