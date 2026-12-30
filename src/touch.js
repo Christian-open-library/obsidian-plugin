@@ -87,7 +87,7 @@ function whileSigningIn(say, live) {
 // A vault can be the same on a computer and a phone, and with it the plugin's settings file. The open tabs, the widths and
 // the size of the letters are this screen's own: they stay on the device, and what the file says about them is left as it was.
 
-const SCREEN = ["layout", "last", "closed", "side", "hideSide", "beside", "ratio", "thirds", "size", "noTools", "noTrail"], SCREEN_KEY = "christian-library-screen";
+const SCREEN = ["layout", "last", "closed", "side", "sideIn", "hideSide", "beside", "ratio", "thirds", "size", "noTools", "noTrail"], SCREEN_KEY = "christian-library-screen";
 // A computer keeps only the open pages to itself. Otherwise its settings file would be written anew with every page turned.
 const screenKeys = () => (onTouch() ? SCREEN : ["layout", "last"]);
 function takeScreen(plugin) {

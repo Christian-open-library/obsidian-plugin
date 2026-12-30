@@ -42,7 +42,10 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 /* ---------- sidebar */
 
 .lib-side { flex: none; width: var(--lib-side, 310px); display: flex; flex-direction: column; min-height: 0; }
-.lib-noside .lib-grip-side { display: none; }
+.lib-side-top { flex: none; display: flex; align-items: center; }
+.lib-side-top .lib-box { flex: 1; min-width: 0; margin-inline-end: 4px; }
+.lib-side-top .lib-side-btn { margin: 4px 8px 0 0; }
+.lib-tight > .lib-grip-side { display: none; } /* on a tablet with two pages the menu opens over them, at one width */
 .lib-box { flex: none; display: flex; align-items: center; margin: 10px 12px 6px; padding-inline-start: 9px; border: 1px solid var(--rule); border-radius: 7px; background: var(--page); cursor: text; }
 .lib-box:focus-within { border-color: var(--accent); }
 .lib-badge { display: grid; place-items: center; flex: none; width: 20px; height: 28px; color: var(--text-muted); }
@@ -50,6 +53,7 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 .lib-root input.lib-q::placeholder { font-size: 14px; letter-spacing: -.01em; }
 .lib-root input.lib-q { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; outline: none; font: 400 15px/1.2 var(--font-interface); color: var(--text-normal); }
 .lib-root input::placeholder { color: var(--text-muted); opacity: .8; }
+.lib-root input.lib-q:placeholder-shown { text-overflow: ellipsis; }
 .lib-root .lib-clear { width: 26px; height: 26px; }
 .lib-tabs { flex: none; padding: 0 12px 2px; }
 .lib-root .lib-tabs .lib-pick { max-width: 100%; }
@@ -91,6 +95,8 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 
 .lib-grip { flex: none; width: 5px; margin: 0 -2px; z-index: 3; cursor: col-resize; touch-action: none; }
 .lib-grip:hover { background: var(--accent-mark); }
+body:not(.is-mobile) .lib-grip { position: relative; }
+body:not(.is-mobile) .lib-grip::after { content: ""; position: absolute; inset: 0 -3px; } /* easier to take hold of */
 .lib-panes { flex: 1; min-width: 0; display: flex; }
 .lib-pane { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; container: pane / inline-size; border-inline-start: 1px solid var(--rule); }
 .lib-strip { flex: none; display: flex; align-items: flex-end; height: 40px; padding: 0 4px; }
@@ -353,13 +359,19 @@ body.lib-mytheme .lib-root { --accent: var(--text-accent); --book: var(--font-te
 }
 .lib-only-narrow { display: none !important; }
 @container lib (max-width: 960px) {
-  .lib-side { max-width: 230px; }
+  .lib-side { width: var(--lib-side-in, min(var(--lib-side, 310px), 230px)); max-width: 50%; }
+  body:not(.is-mobile) .lib-root:not(.lib-noside) .lib-side-top .lib-box { margin-inline: 8px 3px; }
+  body:not(.is-mobile) .lib-root:not(.lib-noside) .lib-side-top .lib-side-btn { margin-inline-end: 4px; }
+  body:not(.is-mobile) .lib-root input.lib-q::placeholder { font-size: 12.5px; }
 }
 /* Either the menu or the page. On a computer the two stay beside each other in half of a small screen, where a new Obsidian has its graph in the other half. */
 @container lib (max-width: 720px) {
-  .lib-side { max-width: 216px; }
+  .lib-side { width: var(--lib-side-in, 216px); }
   body:not(.is-mobile) .lib-root .lib-small { gap: 9px; padding-inline: 6px; }
   body:not(.is-mobile) .lib-small .lib-go-t { font-size: 12.5px; }
+  body:not(.is-mobile) .lib-root:not(.lib-noside) .lib-side-top .lib-box { padding-inline-start: 5px; }
+  body:not(.is-mobile) .lib-root:not(.lib-noside) .lib-side-top .lib-box-in { padding: 0 0 0 3px; }
+  body:not(.is-mobile) .lib-root input.lib-q::placeholder { font-size: 12px; }
   .is-mobile .lib-side { width: 100%; max-width: none; }
   .is-mobile :is(.lib-panes, .lib-grip, .lib-reading .lib-side, .lib-pane:not(.lib-active), .lib-side-btn) { display: none !important; }
   .is-mobile .lib-noside .lib-side { width: 100%; }
@@ -767,7 +779,6 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-foot { flex: none; padding: 5px 8px 7px; border-top: 1px solid var(--rule); }
 .lib-root .lib-foot .lib-big { display: flex; width: 100%; }
 .lib-foot-row { display: flex; align-items: center; gap: 6px; margin-top: 3px; padding: 6px 4px 0; border-top: 1px solid var(--rule); }
-.lib-foot-row .lib-side-btn { margin-inline-start: auto; }
 .lib-root .lib-user { color: var(--accent); }
 /* made small: only the pictures */
 .lib-noside .lib-side { width: 52px; }
@@ -775,7 +786,8 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-noside :is(.lib-box-in, .lib-tabs, .lib-status, .lib-big .lib-go-t, .lib-big .lib-go-n, .lib-rule), .lib-noside .lib-list > :not(.lib-big) { display: none; }
 .lib-root.lib-noside .lib-big, .lib-noside .lib-big { justify-content: center; gap: 0; padding-inline: 0; }
 .lib-noside .lib-foot-row { flex-direction: column; }
-.lib-noside .lib-foot-row .lib-side-btn { margin: 0; transform: scaleX(-1); }
+.lib-noside .lib-side-top { flex-direction: column-reverse; align-items: stretch; }
+.lib-noside .lib-side-top .lib-side-btn { align-self: center; margin: 9px 0 0; transform: scaleX(-1); }
 
 /* covers on the tabs and beside the box */
 .lib-cover { display: grid; place-items: center; flex: none; width: 17px; height: 22px; border-radius: 2px 3px 3px 2px; background: #5b6b80; color: #fff; }
@@ -1186,8 +1198,10 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .is-tablet :is(.lib-chapter, .lib-cols, .lib-doc) { line-height: 1.55; }
 /* the menu */
 .is-tablet .lib-side .lib-box { margin: 7px 8px 5px; }
+.is-tablet .lib-root:not(.lib-noside) .lib-side-top .lib-box { margin-inline-end: 1px; }
+.is-tablet .lib-root:not(.lib-noside) .lib-side-top .lib-side-btn { width: 38px; height: 38px; margin: 2px 2px 0 0; } /* room for a finger */
 .is-tablet .lib-side .lib-box-in { height: 34px; padding-inline-start: 5px; }
-.is-tablet .lib-side .lib-box-in input::placeholder { font-size: 14.5px; }
+.is-tablet .lib-side .lib-box-in input::placeholder { font-size: 12.5px; }
 .is-tablet .lib-side .lib-list { padding: 2px 6px 16px; }
 .is-tablet .lib-side :is(.lib-go, .lib-r) { min-height: 38px; }
 .is-tablet .lib-root .lib-side .lib-small { gap: 10px; min-height: 36px; padding-inline: 9px 4px; }

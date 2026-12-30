@@ -22,7 +22,7 @@ const TIGHT = 900, PAGE_LEAST = 290;
       if (!onTablet() || !this.sideEl) return;
       const tight = this.tight(), c = this.contentEl.classList, small = this.smallSide();
       if (!tight) this.sideOver = false;
-      c.toggle("lib-noside", small); c.toggle("lib-over", tight && !!this.sideOver);
+      c.toggle("lib-noside", small); c.toggle("lib-over", tight && !!this.sideOver); c.toggle("lib-tight", tight); this.nameSide();
       if (tight && small && this.shown) { this.wasFor = this.shown; this.setQuery(""); } // the pictures stand where the finds were
     },
     openSide() { this.sideOver = true; this.fitSide(); if (this.wasFor) { this.setQuery(this.wasFor); this.wasFor = ""; } },

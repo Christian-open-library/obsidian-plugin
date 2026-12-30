@@ -2,7 +2,9 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.0", () => [
+const NEWS = [["0.9.1", () => [
+  ["A smaller menu", "On a computer or an iPad the arrow beside the search box folds the menu down to its icons. You can also drag its edge to make it wider or smaller."],
+]], ["0.9.0", () => [
   ["Save for your sermon", `${onTouch() ? "Hold" : "Right-click"} a verse and open the Sermon guide. Press Save beside anything you want to keep. It goes into your sermon note and says where it came from.`],
   ["Your sermon notes in Copilot", "On a computer you can ask \"Add this to my Sunday sermon\" or \"What am I preaching next month?\" Turn on \"Copilot's sources open here\" in the settings. It goes by the date at the top of each sermon note."],
   ["Dates on sermon notes", "A new sermon note now has the date of the coming Sunday. You can change it."],

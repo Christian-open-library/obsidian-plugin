@@ -184,8 +184,7 @@ Object.assign(LibraryView.prototype, {
     return h("div.lib-foot", null, row("layout-panel-left", "Layouts", (e) => this.layoutMenu(e)), row("settings", "Settings", () => this.settings()),
       h("div.lib-foot-row", null,
         iconButton("ellipsis-vertical", "More", (e) => this.reader.copying.menu(e, [["Add books and files", "plus", () => new OwnedModal(plugin, () => this.refreshStart()).open()], ["Setup guide", "list-checks", () => this.startSetup()], ["Send an idea or a problem", "message-square", () => new IdeasModal(plugin).open()], ["Support the library", "heart", () => openBrowser(GIVE.page)]])),
-        iconButton("circle-user-round", "The Christian Open Library: sign in or out", (e) => this.reader.copying.menu(e, [plugin.live.on && ["Signed in to the Christian Open Library", "check", () => {}], plugin.live.on && plugin.live.uninvited && [CODE_ASK, "key-round", () => new CodeModal(plugin).open()], this.account()].filter(Boolean)), ".lib-user"),
-        iconButton("chevron-left", "Make this menu smaller or larger", () => this.toggleSide(), ".lib-side-btn")));
+        iconButton("circle-user-round", "The Christian Open Library: sign in or out", (e) => this.reader.copying.menu(e, [plugin.live.on && ["Signed in to the Christian Open Library", "check", () => {}], plugin.live.on && plugin.live.uninvited && [CODE_ASK, "key-round", () => new CodeModal(plugin).open()], this.account()].filter(Boolean)), ".lib-user")));
   },
 
   // ------------------------------------------------------------ the menu with nothing typed

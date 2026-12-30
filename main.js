@@ -2869,11 +2869,12 @@ class LibraryView extends ItemView {
     this.tabsEl = h("div.lib-tabs", { role: "tablist" });
     this.listEl = h("div.lib-list", { role: "listbox" });
     this.statusEl = h("div.lib-status", { "aria-live": "polite" });
-    this.sideEl = h("aside.lib-side", null, h("label.lib-box", { title: "Passage, words or book", onclick: () => { if (this.opts.hideSide) { this.toggleSide(); this.input.focus(); } } }, h("i.lib-badge", null, icon("search")), h("span.lib-box-in", null, this.input, this.clearBtn)), this.tabsEl, this.listEl, this.statusEl, onPhone() ? "" : this.footEl());
+    const box = h("label.lib-box", { title: "Passage, words or book", onclick: () => { if (this.opts.hideSide) { this.toggleSide(); this.input.focus(); } } }, h("i.lib-badge", null, icon("search")), h("span.lib-box-in", null, this.input, this.clearBtn));
+    this.sideEl = h("aside.lib-side", null, onPhone() ? box : h("div.lib-side-top", null, box, (this.sideBtn = iconButton("chevrons-left", "", () => this.toggleSide(), ".lib-side-btn"))), this.tabsEl, this.listEl, this.statusEl, onPhone() ? "" : this.footEl());
     if (onPhone()) this.sideEl.prepend(iconButton("x", "Close the menu", () => root.classList.add("lib-reading"), ".lib-side-x"));
     this.panesEl = h("main.lib-panes");
     this.popEl = h("div.lib-pop", { hidden: true, role: "tooltip" });
-    root.append(this.sideEl, this.divider((x, box) => { this.opts.side = Math.round(Math.max(240, Math.min(box.width * 0.5, x - box.left))); }, ".lib-grip-side"), this.panesEl, this.popEl);
+    root.append(this.sideEl, this.divider((x, box) => this.dragSide(x - box.left, box.width), ".lib-grip-side"), this.panesEl, this.popEl);
     this.input.addEventListener("input", () => { clearTimeout(this.typing); this.typing = setTimeout(() => this.search(), 140); });
     this.input.addEventListener("keydown", (e) => this.onKey(e));
     this.popEl.addEventListener("mouseover", () => clearTimeout(this.unpop));
@@ -3030,6 +3031,14 @@ class LibraryView extends ItemView {
     return g;
   }
   toggleSide() { this.opts.hideSide = !this.opts.hideSide; if (this.opts.hideSide && this.shown) this.setQuery(""); this.applyLook(); this.plugin.keep(); }
+  // Its edge, dragged: past halfway to the pictures it folds down to them, and dragged out again the names come back.
+  dragSide(w, room) {
+    if (w < 150 !== !!this.opts.hideSide) this.toggleSide();
+    if (this.opts.hideSide) return;
+    if (room > 960) this.opts.side = Math.round(Math.max(240, Math.min(room * 0.5, w)));
+    else this.opts.sideIn = Math.round(Math.max(190, Math.min(room * 0.5, w))); // in a narrow window it has a width of its own
+  }
+  nameSide() { this.sideBtn?.setAttribute("aria-label", this.smallSide() ? "Show the names" : "Show only the icons"); }
   showSide() { this.contentEl.classList.remove("lib-reading"); if (this.opts.hideSide) this.toggleSide(); }
   resize(d) { this.opts.size = Math.max(14, Math.min(28, this.opts.size + d)); this.plugin.keep(); this.applyLook(); }
   smallSide() { return !!this.opts.hideSide && !onPhone(); } // the menu as a row of pictures
@@ -3040,13 +3049,14 @@ class LibraryView extends ItemView {
     c.toggle("lib-lines", !!o.verseLines);
     c.toggle("lib-noxr", o.xrefs === false);
     c.toggle("lib-nohead", o.heads === false);
-    c.toggle("lib-noside", this.smallSide());
+    c.toggle("lib-noside", this.smallSide()); this.nameSide();
     c.toggle("lib-notools", !!o.noTools);
     c.toggle("lib-notrail", !!o.noTrail);
     c.toggle("lib-nolemma", o.inLemma === false);
     c.toggle("lib-noparse", o.inParse === false);
     s.setProperty("--lib-size", `${o.size}px`);
     s.setProperty("--lib-side", `${o.side || (onTablet() ? 236 : 270)}px`);
+    s.setProperty("--lib-side-in", o.sideIn ? `${o.sideIn}px` : "");
     this.spread();
     held.forEach(([r, a]) => r.stay(a)); // larger letters or a verse to the line: the same words stay in view
   }
@@ -3700,8 +3710,7 @@ Object.assign(LibraryView.prototype, {
     return h("div.lib-foot", null, row("layout-panel-left", "Layouts", (e) => this.layoutMenu(e)), row("settings", "Settings", () => this.settings()),
       h("div.lib-foot-row", null,
         iconButton("ellipsis-vertical", "More", (e) => this.reader.copying.menu(e, [["Add books and files", "plus", () => new OwnedModal(plugin, () => this.refreshStart()).open()], ["Setup guide", "list-checks", () => this.startSetup()], ["Send an idea or a problem", "message-square", () => new IdeasModal(plugin).open()], ["Support the library", "heart", () => openBrowser(GIVE.page)]])),
-        iconButton("circle-user-round", "The Christian Open Library: sign in or out", (e) => this.reader.copying.menu(e, [plugin.live.on && ["Signed in to the Christian Open Library", "check", () => {}], plugin.live.on && plugin.live.uninvited && [CODE_ASK, "key-round", () => new CodeModal(plugin).open()], this.account()].filter(Boolean)), ".lib-user"),
-        iconButton("chevron-left", "Make this menu smaller or larger", () => this.toggleSide(), ".lib-side-btn")));
+        iconButton("circle-user-round", "The Christian Open Library: sign in or out", (e) => this.reader.copying.menu(e, [plugin.live.on && ["Signed in to the Christian Open Library", "check", () => {}], plugin.live.on && plugin.live.uninvited && [CODE_ASK, "key-round", () => new CodeModal(plugin).open()], this.account()].filter(Boolean)), ".lib-user")));
   },
 
   // ------------------------------------------------------------ the menu with nothing typed
@@ -5651,7 +5660,7 @@ Object.assign(Reader.prototype, {
       return h("div.lib-keep", null, el, b);
     };
     const keepHit = (x, at) => keep(this.hitRow(x, ref, { at }), liveLink(x.ref), () => { const text = flat(x.text); return this.hitNote(x, text.slice(at ?? tasteAt(text, x, ref))); });
-    const keepDoc = (d, el) => { const said = el.querySelector(".lib-hit-p")?.textContent.trim(), link = d.path.startsWith("/") ? escMd(d.title) : `[[${d.path.replace(/\.md$/, "")}|${d.title.replace(/[[\]|]/g, " ").trim()}]]`; return said ? keep(el, link, () => `${asQuote(escMd(said))}\n>\n> — ${link}`) : el; };
+    const keepDoc = (d, el) => { const said = el.querySelector(".lib-hit-p")?.textContent.trim(), link = d.path.startsWith("/") ? escMd(d.title) : `[[${d.path.replace(/\.md$/, "")}|${d.title.replace(/[[\]|]/g, " ").trim()}]]`; return said && d.path !== SermonNote.find(this.app, ref)?.path ? keep(el, link, () => `${asQuote(escMd(said))}\n>\n> — ${link}`) : el; };
     const page = h("article.lib-guide", null, h("header", null, onTablet() ? kinds : h("h2", { text: GUIDES[which][0] }), which === "sermon" ? start : ""));
     const wait = h("p.lib-empty.lib-busy", { text: "Gathering…" });
     // Parts are set out in order at once and filled as each is ready.
@@ -8246,7 +8255,7 @@ function whileSigningIn(say, live) {
 // A vault can be the same on a computer and a phone, and with it the plugin's settings file. The open tabs, the widths and
 // the size of the letters are this screen's own: they stay on the device, and what the file says about them is left as it was.
 
-const SCREEN = ["layout", "last", "closed", "side", "hideSide", "beside", "ratio", "thirds", "size", "noTools", "noTrail"], SCREEN_KEY = "christian-library-screen";
+const SCREEN = ["layout", "last", "closed", "side", "sideIn", "hideSide", "beside", "ratio", "thirds", "size", "noTools", "noTrail"], SCREEN_KEY = "christian-library-screen";
 // A computer keeps only the open pages to itself. Otherwise its settings file would be written anew with every page turned.
 const screenKeys = () => (onTouch() ? SCREEN : ["layout", "last"]);
 function takeScreen(plugin) {
@@ -8514,7 +8523,7 @@ const TIGHT = 900, PAGE_LEAST = 290;
       if (!onTablet() || !this.sideEl) return;
       const tight = this.tight(), c = this.contentEl.classList, small = this.smallSide();
       if (!tight) this.sideOver = false;
-      c.toggle("lib-noside", small); c.toggle("lib-over", tight && !!this.sideOver);
+      c.toggle("lib-noside", small); c.toggle("lib-over", tight && !!this.sideOver); c.toggle("lib-tight", tight); this.nameSide();
       if (tight && small && this.shown) { this.wasFor = this.shown; this.setQuery(""); } // the pictures stand where the finds were
     },
     openSide() { this.sideOver = true; this.fitSide(); if (this.wasFor) { this.setQuery(this.wasFor); this.wasFor = ""; } },
@@ -10464,7 +10473,9 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.0", () => [
+const NEWS = [["0.9.1", () => [
+  ["A smaller menu", "On a computer or an iPad the arrow beside the search box folds the menu down to its icons. You can also drag its edge to make it wider or smaller."],
+]], ["0.9.0", () => [
   ["Save for your sermon", `${onTouch() ? "Hold" : "Right-click"} a verse and open the Sermon guide. Press Save beside anything you want to keep. It goes into your sermon note and says where it came from.`],
   ["Your sermon notes in Copilot", "On a computer you can ask \"Add this to my Sunday sermon\" or \"What am I preaching next month?\" Turn on \"Copilot's sources open here\" in the settings. It goes by the date at the top of each sermon note."],
   ["Dates on sermon notes", "A new sermon note now has the date of the coming Sunday. You can change it."],

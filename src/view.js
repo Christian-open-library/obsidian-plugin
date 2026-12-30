@@ -1012,11 +1012,12 @@ class LibraryView extends ItemView {
     this.tabsEl = h("div.lib-tabs", { role: "tablist" });
     this.listEl = h("div.lib-list", { role: "listbox" });
     this.statusEl = h("div.lib-status", { "aria-live": "polite" });
-    this.sideEl = h("aside.lib-side", null, h("label.lib-box", { title: "Passage, words or book", onclick: () => { if (this.opts.hideSide) { this.toggleSide(); this.input.focus(); } } }, h("i.lib-badge", null, icon("search")), h("span.lib-box-in", null, this.input, this.clearBtn)), this.tabsEl, this.listEl, this.statusEl, onPhone() ? "" : this.footEl());
+    const box = h("label.lib-box", { title: "Passage, words or book", onclick: () => { if (this.opts.hideSide) { this.toggleSide(); this.input.focus(); } } }, h("i.lib-badge", null, icon("search")), h("span.lib-box-in", null, this.input, this.clearBtn));
+    this.sideEl = h("aside.lib-side", null, onPhone() ? box : h("div.lib-side-top", null, box, (this.sideBtn = iconButton("chevrons-left", "", () => this.toggleSide(), ".lib-side-btn"))), this.tabsEl, this.listEl, this.statusEl, onPhone() ? "" : this.footEl());
     if (onPhone()) this.sideEl.prepend(iconButton("x", "Close the menu", () => root.classList.add("lib-reading"), ".lib-side-x"));
     this.panesEl = h("main.lib-panes");
     this.popEl = h("div.lib-pop", { hidden: true, role: "tooltip" });
-    root.append(this.sideEl, this.divider((x, box) => { this.opts.side = Math.round(Math.max(240, Math.min(box.width * 0.5, x - box.left))); }, ".lib-grip-side"), this.panesEl, this.popEl);
+    root.append(this.sideEl, this.divider((x, box) => this.dragSide(x - box.left, box.width), ".lib-grip-side"), this.panesEl, this.popEl);
     this.input.addEventListener("input", () => { clearTimeout(this.typing); this.typing = setTimeout(() => this.search(), 140); });
     this.input.addEventListener("keydown", (e) => this.onKey(e));
     this.popEl.addEventListener("mouseover", () => clearTimeout(this.unpop));
@@ -1173,6 +1174,14 @@ class LibraryView extends ItemView {
     return g;
   }
   toggleSide() { this.opts.hideSide = !this.opts.hideSide; if (this.opts.hideSide && this.shown) this.setQuery(""); this.applyLook(); this.plugin.keep(); }
+  // Its edge, dragged: past halfway to the pictures it folds down to them, and dragged out again the names come back.
+  dragSide(w, room) {
+    if (w < 150 !== !!this.opts.hideSide) this.toggleSide();
+    if (this.opts.hideSide) return;
+    if (room > 960) this.opts.side = Math.round(Math.max(240, Math.min(room * 0.5, w)));
+    else this.opts.sideIn = Math.round(Math.max(190, Math.min(room * 0.5, w))); // in a narrow window it has a width of its own
+  }
+  nameSide() { this.sideBtn?.setAttribute("aria-label", this.smallSide() ? "Show the names" : "Show only the icons"); }
   showSide() { this.contentEl.classList.remove("lib-reading"); if (this.opts.hideSide) this.toggleSide(); }
   resize(d) { this.opts.size = Math.max(14, Math.min(28, this.opts.size + d)); this.plugin.keep(); this.applyLook(); }
   smallSide() { return !!this.opts.hideSide && !onPhone(); } // the menu as a row of pictures
@@ -1183,13 +1192,14 @@ class LibraryView extends ItemView {
     c.toggle("lib-lines", !!o.verseLines);
     c.toggle("lib-noxr", o.xrefs === false);
     c.toggle("lib-nohead", o.heads === false);
-    c.toggle("lib-noside", this.smallSide());
+    c.toggle("lib-noside", this.smallSide()); this.nameSide();
     c.toggle("lib-notools", !!o.noTools);
     c.toggle("lib-notrail", !!o.noTrail);
     c.toggle("lib-nolemma", o.inLemma === false);
     c.toggle("lib-noparse", o.inParse === false);
     s.setProperty("--lib-size", `${o.size}px`);
     s.setProperty("--lib-side", `${o.side || (onTablet() ? 236 : 270)}px`);
+    s.setProperty("--lib-side-in", o.sideIn ? `${o.sideIn}px` : "");
     this.spread();
     held.forEach(([r, a]) => r.stay(a)); // larger letters or a verse to the line: the same words stay in view
   }

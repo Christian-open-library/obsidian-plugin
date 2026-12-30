@@ -41,7 +41,7 @@ Object.assign(Reader.prototype, {
       return h("div.lib-keep", null, el, b);
     };
     const keepHit = (x, at) => keep(this.hitRow(x, ref, { at }), liveLink(x.ref), () => { const text = flat(x.text); return this.hitNote(x, text.slice(at ?? tasteAt(text, x, ref))); });
-    const keepDoc = (d, el) => { const said = el.querySelector(".lib-hit-p")?.textContent.trim(), link = d.path.startsWith("/") ? escMd(d.title) : `[[${d.path.replace(/\.md$/, "")}|${d.title.replace(/[[\]|]/g, " ").trim()}]]`; return said ? keep(el, link, () => `${asQuote(escMd(said))}\n>\n> — ${link}`) : el; };
+    const keepDoc = (d, el) => { const said = el.querySelector(".lib-hit-p")?.textContent.trim(), link = d.path.startsWith("/") ? escMd(d.title) : `[[${d.path.replace(/\.md$/, "")}|${d.title.replace(/[[\]|]/g, " ").trim()}]]`; return said && d.path !== SermonNote.find(this.app, ref)?.path ? keep(el, link, () => `${asQuote(escMd(said))}\n>\n> — ${link}`) : el; };
     const page = h("article.lib-guide", null, h("header", null, onTablet() ? kinds : h("h2", { text: GUIDES[which][0] }), which === "sermon" ? start : ""));
     const wait = h("p.lib-empty.lib-busy", { text: "Gathering…" });
     // Parts are set out in order at once and filled as each is ready.
