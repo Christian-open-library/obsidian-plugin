@@ -57,12 +57,13 @@ const BIBLES = [
   { id: "darby", name: "Darby Bible 1889", tag: "Darby" },
   { id: "douay", name: "Douay-Rheims Bible", tag: "Douay" },
   { id: "valera", name: "Reina-Valera 1909", tag: "RV1909", lang: "es" },
+  { id: "nbv", name: "Biblica® Open Nueva Biblia Viva 2008", tag: "NBV", lang: "es", joined: true },
   { id: "vulgate", name: _t("Latin Vulgate"), tag: _t("library|Vulgate") },
   { id: "orig", name: _t("Greek and Hebrew"), tag: _t("Greek"), orig: true },
   { id: "inter", name: _t("Interlinear"), tag: _t("Interlinear"), orig: true },
 ];
 const ALL_BIBLES = [...BIBLES], BIBLE = new Map(), BIBLE_ALIAS = new Map();
-const SET = new Set(["bsb", "kjv", "asv"]); // the free Bibles that come with their paragraphs and headings
+const SET = new Set(["bsb", "kjv", "asv", "nbv"]); // the free Bibles that come with their paragraphs and headings
 const LINKED = new Set(["bsb", "ylt"]);
 const HOME = ALL_BIBLES[0], { name: HOME_NAME, tag: HOME_TAG } = HOME; // the Bible a passage opens in, and the one whose verses are counted
 // The Berean Standard Bible is that one, under a name of its own here, so its second place on the list is taken off.
@@ -83,11 +84,19 @@ function allBibles() {
   Object.assign(HOME, { name: HOME_NAME, tag: HOME_TAG, file: "" });
   BIBLE.clear(); BIBLE_ALIAS.clear();
   for (const b of ALL_BIBLES) { BIBLE.set(b.id, b); BIBLE_ALIAS.set(b.id, b.id); }
-  for (const [k, v] of [["gnv", "geneva"], ["berean", "bsb"], ["greek", "orig"], ["hebrew", "orig"], ["interlinear", "inter"], ["dra", "douay"], ["dr", "douay"], ["rheims", "douay"], ["latin", "vulgate"], ["latina", "vulgate"], ["vulgata", "vulgate"], ["ginebra", "geneva"], ["griego", "orig"], ["hebreo", "orig"], ["interlineal", "inter"], ["dby", "darby"], ["rv1909", "valera"], ["rvr1909", "valera"], ["reina-valera", "valera"], ["spanish", "valera"]]) BIBLE_ALIAS.set(k, v);
+  for (const [k, v] of [["gnv", "geneva"], ["berean", "bsb"], ["greek", "orig"], ["hebrew", "orig"], ["interlinear", "inter"], ["dra", "douay"], ["dr", "douay"], ["rheims", "douay"], ["latin", "vulgate"], ["latina", "vulgate"], ["vulgata", "vulgate"], ["ginebra", "geneva"], ["griego", "orig"], ["hebreo", "orig"], ["interlineal", "inter"], ["dby", "darby"], ["rv1909", "valera"], ["rvr1909", "valera"], ["reina-valera", "valera"], ["spanish", "valera"], ["onbv", "nbv"]]) BIBLE_ALIAS.set(k, v);
 }
 allBibles();
 // Takes a version off every list when its text isn't on this computer.
 function without(id) { BIBLES.splice(BIBLES.findIndex((b) => b.id === id), 1); BIBLE.delete(id); for (const [k, v] of BIBLE_ALIAS) if (v === id) BIBLE_ALIAS.delete(k); }
+// In a Bible marked `joined` some verses stand together ("11–12"): the words are at the first of them, and the others are empty.
+// The first and the last of the verses that stand with this one. In every other Bible that is the verse itself.
+function together(verses, v) {
+  let a = v, z = v;
+  if (verses?.joined && v > 0 && v <= verses.length) { while (a > 1 && !verses[a - 1]) a--; while (z < verses.length && !verses[z]) z++; }
+  return [a, z];
+}
+const verseNumbers = (a, z) => (z > a ? `${a}–${z}` : String(a));
 const compared = () => ["prime", "kjv", "bsb", "asv"].filter((b) => BIBLE.has(b)).slice(0, 3);
 
 // ---------------------------------------------------------------- Bible books
@@ -881,14 +890,14 @@ class Library {
   }
   async bible(id) {
     if (id === "prime") return this.prime();
-    if (!this.bibles.has(id)) this.bibles.set(id, this.app.vault.adapter.read(this.asset(`bibles/${id}.json`)).then(JSON.parse));
+    if (!this.bibles.has(id)) this.bibles.set(id, this.app.vault.adapter.read(this.asset(`bibles/${id}.json`)).then(JSON.parse).then((books) => { if (BIBLE.get(id)?.joined) for (const verses of books.flat()) verses.joined = true; return books; }));
     return this.bibles.get(id);
   }
   async searchBible(id, terms, max = Infinity) {
     const books = await this.bible(id), hits = [];
     const run = (ts) => {
       const res = ts.map((t) => new RegExp(termSource(t), "i"));
-      books.forEach((chs, b) => chs.forEach((vs, c) => vs.forEach((t, v) => { if (t && res.every((r) => r.test(t))) hits.push({ book: b, chapter: c + 1, from: v + 1, to: v + 1, text: t }); })));
+      books.forEach((chs, b) => chs.forEach((vs, c) => vs.forEach((t, v) => { if (t && res.every((r) => r.test(t))) hits.push({ book: b, chapter: c + 1, from: v + 1, to: together(vs, v + 1)[1], text: t }); })));
     };
     run(terms);
     if (!hits.length && terms.length) run(openEnded(terms));
@@ -996,7 +1005,7 @@ class Library {
     for (let i = 0; i < at.length; i += 2) {
       const b = Math.floor(at[i] / 1e6), chapter = Math.floor(at[i] / 1000) % 1000, v = at[i] % 1000;
       if (b !== book) { W = await this.words(b); book = b; }
-      const text = (v && prime[b][chapter - 1]?.[v - 1]) || "", links = (v && (HOME.file || read !== "prime" ? home?.[b]?.[chapter - 1]?.[v - 1] : W.c[chapter - 1][v - 1][1])) || [], spans = [];
+      const page = prime[b][chapter - 1], text = (v && page?.[together(page, v)[0] - 1]) || "", links = (v && (HOME.file || read !== "prime" ? home?.[b]?.[chapter - 1]?.[v - 1] : W.c[chapter - 1][v - 1][1])) || [], spans = [];
       const ks = new Set(links.filter((x, j) => j % 2 === 0 && links[j + 1] === at[i + 1]));
       if (ks.size) for (const w of letterWords(text)) if (ks.has(w.k)) { const last = spans[spans.length - 1]; if (last && !/[^\s’'-]/.test(text.slice(last[1], w.s))) last[1] = w.e; else spans.push([w.s, w.e]); }
       const said = spans.map(([s, e]) => text.slice(s, e).replace(/[’']s$/, "")).join(" … "), as = said.toLowerCase();

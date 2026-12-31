@@ -58,7 +58,7 @@ class VersePeek {
     this.hide();
     this.el = el;
     const text = h("p.lib-peek-t"), go = (f) => (e) => { this.hide(); f(e).catch((err) => { console.error("Library: open from note", err); new Notice(_t("That couldn't be opened.")); }); };
-    for (let v = a; v <= z; v++) if (vs[v - 1]) text.append(z > a ? h("sup", { text: `${v} ` }) : "", `${vs[v - 1]} `);
+    for (let v = together(vs, a)[0]; v <= z; v++) if (vs[v - 1]) { const [n, m] = together(vs, v); text.append(z > a || m > n ? h("sup", { text: `${verseNumbers(n, m)} ` }) : "", `${vs[v - 1]} `); }
     if (more) text.append("…");
     this.card = h("div.lib-root.lib-peek", { onmouseenter: () => clearTimeout(this.hiding), onmouseleave: () => this.out() },
       h("p.lib-peek-r", null, h("b", { text: refText(ref) }), h("span", { text: BIBLE.get("prime").tag })), text,
@@ -122,7 +122,7 @@ class VerseSuggest extends (EditorSuggest || class {}) {
     if (!ref) return out;
     for (const b of BIBLES.filter((x) => !x.orig).slice(0, 5)) {
       const vs = (await this.plugin.lib.bible(b.id).catch(() => []))[ref.book]?.[ref.chapter - 1] || [];
-      if (vs[(ref.from || 1) - 1]) out.push({ ref, id: b.id, title: `${refText(ref)}, ${b.tag}`, text: vs[(ref.from || 1) - 1] });
+      const said = vs[together(vs, ref.from || 1)[0] - 1]; if (said) out.push({ ref, id: b.id, title: `${refText(ref)}, ${b.tag}`, text: said });
     }
     if (out.length) out.push({ ref, id: "", title: refText(ref), text: _t("Only the reference") });
     return out;

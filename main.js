@@ -5,9 +5,9 @@
 //   "view|All": "Todo"           a word for one file only; "plural|use" is for plural(n, "use")
 // Which language: what the reader chose here, or else the one Obsidian itself is in. It is one choice for each device, and
 // it is read once, when the plugin starts.
-// Until it is open to everyone, Spanish is on only where the link obsidian://christian-open-library-language?to=es was opened,
-// or idioma=es was typed in the search box (idioma=en turns it off). A link like that can't be pressed in a message or a note, nor opened by every phone.
-const LANGUAGE_KEPT = "christian-open-library-language", SPANISH_KEPT = "christian-open-library-spanish", SPANISH_OPEN = false;
+// The choice is in the setup guide and in the settings. idioma=es typed in the search box makes it too (idioma=en for English), and so does the
+// link obsidian://christian-open-library-language?to=es. A link like that can't be pressed in a message or a note, nor opened by every phone.
+const LANGUAGE_KEPT = "christian-open-library-language", SPANISH_KEPT = "christian-open-library-spanish", SPANISH_OPEN = true;
 const LANGUAGE_ASKED = /^(?:obsidian:\/\/christian-open-library-language\?to|idioma) ?= ?(es|en)$/i;
 const spanishOn = () => { try { return SPANISH_OPEN || window.localStorage.getItem(SPANISH_KEPT) === "on"; } catch { return SPANISH_OPEN; } };
 const obsidianLang = () => { try { return spanishOn() && /^es\b/i.test(require("obsidian").getLanguage?.() || window.localStorage.getItem("language") || "") ? "es" : "en"; } catch { return "en"; } };
@@ -183,7 +183,7 @@ const ES = {
   "{0} files. It updates by itself; rebuild it only if a search seems to miss something.": "{0} archivos. Se actualiza solo; reconstrúyelo únicamente si parece que a una búsqueda le falta algo.",
   "Rebuild": "Reconstruir",
   "Credits": "Créditos",
-  "Berean Standard Bible: in the public domain, berean.bible. The other Bibles are in the public domain; in the United Kingdom the rights in the King James Version belong to the Crown. The BSB, King James and American Standard texts come from eBible.org, the others from CrossWire. Greek and Hebrew texts and lexicons by Tyndale House, Cambridge, and STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted for this plugin. The links between the words of the Berean and Young's Bibles and the Greek and Hebrew from Clear Bible's Alignments (github.com/Clear-Bible/Alignments), CC BY 4.0, reworked for this plugin. Hebrew definitions from James Strong's dictionary (1890), as prepared by OpenScriptures (CC BY 4.0). Cross-references from openbible.info, CC BY. Spanish word meanings from the dictionaries of Biblical Greek and Hebrew © United Bible Societies (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, shortened and joined with the wording of the Reina-Valera of 1909 for this plugin, under the same license.": "Berean Standard Bible: de dominio público, berean.bible. Las otras Biblias son de dominio público; en el Reino Unido los derechos de la King James Version pertenecen a la Corona. Los textos de la BSB, la King James y la American Standard vienen de eBible.org, y los demás de CrossWire. Textos y léxicos griegos y hebreos de Tyndale House, Cambridge, y STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, con otro formato para este complemento. Los enlaces entre las palabras de las Biblias Berean y Young y el griego y el hebreo vienen de Alignments, de Clear Bible (github.com/Clear-Bible/Alignments), CC BY 4.0, adaptados para este complemento. Definiciones hebreas del diccionario de James Strong (1890), preparadas por OpenScriptures (CC BY 4.0). Referencias cruzadas de openbible.info, CC BY. Los significados en español vienen de los diccionarios de griego y hebreo bíblicos © Sociedades Bíblicas Unidas (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, abreviados y unidos a las palabras de la Reina-Valera de 1909 para este complemento, bajo la misma licencia.",
+  "Berean Standard Bible: in the public domain, berean.bible. The other Bibles but the Nueva Biblia Viva are in the public domain; in the United Kingdom the rights in the King James Version belong to the Crown. The BSB, King James, American Standard and Spanish texts come from eBible.org, the others from CrossWire. Greek and Hebrew texts and lexicons by Tyndale House, Cambridge, and STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted for this plugin. The links between the words of the Berean and Young's Bibles and the Greek and Hebrew from Clear Bible's Alignments (github.com/Clear-Bible/Alignments), CC BY 4.0, reworked for this plugin. Hebrew definitions from James Strong's dictionary (1890), as prepared by OpenScriptures (CC BY 4.0). Cross-references from openbible.info, CC BY. Spanish word meanings from the dictionaries of Biblical Greek and Hebrew © United Bible Societies (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, shortened and joined with the wording of the Reina-Valera of 1909 for this plugin, under the same license.": "Berean Standard Bible: de dominio público, berean.bible. Las otras Biblias, salvo la Nueva Biblia Viva, son de dominio público; en el Reino Unido los derechos de la King James Version pertenecen a la Corona. Los textos de la BSB, la King James, la American Standard y las dos Biblias en español vienen de eBible.org, y los demás de CrossWire. Textos y léxicos griegos y hebreos de Tyndale House, Cambridge, y STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, con otro formato para este complemento. Los enlaces entre las palabras de las Biblias Berean y Young y el griego y el hebreo vienen de Alignments, de Clear Bible (github.com/Clear-Bible/Alignments), CC BY 4.0, adaptados para este complemento. Definiciones hebreas del diccionario de James Strong (1890), preparadas por OpenScriptures (CC BY 4.0). Referencias cruzadas de openbible.info, CC BY. Los significados en español vienen de los diccionarios de griego y hebreo bíblicos © Sociedades Bíblicas Unidas (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, abreviados y unidos a las palabras de la Reina-Valera de 1909 para este complemento, bajo la misma licencia.",
   "Recent searches": "Búsquedas recientes",
   "Clear": "Borrar",
   "Recent searches cleared": "Se borraron las búsquedas recientes",
@@ -1141,6 +1141,8 @@ const ES = {
   "1898, word for word": "1898, en inglés, palabra por palabra",
   "1599, in its old spelling": "1599, en inglés con su ortografía antigua",
   "Catholic, Challoner's revision. The 66 books": "Católica, en inglés, revisión de Challoner. Los 66 libros",
+  "2008, in Spanish, easy to read": "2008, en español, fácil de leer",
+  "Biblica® Open Nueva Biblia Viva™, Copyright © 2006, 2008 by Biblica, Inc., CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). “Biblica” is a trademark registered in the United States Patent and Trademark Office by Biblica, Inc. Used with permission. The original Work by its copyright holders is available for free at www.biblica.com and open.bible. Put into this plugin's own file format, under the same license, which Biblica has not endorsed: the words are unchanged, the tables in Numbers are set as lines and small capitals as capitals.": "Biblica® Open Nueva Biblia Viva™, Copyright © 2006, 2008 by Biblica, Inc., CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). “Biblica” es una marca registrada en la oficina de Patentes y Marcas de los Estados Unidos por Biblica, Inc. Usado con permiso. La obra original de los titulares de los derechos está disponible gratis en www.biblica.com y open.bible. Está en el formato propio de este complemento, bajo la misma licencia, y Biblica no lo respalda: las palabras no cambian, las tablas de Números van en líneas y las versalitas en mayúsculas.",
   "1909, in Spanish": "1909, en español",
   "Clementine edition. The 66 books": "Edición clementina, en latín. Los 66 libros",
   "nothing is called {0}": "nada se llama {0}",
@@ -1270,6 +1272,10 @@ const ES = {
   "A new sermon note now has the date of the coming Sunday. You can change it.": "Una nota de sermón nueva lleva ahora la fecha del próximo domingo. Puedes cambiarla.",
   "news|Spanish": "Español",
   "The Reina-Valera of 1909 is under Bibles in the settings. You can also type a passage in Spanish, like Juan 3:16.": "La Reina-Valera de 1909 está en los ajustes, en Biblias. También puedes escribir un pasaje en español, como Juan 3:16.",
+  "In Spanish": "En español",
+  "The Library's menus and pages can be in Spanish. If Obsidian is in Spanish, they are already. If not, choose it under \"Language / Idioma\" in the settings.": "Los menús y las páginas de la Biblioteca pueden estar en español. Si Obsidian está en español, ya lo están. Si no, elígelo en los ajustes, en «Idioma / Language».",
+  "A Bible in today's Spanish": "Una Biblia en el español de hoy",
+  "The Nueva Biblia Viva of 2008 is easy to read. It is under Bibles in the settings, beside the Reina-Valera of 1909.": "La Nueva Biblia Viva de 2008 es fácil de leer. Está en los ajustes, en Biblias, junto a la Reina-Valera de 1909.",
   "What's new": "Novedades",
   "Version {0}": "Versión {0}",
   "See what's new": "Ver las novedades",
@@ -1309,7 +1315,7 @@ const EDITION = {
     { id: "other", label: _t("Other notes"), short: _t("edition|Other"), folders: [""] }, // "" is a note in no folder
   ],
   packs: "https://github.com/Christian-open-library/obsidian-plugin/releases/download/bibles", // where Bibles are added from
-  credits: _t("Berean Standard Bible: in the public domain, berean.bible. The other Bibles are in the public domain; in the United Kingdom the rights in the King James Version belong to the Crown. The BSB, King James and American Standard texts come from eBible.org, the others from CrossWire. Greek and Hebrew texts and lexicons by Tyndale House, Cambridge, and STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted for this plugin. The links between the words of the Berean and Young's Bibles and the Greek and Hebrew from Clear Bible's Alignments (github.com/Clear-Bible/Alignments), CC BY 4.0, reworked for this plugin. Hebrew definitions from James Strong's dictionary (1890), as prepared by OpenScriptures (CC BY 4.0). Cross-references from openbible.info, CC BY. Spanish word meanings from the dictionaries of Biblical Greek and Hebrew © United Bible Societies (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, shortened and joined with the wording of the Reina-Valera of 1909 for this plugin, under the same license."),
+  credits: _t("Berean Standard Bible: in the public domain, berean.bible. The other Bibles but the Nueva Biblia Viva are in the public domain; in the United Kingdom the rights in the King James Version belong to the Crown. The BSB, King James, American Standard and Spanish texts come from eBible.org, the others from CrossWire. Greek and Hebrew texts and lexicons by Tyndale House, Cambridge, and STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted for this plugin. The links between the words of the Berean and Young's Bibles and the Greek and Hebrew from Clear Bible's Alignments (github.com/Clear-Bible/Alignments), CC BY 4.0, reworked for this plugin. Hebrew definitions from James Strong's dictionary (1890), as prepared by OpenScriptures (CC BY 4.0). Cross-references from openbible.info, CC BY. Spanish word meanings from the dictionaries of Biblical Greek and Hebrew © United Bible Societies (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, shortened and joined with the wording of the Reina-Valera of 1909 for this plugin, under the same license."),
   meaning: false, // searching by meaning, through Miyo: off until someone who has it turns it on
   setup: true, // the setup guide opens by itself the first time
   parts: [],
@@ -1323,6 +1329,7 @@ const PACKS = {
   "douay": { "size": 1219513, "sha": "3fc5987cf3b1fa93798a8dfaa459f4fec590729e92f03126eadbe7067882c098" },
   "geneva": { "size": 1242027, "sha": "ac5210df8ed8454315d4e66e0e9fad175ad3e394c86ecec641611554c441a000" },
   "kjv": { "size": 1327152, "sha": "a2d2b23b7eeae7b3372b6299393ddc466ed0b0e503844ea21051e14b96d980ef" },
+  "nbv": { "size": 1421503, "sha": "155779852e04c2a8f752b5b3a7015e593ada8f6dc9310458ddd9ebd0d816f72a" },
   "valera": { "size": 1240758, "sha": "c98409a5a71dcd0114da00dc37f1a87177e73fa34af6a28a3d1f68d94544156f" },
   "vulgate": { "size": 1204436, "sha": "ee04374e583eb6985214d351c2411892bf9c1878963f573e5e740ac050c30250" },
   "webster": { "size": 1239870, "sha": "5010eaf8deb24249c52ca1fe793bd7c3cdae6c161c5cedf4d6885a6322202518" },
@@ -1390,12 +1397,13 @@ const BIBLES = [
   { id: "darby", name: "Darby Bible 1889", tag: "Darby" },
   { id: "douay", name: "Douay-Rheims Bible", tag: "Douay" },
   { id: "valera", name: "Reina-Valera 1909", tag: "RV1909", lang: "es" },
+  { id: "nbv", name: "Biblica® Open Nueva Biblia Viva 2008", tag: "NBV", lang: "es", joined: true },
   { id: "vulgate", name: _t("Latin Vulgate"), tag: _t("library|Vulgate") },
   { id: "orig", name: _t("Greek and Hebrew"), tag: _t("Greek"), orig: true },
   { id: "inter", name: _t("Interlinear"), tag: _t("Interlinear"), orig: true },
 ];
 const ALL_BIBLES = [...BIBLES], BIBLE = new Map(), BIBLE_ALIAS = new Map();
-const SET = new Set(["bsb", "kjv", "asv"]); // the free Bibles that come with their paragraphs and headings
+const SET = new Set(["bsb", "kjv", "asv", "nbv"]); // the free Bibles that come with their paragraphs and headings
 const LINKED = new Set(["bsb", "ylt"]);
 const HOME = ALL_BIBLES[0], { name: HOME_NAME, tag: HOME_TAG } = HOME; // the Bible a passage opens in, and the one whose verses are counted
 // The Berean Standard Bible is that one, under a name of its own here, so its second place on the list is taken off.
@@ -1416,11 +1424,19 @@ function allBibles() {
   Object.assign(HOME, { name: HOME_NAME, tag: HOME_TAG, file: "" });
   BIBLE.clear(); BIBLE_ALIAS.clear();
   for (const b of ALL_BIBLES) { BIBLE.set(b.id, b); BIBLE_ALIAS.set(b.id, b.id); }
-  for (const [k, v] of [["gnv", "geneva"], ["berean", "bsb"], ["greek", "orig"], ["hebrew", "orig"], ["interlinear", "inter"], ["dra", "douay"], ["dr", "douay"], ["rheims", "douay"], ["latin", "vulgate"], ["latina", "vulgate"], ["vulgata", "vulgate"], ["ginebra", "geneva"], ["griego", "orig"], ["hebreo", "orig"], ["interlineal", "inter"], ["dby", "darby"], ["rv1909", "valera"], ["rvr1909", "valera"], ["reina-valera", "valera"], ["spanish", "valera"]]) BIBLE_ALIAS.set(k, v);
+  for (const [k, v] of [["gnv", "geneva"], ["berean", "bsb"], ["greek", "orig"], ["hebrew", "orig"], ["interlinear", "inter"], ["dra", "douay"], ["dr", "douay"], ["rheims", "douay"], ["latin", "vulgate"], ["latina", "vulgate"], ["vulgata", "vulgate"], ["ginebra", "geneva"], ["griego", "orig"], ["hebreo", "orig"], ["interlineal", "inter"], ["dby", "darby"], ["rv1909", "valera"], ["rvr1909", "valera"], ["reina-valera", "valera"], ["spanish", "valera"], ["onbv", "nbv"]]) BIBLE_ALIAS.set(k, v);
 }
 allBibles();
 // Takes a version off every list when its text isn't on this computer.
 function without(id) { BIBLES.splice(BIBLES.findIndex((b) => b.id === id), 1); BIBLE.delete(id); for (const [k, v] of BIBLE_ALIAS) if (v === id) BIBLE_ALIAS.delete(k); }
+// In a Bible marked `joined` some verses stand together ("11–12"): the words are at the first of them, and the others are empty.
+// The first and the last of the verses that stand with this one. In every other Bible that is the verse itself.
+function together(verses, v) {
+  let a = v, z = v;
+  if (verses?.joined && v > 0 && v <= verses.length) { while (a > 1 && !verses[a - 1]) a--; while (z < verses.length && !verses[z]) z++; }
+  return [a, z];
+}
+const verseNumbers = (a, z) => (z > a ? `${a}–${z}` : String(a));
 const compared = () => ["prime", "kjv", "bsb", "asv"].filter((b) => BIBLE.has(b)).slice(0, 3);
 
 // ---------------------------------------------------------------- Bible books
@@ -2214,14 +2230,14 @@ class Library {
   }
   async bible(id) {
     if (id === "prime") return this.prime();
-    if (!this.bibles.has(id)) this.bibles.set(id, this.app.vault.adapter.read(this.asset(`bibles/${id}.json`)).then(JSON.parse));
+    if (!this.bibles.has(id)) this.bibles.set(id, this.app.vault.adapter.read(this.asset(`bibles/${id}.json`)).then(JSON.parse).then((books) => { if (BIBLE.get(id)?.joined) for (const verses of books.flat()) verses.joined = true; return books; }));
     return this.bibles.get(id);
   }
   async searchBible(id, terms, max = Infinity) {
     const books = await this.bible(id), hits = [];
     const run = (ts) => {
       const res = ts.map((t) => new RegExp(termSource(t), "i"));
-      books.forEach((chs, b) => chs.forEach((vs, c) => vs.forEach((t, v) => { if (t && res.every((r) => r.test(t))) hits.push({ book: b, chapter: c + 1, from: v + 1, to: v + 1, text: t }); })));
+      books.forEach((chs, b) => chs.forEach((vs, c) => vs.forEach((t, v) => { if (t && res.every((r) => r.test(t))) hits.push({ book: b, chapter: c + 1, from: v + 1, to: together(vs, v + 1)[1], text: t }); })));
     };
     run(terms);
     if (!hits.length && terms.length) run(openEnded(terms));
@@ -2329,7 +2345,7 @@ class Library {
     for (let i = 0; i < at.length; i += 2) {
       const b = Math.floor(at[i] / 1e6), chapter = Math.floor(at[i] / 1000) % 1000, v = at[i] % 1000;
       if (b !== book) { W = await this.words(b); book = b; }
-      const text = (v && prime[b][chapter - 1]?.[v - 1]) || "", links = (v && (HOME.file || read !== "prime" ? home?.[b]?.[chapter - 1]?.[v - 1] : W.c[chapter - 1][v - 1][1])) || [], spans = [];
+      const page = prime[b][chapter - 1], text = (v && page?.[together(page, v)[0] - 1]) || "", links = (v && (HOME.file || read !== "prime" ? home?.[b]?.[chapter - 1]?.[v - 1] : W.c[chapter - 1][v - 1][1])) || [], spans = [];
       const ks = new Set(links.filter((x, j) => j % 2 === 0 && links[j + 1] === at[i + 1]));
       if (ks.size) for (const w of letterWords(text)) if (ks.has(w.k)) { const last = spans[spans.length - 1]; if (last && !/[^\s’'-]/.test(text.slice(last[1], w.s))) last[1] = w.e; else spans.push([w.s, w.e]); }
       const said = spans.map(([s, e]) => text.slice(s, e).replace(/[’']s$/, "")).join(" … "), as = said.toLowerCase();
@@ -2751,7 +2767,7 @@ async function runBlocks(lib, id, run, prime, cut) {
         continue;
       }
       const t = (words ? origText(words, toks) : text[b][c - 1][v - 1] || "").slice(w[0], w[1]).trim();
-      if (t) line.bits.push({ num: v, c }, { t });
+      if (t) line.bits.push({ num: v, to: words ? v : together(text[b][c - 1], v)[1], c }, { t });
     }
     if (rows.length) out.push({ kind: "table", rows });
     if (line.bits.length) out.push({ kind: "text", lines: [line] });
@@ -2775,10 +2791,10 @@ function layOut(blocks, how) {
   return out;
 }
 function writeRun(blocks, run, id, how, notes) {
-  const a = uncode(run.lo), z = uncode(run.hi), one = run.lo === run.hi, lang = BIBLE.get(id).orig ? (a.book > 38 ? "el" : "he") : "";
+  const a = uncode(run.lo), z = uncode(run.hi), one = run.lo === run.hi || (BIBLE.get(id).joined && blocks.length === 1 && blocks[0].lines?.length === 1 && blocks[0].lines[0].bits.filter((x) => x.num).length === 1), lang = BIBLE.get(id).orig ? (a.book > 38 ? "el" : "he") : "";
   const html = [], text = [], md = [], attr = lang === "he" ? ' lang="he" dir="rtl"' : lang ? ` lang="${lang}"` : "";
   let chapter = a.chapter;
-  const label = (p) => { const s = p.c === chapter ? String(p.num) : `${p.c}:${p.num}`; chapter = p.c; return s; };
+  const label = (p) => { const n = verseNumbers(p.num, p.to), s = p.c === chapter ? n : `${p.c}:${n}`; chapter = p.c; return s; };
   for (const x of layOut(blocks, how)) {
     if (x.kind === "head" || x.kind === "sub") {
       const t = x.kind === "head" ? "b" : "i";
@@ -2821,11 +2837,17 @@ function writeRun(blocks, run, id, how, notes) {
   }
   return { html: html.join(""), text: text.join("\n\n"), md: md.join("\n\n") };
 }
+// A passage that begins or ends inside verses that stand together takes in all of them.
+async function wholeRun(lib, id, run) {
+  if (!BIBLE.get(id).joined) return run;
+  const text = await lib.bible(id), end = (x, i) => { const p = uncode(x); return code(p.book, p.chapter, together(text[p.book]?.[p.chapter - 1], p.v)[i]); };
+  return { lo: end(run.lo, 0), hi: end(run.hi, 1) };
+}
 // ids: versions, in order. runs: passages. cut: for chosen words, which part of each verse.
 async function compose(lib, ids, runs, how, cut) {
   const prime = await lib.prime(), notes = [], parts = [];
-  for (const run of runs) for (const id of ids) {
-    const blocks = await runBlocks(lib, id, run, prime, cut);
+  for (const part of runs) for (const id of ids) {
+    const run = await wholeRun(lib, id, part), blocks = await runBlocks(lib, id, run, prime, cut);
     if (blocks.some((x) => x.kind === "text" || x.kind === "table")) parts.push(writeRun(blocks, run, id, how, notes));
   }
   if (!parts.length) return null;
@@ -2873,6 +2895,12 @@ class Copying {
   get runs() { return verseRuns(this.codes, this.prime); }
   get label() { return runsText(this.runs); }
   has(sec, v) { return this.codes.has(code(sec.book, sec.chapter, v)); }
+  // This verse, and the ones it stands together with in the Bible on the page: they are chosen as one.
+  with(x) {
+    const p = uncode(x), sec = this.reader.bibles.length === 1 && this.reader.sections.find((s) => s.book === p.book && s.chapter === p.chapter), [a, z] = sec ? together(sec.texts[0].verses, p.v) : [p.v, p.v];
+    return Array.from({ length: z - a + 1 }, (_, i) => code(p.book, p.chapter, a + i));
+  }
+  choose(codes) { this.codes = new Set([...codes].flatMap((x) => this.with(x))); }
 
   // ---- whole verses
 
@@ -2881,8 +2909,8 @@ class Copying {
   pick(sec, v, how, id) {
     const x = code(sec.book, sec.chapter, v), same = !this.from || uncode(this.from).book * 1000 + uncode(this.from).chapter === sec.book * 1000 + sec.chapter;
     if (id) this.id = id;
-    if (how === "run" && this.from && this.codes.size && (this.prime || same)) this.codes = new Set(versesBetween(this.prime || [], this.from, x));
-    else if (how === "add" && this.codes.has(x)) { this.codes.delete(x); this.from = Math.max(0, ...this.codes); } else { if (how !== "add") this.codes.clear(); this.codes.add(x); this.from = x; }
+    if (how === "run" && this.from && this.codes.size && (this.prime || same)) this.choose(versesBetween(this.prime || [], this.from, x));
+    else if (how === "add" && this.codes.has(x)) { for (const y of this.with(x)) this.codes.delete(y); this.from = Math.max(0, ...this.codes); } else { if (how !== "add") this.codes.clear(); this.choose([...this.codes, x]); this.from = x; }
     this.show();
     if (!this.codes.size) return null;
     const at = this.codes.has(x) ? x : this.from, p = uncode(at), home = this.reader.sections.find((s) => s.book === p.book && s.chapter === p.chapter);
@@ -3055,7 +3083,7 @@ class Copying {
     const at = this.verseNear(x, y) || d.at || d, whole = d.number || at.v !== d.v || at.sec !== d.sec;
     if (whole && !(d.whole && d.at?.v === at.v && d.at?.sec === at.sec)) {
       const a = code(d.sec.book, d.sec.chapter, d.v), z = code(at.sec.book, at.sec.chapter, at.v);
-      this.codes = new Set(this.prime || at.sec === d.sec ? versesBetween(this.prime || [], a, z) : [a]);
+      this.choose(this.prime || at.sec === d.sec ? versesBetween(this.prime || [], a, z) : [a]);
       this.show();
     } else if (!whole && d.whole) { this.codes.clear(); this.show(); }
     d.at = at; d.whole = whole;
@@ -3518,14 +3546,17 @@ class Reader {
     this.quiet = performance.now() + 500; // our own scrolling is not the reader's
     this.pageEl.scrollTop = 0;
     if (p.from) {
-      first.el.querySelectorAll("[data-v]").forEach((el) => { if (+el.dataset.v >= p.from && +el.dataset.v <= p.to) el.classList.add("lib-found"); });
+      const from = this.standsAt(first, p.from); first.el.querySelectorAll("[data-v]").forEach((el) => { if (+el.dataset.v >= from && +el.dataset.v <= p.to) el.classList.add("lib-found"); });
       this.scrollTo(first, p.from, 0.16);
     } else if (p.at > 1) this.scrollTo(first, p.at, 0.02);
     await this.grow(1);
     this.lib.linkSoon(this.bibles);
     if (live() && p.from) this.scrollTo(first, p.from, 0.16); // a verse near the end needed the next chapter below it
   }
+  // On a page of one Bible, the verse whose number is there: 11 for 12, where 11 and 12 stand together.
+  standsAt(sec, v) { return sec.texts.length === 1 ? together(sec.texts[0].verses, v)[0] : v; }
   scrollTo(sec, v, share) {
+    const near = Math.min(v, ...sec.texts.map((t) => together(t.verses, v)[0])); v = sec.texts.length > 1 && v - near > 3 ? v : near; // side by side too, unless they are many
     const el = sec.el.querySelector(`.lib-vn[data-v="${v}"], .lib-num[data-v="${v}"], .lib-row[data-v="${v}"]`), box = this.pageEl.getBoundingClientRect();
     if (el) this.pageEl.scrollTop += el.getBoundingClientRect().top - box.top - Math.max(box.height * share, this.headOf(sec) + 6);
   }
@@ -3539,7 +3570,7 @@ class Reader {
     const sec = { book: b, chapter: c, detail, sets, words, page: ids[0] === "prime" && detail ? detail : sets.find((x) => x?.notes.size || x?.verses.some((v) => v.xrefs.length)) || sets[0] };
     sec.texts = ids.map((id, i) => ({ id, verses: texts[i]?.[b]?.[c - 1] || [] }));
     if (ids.length > 1) sec.el = this.columns(sec, ids.includes("prime"));
-    else sec.el = sets[0] ? this.typeset({ chapter: c, detail: sets[0], lang: this.lib.ownBible(ids[0]) ? BIBLE.get(ids[0]).lang || "" : BIBLE.get(ids[0])?.net ? this.lib.online.get(ids[0]).about.lang : "en" }) : this.columns(sec, ids[0] === "prime");
+    else sec.el = sets[0] ? this.typeset({ chapter: c, detail: sets[0], lang: this.lib.ownBible(ids[0]) ? BIBLE.get(ids[0]).lang || "" : BIBLE.get(ids[0])?.net ? this.lib.online.get(ids[0]).about.lang : BIBLE.get(ids[0]).lang || "en" }) : this.columns(sec, ids[0] === "prime");
     sec.el.dataset.b = b;
     sec.el.dataset.c = c;
     this.copying.show(sec);
@@ -3635,7 +3666,7 @@ class Reader {
         if (!buf) return;
         const to = holder();
         if (!numbered) {
-          to.append(vi === 0 && v.v < 3 ? h("b.lib-num", { "data-v": v.v, "aria-label": _t("Chapter {0}", chapter), text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: String(v.v) }), ...held);
+          to.append(vi === 0 && v.v < 3 ? h("b.lib-num", { "data-v": v.v, "aria-label": _t("Chapter {0}", chapter), text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: verseNumbers(v.v, v.to) }), vi === 0 && v.v < 3 && v.to > v.v ? h("sup.lib-vn", { "data-v": v.v, text: verseNumbers(v.v, v.to) }) : "", ...held);
           numbered = true;
         }
         to.append(h(`span.lib-v${red ? ".lib-woc" : ""}${added ? ".lib-added" : ""}`, { "data-v": v.v, text: buf }));
@@ -3692,7 +3723,7 @@ class Reader {
     for (let v = 1; v <= max; v++) {
       if (heads) for (const x of heads.verses.find((d) => d.v === v)?.heads || []) if (!(titled && x.kind === "sub")) grid.append(h(x.kind === "head" ? "h3.lib-head" : `p.lib-${x.kind}`, { text: x.text }));
       grid.append(h("div.lib-row", { "data-v": v }, h("span.lib-vn", { "data-v": v, text: String(v) }),
-        texts.map((c) => (BIBLE.get(c.id).orig ? cell(c.id, W[v - 1]?.[0]) : h("p", { ...(c.verses.length ? tongue(BIBLE.get(c.id).lang) : null), "data-tag": n > 1 ? BIBLE.get(c.id).tag : null, text: c.verses[v - 1] || (v === 1 && !c.verses.length ? _t("This Bible doesn't have {0} {1}.", bookName(book), chapter) : "") })))));
+        texts.map((c) => (BIBLE.get(c.id).orig ? cell(c.id, W[v - 1]?.[0]) : h("p", { ...(c.verses.length ? tongue(BIBLE.get(c.id).lang) : null), "data-tag": n > 1 && together(c.verses, v)[0] === v ? BIBLE.get(c.id).tag : null, "data-with": together(c.verses, v)[0] === v && together(c.verses, v)[1] > v ? verseNumbers(...together(c.verses, v)) : null, text: c.verses[v - 1] || (v === 1 && !c.verses.length ? _t("This Bible doesn't have {0} {1}.", bookName(book), chapter) : "") })))));
     }
     return grid;
   }
@@ -3758,7 +3789,7 @@ class Reader {
   // quiet: chosen by dragging, so the small bar comes up and the details under the page stay away
   selectVerse(sec, v, how, toks, id, quiet) {
     const s = this.sel;
-    if (!how && s && s.sec === sec && s.from === v && s.to === v && this.copying.codes.size === 1 && String(s.toks || "") === String(toks || "")) return this.closeTray();
+    if (!how && s && s.sec === sec && s.from === v && this.copying.codes.size === this.copying.with(code(sec.book, sec.chapter, v)).length && s.to === s.from + this.copying.codes.size - 1 && String(s.toks || "") === String(toks || "")) return this.closeTray();
     const part = this.copying.pick(sec, v, how, id);
     if (!part) return this.closeTray();
     this.sel = { ...part, toks: toks?.length ? toks : null, at: v, id: id || this.bibles[0] };
@@ -4473,7 +4504,7 @@ class LibraryView extends ItemView {
   hidePop() { clearTimeout(this.popping); if (this.popEl) this.popEl.hidden = true; }
   // The words of the Bible being read, or of the home Bible where that one doesn't have the verse.
   refRow(x, prime, home = prime) {
-    const has = prime[x.book]?.[x.chapter - 1]?.[(x.from || 1) - 1];
+    const all = prime[x.book]?.[x.chapter - 1], has = all?.[together(all, x.from || 1)[0] - 1];
     return h("button.lib-x", { type: "button", onclick: (e) => { this.hidePop(); this.go({ kind: "bible", ...x }, { newTab: Keymap.isModEvent(e) }); } }, h("b", { text: refText(x) }), h("span", { text: verseText(has ? prime : home, x, 2) }));
   }
 
@@ -4702,8 +4733,8 @@ function joinRefs(xs) {
   return refs;
 }
 function verseText(prime, r, max) {
-  const all = prime[r.book]?.[r.chapter - 1] || [], from = r.from || 1, to = r.from ? r.to : all.length;
-  return all.slice(from - 1, Math.min(to, from + max - 1)).join(" ") + (to > from + max - 1 ? " …" : "");
+  const all = prime[r.book]?.[r.chapter - 1] || [], from = together(all, r.from || 1)[0], to = r.from ? r.to : all.length;
+  return all.slice(from - 1, Math.min(to, from + max - 1)).filter((t) => t || !all.joined).join(" ") + (to > from + max - 1 ? " …" : "");
 }
 function boldAt(text, spans) {
   const out = [];
@@ -4897,7 +4928,7 @@ class LibrarySettings extends PluginSettingTab {
     shelfSettings(el, this);
     new Setting(el).setName(_t("Index")).setDesc(_t("{0} files. It updates by itself; rebuild it only if a search seems to miss something.", nf.format(lib.recs.size)))
       .addButton((b) => b.setButtonText(_t("Rebuild")).onClick(async () => { b.setDisabled(true); await lib.rebuild(); this.display(); }));
-    new Setting(el).setName(_t("Credits")).setDesc(EDITION.credits);
+    new Setting(el).setName(_t("Credits")).setDesc(`${EDITION.credits} ${NBV_CREDIT}`);
     new Setting(el).setName(_t("Recent searches")).addButton((b) => b.setButtonText(_t("Clear")).onClick(() => { this.plugin.data.recent = []; this.plugin.keep(); new Notice(_t("Recent searches cleared")); }));
   }
 }
@@ -7060,7 +7091,7 @@ Object.assign(Reader.prototype, {
     const docRow = (d) => keepDoc(d, row(d.title, dayText(d.date), [d.author, d.part ? _t("Part {0}", d.part) : ""].filter(Boolean).join(" · "), d.snippet ? marked(d.snippet, []) : "", (mod) => view.go({ kind: "doc", path: d.path, at: d.best ? d.best.at : 0, hits: d.hits, terms: [], ref }, { newTab: mod })));
     const found = (src, r = ref) => lib.searchDocs({ terms: [], ref: r }, src, live, () => {}).then((x) => (x || []).filter((d) => d.hits.length || d.score >= 100).sort((a, b) => b.score - a.score || (a.date < b.date ? 1 : -1)));
 
-    const verses = async () => { const t = await text(read); return [h("p.lib-guide-v", { role: "button", title: _t("Read it in the Bible"), onclick: () => view.go({ kind: "bible", ...ref }) }, nums.slice(0, 12).flatMap((v) => [h("sup", { text: String(v) }), `${t[v - 1] || ""} `]), nums.length > 12 ? "…" : "")]; };
+    const verses = async () => { const t = await text(read); return [h("p.lib-guide-v", { role: "button", title: _t("Read it in the Bible"), onclick: () => view.go({ kind: "bible", ...ref }) }, nums.slice(0, 12).flatMap((v, i) => { const [a, z] = together(t, v); return i && a < v ? [] : [h("sup", { text: verseNumbers(a, z) }), `${t[a - 1] || ""} `]; }), nums.length > 12 ? "…" : "")]; };
 
     // The commentaries on it, each opened at the passage. The reader's own come first and show how they begin there.
     const commentaries = async () => {
@@ -8331,7 +8362,7 @@ class VersePeek {
     this.hide();
     this.el = el;
     const text = h("p.lib-peek-t"), go = (f) => (e) => { this.hide(); f(e).catch((err) => { console.error("Library: open from note", err); new Notice(_t("That couldn't be opened.")); }); };
-    for (let v = a; v <= z; v++) if (vs[v - 1]) text.append(z > a ? h("sup", { text: `${v} ` }) : "", `${vs[v - 1]} `);
+    for (let v = together(vs, a)[0]; v <= z; v++) if (vs[v - 1]) { const [n, m] = together(vs, v); text.append(z > a || m > n ? h("sup", { text: `${verseNumbers(n, m)} ` }) : "", `${vs[v - 1]} `); }
     if (more) text.append("…");
     this.card = h("div.lib-root.lib-peek", { onmouseenter: () => clearTimeout(this.hiding), onmouseleave: () => this.out() },
       h("p.lib-peek-r", null, h("b", { text: refText(ref) }), h("span", { text: BIBLE.get("prime").tag })), text,
@@ -8395,7 +8426,7 @@ class VerseSuggest extends (EditorSuggest || class {}) {
     if (!ref) return out;
     for (const b of BIBLES.filter((x) => !x.orig).slice(0, 5)) {
       const vs = (await this.plugin.lib.bible(b.id).catch(() => []))[ref.book]?.[ref.chapter - 1] || [];
-      if (vs[(ref.from || 1) - 1]) out.push({ ref, id: b.id, title: `${refText(ref)}, ${b.tag}`, text: vs[(ref.from || 1) - 1] });
+      const said = vs[together(vs, ref.from || 1)[0] - 1]; if (said) out.push({ ref, id: b.id, title: `${refText(ref)}, ${b.tag}`, text: said });
     }
     if (out.length) out.push({ ref, id: "", title: refText(ref), text: _t("Only the reference") });
     return out;
@@ -10101,8 +10132,10 @@ const FREE = [
   ["bsb", "Berean Standard Bible", _t("Modern English, 2023")], ["kjv", "King James Version", "1769"],
   ["asv", "American Standard Version", "1901"], ["ylt", "Young's Literal Translation", _t("1898, word for word")], ["geneva", "Geneva Bible", _t("1599, in its old spelling")],
   ["darby", "Darby Bible", "1889"], ["webster", "Webster Bible", "1833"], ["douay", "Douay-Rheims Bible", _t("Catholic, Challoner's revision. The 66 books")],
-  ["valera", "Reina-Valera", _t("1909, in Spanish")], ["vulgate", _t("Latin Vulgate"), _t("Clementine edition. The 66 books")],
+  ["valera", "Reina-Valera", _t("1909, in Spanish")], ["nbv", "Nueva Biblia Viva", _t("2008, in Spanish, easy to read")], ["vulgate", _t("Latin Vulgate"), _t("Clementine edition. The 66 books")],
 ];
+// Asked for by its license, CC BY-SA 4.0.
+const NBV_CREDIT = _t("Biblica® Open Nueva Biblia Viva™, Copyright © 2006, 2008 by Biblica, Inc., CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). “Biblica” is a trademark registered in the United States Patent and Trademark Office by Biblica, Inc. Used with permission. The original Work by its copyright holders is available for free at www.biblica.com and open.bible. Put into this plugin's own file format, under the same license, which Biblica has not endorsed: the words are unchanged, the tables in Numbers are set as lines and small capitals as capitals.");
 const PACK_FILE = /^(?:(?:bibles|layout|links)\/[a-z]+\.json|(?:words|spanish)\/(?:\d\d|lexicon)\.json|xrefs\.json|photo\/(?:det\.ort|rec\.ort|chars\.txt))$/;
 const megabytes = (ids) => `${(ids.reduce((n, id) => n + (PACKS[id]?.size || 0), 0) / 1e6).toFixed(1)} MB`;
 
@@ -10358,7 +10391,8 @@ Object.assign(Library.prototype, {
     return { worker, close() { worker.terminate(); URL.revokeObjectURL(url); }, ask: (m, step) => new Promise((ok, no) => { worker.onerror = (e) => no(new Error(e.message || _t("the worker stopped"))); worker.onmessage = ({ data }) => { if (data.step !== undefined) step?.(data.step); else if (data.error) no(new Error(data.error)); else ok(data); }; worker.postMessage(m); }) };
   },
   // A Bible whose words have no links to the Greek and Hebrew yet, but can get them here: a free one without them, or one's own.
-  linkable(id) { const x = BIBLE.get(id); return !!x && !x.orig && !x.net && id !== "prime" && !LINKED.has(id) && !["el", "he"].includes(x.lang); },
+  // Not one that sets verses together: it says the sense in its own words, and few of them stand for one word of the original.
+  linkable(id) { const x = BIBLE.get(id); return !!x && !x.orig && !x.net && !x.joined && id !== "prime" && !LINKED.has(id) && !["el", "he"].includes(x.lang); },
   async sizeOf(id) { const { adapter } = this.app.vault, p = this.asset(`bibles/${id}.json`); return (await adapter.stat?.(p).catch(() => null))?.size || 0; },
   async madeLinks(id) {
     const kept = await this.app.vault.adapter.read(this.asset(`links/${id}.json`)).then(JSON.parse).catch(() => null);
@@ -10415,7 +10449,7 @@ const KNOWN = [
   ["CSB", "Christian Standard Bible"], ["HCSB", "Holman Christian Standard Bible"], ["NLT", "New Living Translation"], ["NKJV", "New King James Version"], ["NRSVUE", "New Revised Standard Version Updated Edition"], ["NRSV", "New Revised Standard Version"], ["RSV2CE", "Revised Standard Version, Second Catholic Edition"], ["RSVCE", "Revised Standard Version, Catholic Edition"], ["RSV", "Revised Standard Version"],
   ["LSB", "Legacy Standard Bible"], ["NET", "New English Translation"], ["AMP", "Amplified Bible"], ["MSG", "The Message"], ["CEV", "Contemporary English Version"], ["GNT", "Good News Translation"], ["GNB", "Good News Bible"], ["NCV", "New Century Version"], ["WEB", "World English Bible"], ["WEBUS", "World English Bible"], ["LEB", "Lexham English Bible"], ["LSV", "Literal Standard Version"], ["MEV", "Modern English Version"], ["TLB", "The Living Bible"],
   ["NAB", "New American Bible"], ["NABRE", "New American Bible, Revised Edition"], ["NJB", "New Jerusalem Bible"], ["NEB", "New English Bible"], ["REB", "Revised English Bible"], ["CJB", "Complete Jewish Bible"], ["TLV", "Tree of Life Version"], ["JPS", "Jewish Publication Society Bible"], ["KJV", "King James Version"], ["AKJV", "Authorized King James Version"], ["BSB", "Berean Standard Bible"], ["ASV", "American Standard Version"], ["YLT", "Young's Literal Translation"],
-  ["RVR1960", "Reina-Valera 1960"], ["RVR60", "Reina-Valera 1960"], ["RV1909", "Reina-Valera 1909"], ["NVI", "Nueva Versión Internacional"], ["LBLA", "La Biblia de las Américas"], ["NBLA", "Nueva Biblia de las Américas"], ["NTV", "Nueva Traducción Viviente"], ["LSG", "Louis Segond"], ["ELB", "Elberfelder Bibel"], ["LUT", "Lutherbibel"], ["SCH2000", "Schlachter 2000"], ["ARA", "Almeida Revista e Atualizada"], ["ACF", "Almeida Corrigida Fiel"], ["NVT", "Nova Versão Transformadora"], ["HSV", "Herziene Statenvertaling"], ["NBG", "NBG-vertaling 1951"], ["SBLGNT", "SBL Greek New Testament"], ["THGNT", "Tyndale House Greek New Testament"], ["NA28", "Nestle-Aland 28"], ["NA27", "Nestle-Aland 27"], ["UBS5", "UBS Greek New Testament"], ["TR", "Textus Receptus"], ["RP", "Byzantine Greek New Testament"], ["LXX", _t("Septuagint")], ["WLC", "Westminster Leningrad Codex"], ["BHS", "Biblia Hebraica Stuttgartensia"], ["CUV", "Chinese Union Version"], ["KRV", "Korean Revised Version"],
+  ["RVR1960", "Reina-Valera 1960"], ["RVR60", "Reina-Valera 1960"], ["RV1909", "Reina-Valera 1909"], ["NVI", "Nueva Versión Internacional"], ["LBLA", "La Biblia de las Américas"], ["NBLA", "Nueva Biblia de las Américas"], ["NTV", "Nueva Traducción Viviente"], ["NBV", "Nueva Biblia Viva"], ["LSG", "Louis Segond"], ["ELB", "Elberfelder Bibel"], ["LUT", "Lutherbibel"], ["SCH2000", "Schlachter 2000"], ["ARA", "Almeida Revista e Atualizada"], ["ACF", "Almeida Corrigida Fiel"], ["NVT", "Nova Versão Transformadora"], ["HSV", "Herziene Statenvertaling"], ["NBG", "NBG-vertaling 1951"], ["SBLGNT", "SBL Greek New Testament"], ["THGNT", "Tyndale House Greek New Testament"], ["NA28", "Nestle-Aland 28"], ["NA27", "Nestle-Aland 27"], ["UBS5", "UBS Greek New Testament"], ["TR", "Textus Receptus"], ["RP", "Byzantine Greek New Testament"], ["LXX", _t("Septuagint")], ["WLC", "Westminster Leningrad Codex"], ["BHS", "Biblia Hebraica Stuttgartensia"], ["CUV", "Chinese Union Version"], ["KRV", "Korean Revised Version"],
 ];
 // The version a file or folder names, in short letters or in full.
 function versionIn(text) {
@@ -10999,7 +11033,8 @@ Object.assign(Library.prototype, {
     const [all, books] = await Promise.all([this.pageOf(file), this.bible(id)]), text = books[b]?.[c - 1] || [], had = all[`${b + 1}.${c}`];
     if (own ? !text.some(Boolean) : !had) return null;
     const [said, heads = {}, feet = {}, refs = {}] = had || [""], marks = own && !all.paras ? `${await this.lentParas(b, c)} ${said}` : said;
-    return setPage(text, marks, heads, feet, refs);
+    const page = setPage(text, marks, heads, feet, refs); if (text.joined) for (const x of page.verses) x.to = together(text, x.v)[1];
+    return page;
   },
 });
 const chapterPage = (text) => { const books = [[chapterVerses(text)]], page = takeMarks(books); return { text: books[0][0], page: page["1.1"], paras: page.paras }; };
@@ -11870,7 +11905,10 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.1", () => [
+const NEWS = [["0.9.5", () => [
+  [_t("In Spanish"), _t("The Library's menus and pages can be in Spanish. If Obsidian is in Spanish, they are already. If not, choose it under \"Language / Idioma\" in the settings.")],
+  [_t("A Bible in today's Spanish"), _t("The Nueva Biblia Viva of 2008 is easy to read. It is under Bibles in the settings, beside the Reina-Valera of 1909.")],
+]], ["0.9.1", () => [
   [_t("A smaller menu"), _t("On a computer or an iPad the arrow beside the search box folds the menu down to its icons. You can also drag its edge to make it wider or smaller.")],
 ]], ["0.9.0", () => [
   [_t("Save for your sermon"), _t("{0} a verse and open the Sermon guide. Press Save beside anything you want to keep. It goes into your sermon note and says where it came from.", onTouch() ? _t("news|Hold") : _t("news|Right-click"))],
@@ -12062,7 +12100,7 @@ Object.assign(LibraryView.prototype, {
     const { plugin, setup } = this, own = (plugin.data.myBibles || []).map((x) => [x.id, x.name, plugin.bare ? _t("Already in your vault. The Berean Standard Bible comes with it") : _t("Your own copy")]), mine = new Set(own.map((x) => x[0]));
     for (const x of onlineBibles(plugin, plugin.data.myBibles || [])) if (!mine.has(x.id)) { own.push([x.id, x.name, _t("Read over the internet with your own key{0}", plugin.bare ? _t(". The Berean Standard Bible comes with it") : "")]); mine.add(x.id); }
     const here = plugin.bare ? [] : BIBLES.filter((b) => !b.orig && !mine.has(b.id)).map((b) => FREE.find((x) => x[0] === bibleKey(b.id)) || [bibleKey(b.id), b.name, ""]), had = new Set(here.map((x) => x[0]));
-    const more = FREE.filter((x) => PACKS[x[0]] && !had.has(x[0]) && !(plugin.bare && x[0] === "vulgate")), rows = [...own, ...here, ...more].sort((a, b) => (LANG === "es" ? (b[0] === "valera") - (a[0] === "valera") : 0)), fresh = own.find((x) => setup.own && !setup.own.has(x[0]));
+    const more = FREE.filter((x) => PACKS[x[0]] && !had.has(x[0]) && !(plugin.bare && x[0] === "vulgate")), rows = [...own, ...here, ...more].sort((a, b) => (LANG === "es" ? ["nbv", "valera"].indexOf(b[0]) - ["nbv", "valera"].indexOf(a[0]) : 0)), fresh = own.find((x) => setup.own && !setup.own.has(x[0]));
     setup.own = mine;
     if (fresh) setup.bible = fresh[0];
     if (!rows.some((x) => x[0] === setup.bible)) setup.bible = plugin.bare || !setup.again ? own[0]?.[0] || (LANG === "es" ? "valera" : "bsb") : bibleKey(plugin.data.bibles?.[0] || HOME.id);
@@ -12237,16 +12275,19 @@ async function useLanguage(plugin, to, then) {
   // A download that is still coming in would be lost to the plugin when it starts again, so it is waited for.
   const wanted = () => (plugin.turning || obsidianLang()) !== LANG, busy = () => plugin.getting || plugin.lib?.coming?.size, waits = "turning" in plugin;
   plugin.turning = to; if (waits) return;
-  if (wanted() && busy()) { new Notice(_t("The language changes as soon as the download is done.")); while (busy()) await new Promise((r) => setTimeout(r, 200)); if (plugins.plugins[id] !== plugin) return; }
-  if (!wanted()) { delete plugin.turning; return; }
-  try {
-    const open = app.workspace.getLeavesOfType(VIEW).length;
-    await plugin.keepLast();
-    await plugins.disablePlugin(id); await plugins.enablePlugin(id);
-    const now = plugins.plugins[id]; if (!now) throw new Error("not started again");
-    if (open) await now.open();
-    await then?.(now);
-  } catch (e) { console.error("Library: language", e); new Notice(_t("Close Obsidian and open it again to change the language.")); } finally { delete plugin.turning; }
+  // One change at a time: a second one while the plugin is still starting would leave it off.
+  return (window[LANGUAGE_KEPT] = Promise.resolve(window[LANGUAGE_KEPT]).then(async () => {
+    if (wanted() && busy()) { new Notice(_t("The language changes as soon as the download is done.")); while (busy()) await new Promise((r) => setTimeout(r, 200)); if (plugins.plugins[id] !== plugin) return; }
+    if (!wanted()) { delete plugin.turning; return; }
+    try {
+      const open = app.workspace.getLeavesOfType(VIEW).length;
+      await plugin.keepLast();
+      await plugins.disablePlugin(id); await plugins.enablePlugin(id);
+      const now = plugins.plugins[id]; if (!now) throw new Error("not started again");
+      if (open) await now.open();
+      await then?.(now);
+    } catch (e) { console.error("Library: language", e); new Notice(_t("Close Obsidian and open it again to change the language.")); } finally { delete plugin.turning; }
+  }));
 }
 const languageChoice = (plugin, again) => h("div.lib-setup-lang", { role: "group", "aria-label": _t("Language") }, LANGUAGES.map(([id, name]) => h("button", { type: "button", text: name, lang: id, "aria-pressed": String(id === LANG), onclick: () => { if (id !== LANG) { const more = again(); useLanguage(plugin, id, (now) => more && openGuide(now)); } } })));
 function languageSetting(el, plugin) {
@@ -12257,12 +12298,12 @@ function languageSetting(el, plugin) {
     d.setValue(own).onChange((to) => useLanguage(plugin, to, () => plugin.app.setting?.openTabById?.(plugin.manifest.id)));
   });
 }
-// obsidian://christian-open-library-language?to=es turns Spanish on, on this device; ?to=en turns it off again.
+// obsidian://christian-open-library-language?to=es is Spanish on this device, ?to=en is English, whatever Obsidian speaks.
 async function languageLink(plugin, q) {
   const to = q?.to === "es" ? "es" : q?.to === "en" ? "en" : ""; if (!to) return;
   try { if (to === "es") window.localStorage.setItem(SPANISH_KEPT, "on"); } catch {}
   if (to === LANG) await plugin.open(); else await useLanguage(plugin, to, (now) => now.open());
-  try { if (to === "en") { window.localStorage.removeItem(SPANISH_KEPT); window.localStorage.removeItem(LANGUAGE_KEPT); } } catch {}
+  try { if (to === "en") { window.localStorage.removeItem(SPANISH_KEPT); if (SPANISH_OPEN) window.localStorage.setItem(LANGUAGE_KEPT, "en"); else window.localStorage.removeItem(LANGUAGE_KEPT); } } catch {}
 }
 
 async function openGuide(plugin) {

@@ -59,7 +59,7 @@ Object.assign(Reader.prototype, {
     const docRow = (d) => keepDoc(d, row(d.title, dayText(d.date), [d.author, d.part ? _t("Part {0}", d.part) : ""].filter(Boolean).join(" · "), d.snippet ? marked(d.snippet, []) : "", (mod) => view.go({ kind: "doc", path: d.path, at: d.best ? d.best.at : 0, hits: d.hits, terms: [], ref }, { newTab: mod })));
     const found = (src, r = ref) => lib.searchDocs({ terms: [], ref: r }, src, live, () => {}).then((x) => (x || []).filter((d) => d.hits.length || d.score >= 100).sort((a, b) => b.score - a.score || (a.date < b.date ? 1 : -1)));
 
-    const verses = async () => { const t = await text(read); return [h("p.lib-guide-v", { role: "button", title: _t("Read it in the Bible"), onclick: () => view.go({ kind: "bible", ...ref }) }, nums.slice(0, 12).flatMap((v) => [h("sup", { text: String(v) }), `${t[v - 1] || ""} `]), nums.length > 12 ? "…" : "")]; };
+    const verses = async () => { const t = await text(read); return [h("p.lib-guide-v", { role: "button", title: _t("Read it in the Bible"), onclick: () => view.go({ kind: "bible", ...ref }) }, nums.slice(0, 12).flatMap((v, i) => { const [a, z] = together(t, v); return i && a < v ? [] : [h("sup", { text: verseNumbers(a, z) }), `${t[a - 1] || ""} `]; }), nums.length > 12 ? "…" : "")]; };
 
     // The commentaries on it, each opened at the passage. The reader's own come first and show how they begin there.
     const commentaries = async () => {

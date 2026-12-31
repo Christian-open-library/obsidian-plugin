@@ -285,14 +285,17 @@ class Reader {
     this.quiet = performance.now() + 500; // our own scrolling is not the reader's
     this.pageEl.scrollTop = 0;
     if (p.from) {
-      first.el.querySelectorAll("[data-v]").forEach((el) => { if (+el.dataset.v >= p.from && +el.dataset.v <= p.to) el.classList.add("lib-found"); });
+      const from = this.standsAt(first, p.from); first.el.querySelectorAll("[data-v]").forEach((el) => { if (+el.dataset.v >= from && +el.dataset.v <= p.to) el.classList.add("lib-found"); });
       this.scrollTo(first, p.from, 0.16);
     } else if (p.at > 1) this.scrollTo(first, p.at, 0.02);
     await this.grow(1);
     this.lib.linkSoon(this.bibles);
     if (live() && p.from) this.scrollTo(first, p.from, 0.16); // a verse near the end needed the next chapter below it
   }
+  // On a page of one Bible, the verse whose number is there: 11 for 12, where 11 and 12 stand together.
+  standsAt(sec, v) { return sec.texts.length === 1 ? together(sec.texts[0].verses, v)[0] : v; }
   scrollTo(sec, v, share) {
+    const near = Math.min(v, ...sec.texts.map((t) => together(t.verses, v)[0])); v = sec.texts.length > 1 && v - near > 3 ? v : near; // side by side too, unless they are many
     const el = sec.el.querySelector(`.lib-vn[data-v="${v}"], .lib-num[data-v="${v}"], .lib-row[data-v="${v}"]`), box = this.pageEl.getBoundingClientRect();
     if (el) this.pageEl.scrollTop += el.getBoundingClientRect().top - box.top - Math.max(box.height * share, this.headOf(sec) + 6);
   }
@@ -306,7 +309,7 @@ class Reader {
     const sec = { book: b, chapter: c, detail, sets, words, page: ids[0] === "prime" && detail ? detail : sets.find((x) => x?.notes.size || x?.verses.some((v) => v.xrefs.length)) || sets[0] };
     sec.texts = ids.map((id, i) => ({ id, verses: texts[i]?.[b]?.[c - 1] || [] }));
     if (ids.length > 1) sec.el = this.columns(sec, ids.includes("prime"));
-    else sec.el = sets[0] ? this.typeset({ chapter: c, detail: sets[0], lang: this.lib.ownBible(ids[0]) ? BIBLE.get(ids[0]).lang || "" : BIBLE.get(ids[0])?.net ? this.lib.online.get(ids[0]).about.lang : "en" }) : this.columns(sec, ids[0] === "prime");
+    else sec.el = sets[0] ? this.typeset({ chapter: c, detail: sets[0], lang: this.lib.ownBible(ids[0]) ? BIBLE.get(ids[0]).lang || "" : BIBLE.get(ids[0])?.net ? this.lib.online.get(ids[0]).about.lang : BIBLE.get(ids[0]).lang || "en" }) : this.columns(sec, ids[0] === "prime");
     sec.el.dataset.b = b;
     sec.el.dataset.c = c;
     this.copying.show(sec);
@@ -402,7 +405,7 @@ class Reader {
         if (!buf) return;
         const to = holder();
         if (!numbered) {
-          to.append(vi === 0 && v.v < 3 ? h("b.lib-num", { "data-v": v.v, "aria-label": _t("Chapter {0}", chapter), text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: String(v.v) }), ...held);
+          to.append(vi === 0 && v.v < 3 ? h("b.lib-num", { "data-v": v.v, "aria-label": _t("Chapter {0}", chapter), text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: verseNumbers(v.v, v.to) }), vi === 0 && v.v < 3 && v.to > v.v ? h("sup.lib-vn", { "data-v": v.v, text: verseNumbers(v.v, v.to) }) : "", ...held);
           numbered = true;
         }
         to.append(h(`span.lib-v${red ? ".lib-woc" : ""}${added ? ".lib-added" : ""}`, { "data-v": v.v, text: buf }));
@@ -459,7 +462,7 @@ class Reader {
     for (let v = 1; v <= max; v++) {
       if (heads) for (const x of heads.verses.find((d) => d.v === v)?.heads || []) if (!(titled && x.kind === "sub")) grid.append(h(x.kind === "head" ? "h3.lib-head" : `p.lib-${x.kind}`, { text: x.text }));
       grid.append(h("div.lib-row", { "data-v": v }, h("span.lib-vn", { "data-v": v, text: String(v) }),
-        texts.map((c) => (BIBLE.get(c.id).orig ? cell(c.id, W[v - 1]?.[0]) : h("p", { ...(c.verses.length ? tongue(BIBLE.get(c.id).lang) : null), "data-tag": n > 1 ? BIBLE.get(c.id).tag : null, text: c.verses[v - 1] || (v === 1 && !c.verses.length ? _t("This Bible doesn't have {0} {1}.", bookName(book), chapter) : "") })))));
+        texts.map((c) => (BIBLE.get(c.id).orig ? cell(c.id, W[v - 1]?.[0]) : h("p", { ...(c.verses.length ? tongue(BIBLE.get(c.id).lang) : null), "data-tag": n > 1 && together(c.verses, v)[0] === v ? BIBLE.get(c.id).tag : null, "data-with": together(c.verses, v)[0] === v && together(c.verses, v)[1] > v ? verseNumbers(...together(c.verses, v)) : null, text: c.verses[v - 1] || (v === 1 && !c.verses.length ? _t("This Bible doesn't have {0} {1}.", bookName(book), chapter) : "") })))));
     }
     return grid;
   }
@@ -525,7 +528,7 @@ class Reader {
   // quiet: chosen by dragging, so the small bar comes up and the details under the page stay away
   selectVerse(sec, v, how, toks, id, quiet) {
     const s = this.sel;
-    if (!how && s && s.sec === sec && s.from === v && s.to === v && this.copying.codes.size === 1 && String(s.toks || "") === String(toks || "")) return this.closeTray();
+    if (!how && s && s.sec === sec && s.from === v && this.copying.codes.size === this.copying.with(code(sec.book, sec.chapter, v)).length && s.to === s.from + this.copying.codes.size - 1 && String(s.toks || "") === String(toks || "")) return this.closeTray();
     const part = this.copying.pick(sec, v, how, id);
     if (!part) return this.closeTray();
     this.sel = { ...part, toks: toks?.length ? toks : null, at: v, id: id || this.bibles[0] };
@@ -1240,7 +1243,7 @@ class LibraryView extends ItemView {
   hidePop() { clearTimeout(this.popping); if (this.popEl) this.popEl.hidden = true; }
   // The words of the Bible being read, or of the home Bible where that one doesn't have the verse.
   refRow(x, prime, home = prime) {
-    const has = prime[x.book]?.[x.chapter - 1]?.[(x.from || 1) - 1];
+    const all = prime[x.book]?.[x.chapter - 1], has = all?.[together(all, x.from || 1)[0] - 1];
     return h("button.lib-x", { type: "button", onclick: (e) => { this.hidePop(); this.go({ kind: "bible", ...x }, { newTab: Keymap.isModEvent(e) }); } }, h("b", { text: refText(x) }), h("span", { text: verseText(has ? prime : home, x, 2) }));
   }
 
@@ -1469,8 +1472,8 @@ function joinRefs(xs) {
   return refs;
 }
 function verseText(prime, r, max) {
-  const all = prime[r.book]?.[r.chapter - 1] || [], from = r.from || 1, to = r.from ? r.to : all.length;
-  return all.slice(from - 1, Math.min(to, from + max - 1)).join(" ") + (to > from + max - 1 ? " …" : "");
+  const all = prime[r.book]?.[r.chapter - 1] || [], from = together(all, r.from || 1)[0], to = r.from ? r.to : all.length;
+  return all.slice(from - 1, Math.min(to, from + max - 1)).filter((t) => t || !all.joined).join(" ") + (to > from + max - 1 ? " …" : "");
 }
 function boldAt(text, spans) {
   const out = [];
@@ -1664,7 +1667,7 @@ class LibrarySettings extends PluginSettingTab {
     shelfSettings(el, this);
     new Setting(el).setName(_t("Index")).setDesc(_t("{0} files. It updates by itself; rebuild it only if a search seems to miss something.", nf.format(lib.recs.size)))
       .addButton((b) => b.setButtonText(_t("Rebuild")).onClick(async () => { b.setDisabled(true); await lib.rebuild(); this.display(); }));
-    new Setting(el).setName(_t("Credits")).setDesc(EDITION.credits);
+    new Setting(el).setName(_t("Credits")).setDesc(`${EDITION.credits} ${NBV_CREDIT}`);
     new Setting(el).setName(_t("Recent searches")).addButton((b) => b.setButtonText(_t("Clear")).onClick(() => { this.plugin.data.recent = []; this.plugin.keep(); new Notice(_t("Recent searches cleared")); }));
   }
 }

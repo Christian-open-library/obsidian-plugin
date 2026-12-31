@@ -176,7 +176,8 @@ Object.assign(Library.prototype, {
     return { worker, close() { worker.terminate(); URL.revokeObjectURL(url); }, ask: (m, step) => new Promise((ok, no) => { worker.onerror = (e) => no(new Error(e.message || _t("the worker stopped"))); worker.onmessage = ({ data }) => { if (data.step !== undefined) step?.(data.step); else if (data.error) no(new Error(data.error)); else ok(data); }; worker.postMessage(m); }) };
   },
   // A Bible whose words have no links to the Greek and Hebrew yet, but can get them here: a free one without them, or one's own.
-  linkable(id) { const x = BIBLE.get(id); return !!x && !x.orig && !x.net && id !== "prime" && !LINKED.has(id) && !["el", "he"].includes(x.lang); },
+  // Not one that sets verses together: it says the sense in its own words, and few of them stand for one word of the original.
+  linkable(id) { const x = BIBLE.get(id); return !!x && !x.orig && !x.net && !x.joined && id !== "prime" && !LINKED.has(id) && !["el", "he"].includes(x.lang); },
   async sizeOf(id) { const { adapter } = this.app.vault, p = this.asset(`bibles/${id}.json`); return (await adapter.stat?.(p).catch(() => null))?.size || 0; },
   async madeLinks(id) {
     const kept = await this.app.vault.adapter.read(this.asset(`links/${id}.json`)).then(JSON.parse).catch(() => null);

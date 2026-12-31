@@ -6,8 +6,10 @@ const FREE = [
   ["bsb", "Berean Standard Bible", _t("Modern English, 2023")], ["kjv", "King James Version", "1769"],
   ["asv", "American Standard Version", "1901"], ["ylt", "Young's Literal Translation", _t("1898, word for word")], ["geneva", "Geneva Bible", _t("1599, in its old spelling")],
   ["darby", "Darby Bible", "1889"], ["webster", "Webster Bible", "1833"], ["douay", "Douay-Rheims Bible", _t("Catholic, Challoner's revision. The 66 books")],
-  ["valera", "Reina-Valera", _t("1909, in Spanish")], ["vulgate", _t("Latin Vulgate"), _t("Clementine edition. The 66 books")],
+  ["valera", "Reina-Valera", _t("1909, in Spanish")], ["nbv", "Nueva Biblia Viva", _t("2008, in Spanish, easy to read")], ["vulgate", _t("Latin Vulgate"), _t("Clementine edition. The 66 books")],
 ];
+// Asked for by its license, CC BY-SA 4.0.
+const NBV_CREDIT = _t("Biblica® Open Nueva Biblia Viva™, Copyright © 2006, 2008 by Biblica, Inc., CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). “Biblica” is a trademark registered in the United States Patent and Trademark Office by Biblica, Inc. Used with permission. The original Work by its copyright holders is available for free at www.biblica.com and open.bible. Put into this plugin's own file format, under the same license, which Biblica has not endorsed: the words are unchanged, the tables in Numbers are set as lines and small capitals as capitals.");
 const PACK_FILE = /^(?:(?:bibles|layout|links)\/[a-z]+\.json|(?:words|spanish)\/(?:\d\d|lexicon)\.json|xrefs\.json|photo\/(?:det\.ort|rec\.ort|chars\.txt))$/;
 const megabytes = (ids) => `${(ids.reduce((n, id) => n + (PACKS[id]?.size || 0), 0) / 1e6).toFixed(1)} MB`;
 

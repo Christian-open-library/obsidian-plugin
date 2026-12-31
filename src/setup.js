@@ -85,7 +85,7 @@ Object.assign(LibraryView.prototype, {
     const { plugin, setup } = this, own = (plugin.data.myBibles || []).map((x) => [x.id, x.name, plugin.bare ? _t("Already in your vault. The Berean Standard Bible comes with it") : _t("Your own copy")]), mine = new Set(own.map((x) => x[0]));
     for (const x of onlineBibles(plugin, plugin.data.myBibles || [])) if (!mine.has(x.id)) { own.push([x.id, x.name, _t("Read over the internet with your own key{0}", plugin.bare ? _t(". The Berean Standard Bible comes with it") : "")]); mine.add(x.id); }
     const here = plugin.bare ? [] : BIBLES.filter((b) => !b.orig && !mine.has(b.id)).map((b) => FREE.find((x) => x[0] === bibleKey(b.id)) || [bibleKey(b.id), b.name, ""]), had = new Set(here.map((x) => x[0]));
-    const more = FREE.filter((x) => PACKS[x[0]] && !had.has(x[0]) && !(plugin.bare && x[0] === "vulgate")), rows = [...own, ...here, ...more].sort((a, b) => (LANG === "es" ? (b[0] === "valera") - (a[0] === "valera") : 0)), fresh = own.find((x) => setup.own && !setup.own.has(x[0]));
+    const more = FREE.filter((x) => PACKS[x[0]] && !had.has(x[0]) && !(plugin.bare && x[0] === "vulgate")), rows = [...own, ...here, ...more].sort((a, b) => (LANG === "es" ? ["nbv", "valera"].indexOf(b[0]) - ["nbv", "valera"].indexOf(a[0]) : 0)), fresh = own.find((x) => setup.own && !setup.own.has(x[0]));
     setup.own = mine;
     if (fresh) setup.bible = fresh[0];
     if (!rows.some((x) => x[0] === setup.bible)) setup.bible = plugin.bare || !setup.again ? own[0]?.[0] || (LANG === "es" ? "valera" : "bsb") : bibleKey(plugin.data.bibles?.[0] || HOME.id);
@@ -260,16 +260,19 @@ async function useLanguage(plugin, to, then) {
   // A download that is still coming in would be lost to the plugin when it starts again, so it is waited for.
   const wanted = () => (plugin.turning || obsidianLang()) !== LANG, busy = () => plugin.getting || plugin.lib?.coming?.size, waits = "turning" in plugin;
   plugin.turning = to; if (waits) return;
-  if (wanted() && busy()) { new Notice(_t("The language changes as soon as the download is done.")); while (busy()) await new Promise((r) => setTimeout(r, 200)); if (plugins.plugins[id] !== plugin) return; }
-  if (!wanted()) { delete plugin.turning; return; }
-  try {
-    const open = app.workspace.getLeavesOfType(VIEW).length;
-    await plugin.keepLast();
-    await plugins.disablePlugin(id); await plugins.enablePlugin(id);
-    const now = plugins.plugins[id]; if (!now) throw new Error("not started again");
-    if (open) await now.open();
-    await then?.(now);
-  } catch (e) { console.error("Library: language", e); new Notice(_t("Close Obsidian and open it again to change the language.")); } finally { delete plugin.turning; }
+  // One change at a time: a second one while the plugin is still starting would leave it off.
+  return (window[LANGUAGE_KEPT] = Promise.resolve(window[LANGUAGE_KEPT]).then(async () => {
+    if (wanted() && busy()) { new Notice(_t("The language changes as soon as the download is done.")); while (busy()) await new Promise((r) => setTimeout(r, 200)); if (plugins.plugins[id] !== plugin) return; }
+    if (!wanted()) { delete plugin.turning; return; }
+    try {
+      const open = app.workspace.getLeavesOfType(VIEW).length;
+      await plugin.keepLast();
+      await plugins.disablePlugin(id); await plugins.enablePlugin(id);
+      const now = plugins.plugins[id]; if (!now) throw new Error("not started again");
+      if (open) await now.open();
+      await then?.(now);
+    } catch (e) { console.error("Library: language", e); new Notice(_t("Close Obsidian and open it again to change the language.")); } finally { delete plugin.turning; }
+  }));
 }
 const languageChoice = (plugin, again) => h("div.lib-setup-lang", { role: "group", "aria-label": _t("Language") }, LANGUAGES.map(([id, name]) => h("button", { type: "button", text: name, lang: id, "aria-pressed": String(id === LANG), onclick: () => { if (id !== LANG) { const more = again(); useLanguage(plugin, id, (now) => more && openGuide(now)); } } })));
 function languageSetting(el, plugin) {
@@ -280,12 +283,12 @@ function languageSetting(el, plugin) {
     d.setValue(own).onChange((to) => useLanguage(plugin, to, () => plugin.app.setting?.openTabById?.(plugin.manifest.id)));
   });
 }
-// obsidian://christian-open-library-language?to=es turns Spanish on, on this device; ?to=en turns it off again.
+// obsidian://christian-open-library-language?to=es is Spanish on this device, ?to=en is English, whatever Obsidian speaks.
 async function languageLink(plugin, q) {
   const to = q?.to === "es" ? "es" : q?.to === "en" ? "en" : ""; if (!to) return;
   try { if (to === "es") window.localStorage.setItem(SPANISH_KEPT, "on"); } catch {}
   if (to === LANG) await plugin.open(); else await useLanguage(plugin, to, (now) => now.open());
-  try { if (to === "en") { window.localStorage.removeItem(SPANISH_KEPT); window.localStorage.removeItem(LANGUAGE_KEPT); } } catch {}
+  try { if (to === "en") { window.localStorage.removeItem(SPANISH_KEPT); if (SPANISH_OPEN) window.localStorage.setItem(LANGUAGE_KEPT, "en"); else window.localStorage.removeItem(LANGUAGE_KEPT); } } catch {}
 }
 
 async function openGuide(plugin) {

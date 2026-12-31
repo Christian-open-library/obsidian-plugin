@@ -235,7 +235,8 @@ Object.assign(Library.prototype, {
     const [all, books] = await Promise.all([this.pageOf(file), this.bible(id)]), text = books[b]?.[c - 1] || [], had = all[`${b + 1}.${c}`];
     if (own ? !text.some(Boolean) : !had) return null;
     const [said, heads = {}, feet = {}, refs = {}] = had || [""], marks = own && !all.paras ? `${await this.lentParas(b, c)} ${said}` : said;
-    return setPage(text, marks, heads, feet, refs);
+    const page = setPage(text, marks, heads, feet, refs); if (text.joined) for (const x of page.verses) x.to = together(text, x.v)[1];
+    return page;
   },
 });
 const chapterPage = (text) => { const books = [[chapterVerses(text)]], page = takeMarks(books); return { text: books[0][0], page: page["1.1"], paras: page.paras }; };

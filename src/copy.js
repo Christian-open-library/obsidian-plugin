@@ -145,7 +145,7 @@ async function runBlocks(lib, id, run, prime, cut) {
         continue;
       }
       const t = (words ? origText(words, toks) : text[b][c - 1][v - 1] || "").slice(w[0], w[1]).trim();
-      if (t) line.bits.push({ num: v, c }, { t });
+      if (t) line.bits.push({ num: v, to: words ? v : together(text[b][c - 1], v)[1], c }, { t });
     }
     if (rows.length) out.push({ kind: "table", rows });
     if (line.bits.length) out.push({ kind: "text", lines: [line] });
@@ -169,10 +169,10 @@ function layOut(blocks, how) {
   return out;
 }
 function writeRun(blocks, run, id, how, notes) {
-  const a = uncode(run.lo), z = uncode(run.hi), one = run.lo === run.hi, lang = BIBLE.get(id).orig ? (a.book > 38 ? "el" : "he") : "";
+  const a = uncode(run.lo), z = uncode(run.hi), one = run.lo === run.hi || (BIBLE.get(id).joined && blocks.length === 1 && blocks[0].lines?.length === 1 && blocks[0].lines[0].bits.filter((x) => x.num).length === 1), lang = BIBLE.get(id).orig ? (a.book > 38 ? "el" : "he") : "";
   const html = [], text = [], md = [], attr = lang === "he" ? ' lang="he" dir="rtl"' : lang ? ` lang="${lang}"` : "";
   let chapter = a.chapter;
-  const label = (p) => { const s = p.c === chapter ? String(p.num) : `${p.c}:${p.num}`; chapter = p.c; return s; };
+  const label = (p) => { const n = verseNumbers(p.num, p.to), s = p.c === chapter ? n : `${p.c}:${n}`; chapter = p.c; return s; };
   for (const x of layOut(blocks, how)) {
     if (x.kind === "head" || x.kind === "sub") {
       const t = x.kind === "head" ? "b" : "i";
@@ -215,11 +215,17 @@ function writeRun(blocks, run, id, how, notes) {
   }
   return { html: html.join(""), text: text.join("\n\n"), md: md.join("\n\n") };
 }
+// A passage that begins or ends inside verses that stand together takes in all of them.
+async function wholeRun(lib, id, run) {
+  if (!BIBLE.get(id).joined) return run;
+  const text = await lib.bible(id), end = (x, i) => { const p = uncode(x); return code(p.book, p.chapter, together(text[p.book]?.[p.chapter - 1], p.v)[i]); };
+  return { lo: end(run.lo, 0), hi: end(run.hi, 1) };
+}
 // ids: versions, in order. runs: passages. cut: for chosen words, which part of each verse.
 async function compose(lib, ids, runs, how, cut) {
   const prime = await lib.prime(), notes = [], parts = [];
-  for (const run of runs) for (const id of ids) {
-    const blocks = await runBlocks(lib, id, run, prime, cut);
+  for (const part of runs) for (const id of ids) {
+    const run = await wholeRun(lib, id, part), blocks = await runBlocks(lib, id, run, prime, cut);
     if (blocks.some((x) => x.kind === "text" || x.kind === "table")) parts.push(writeRun(blocks, run, id, how, notes));
   }
   if (!parts.length) return null;
@@ -267,6 +273,12 @@ class Copying {
   get runs() { return verseRuns(this.codes, this.prime); }
   get label() { return runsText(this.runs); }
   has(sec, v) { return this.codes.has(code(sec.book, sec.chapter, v)); }
+  // This verse, and the ones it stands together with in the Bible on the page: they are chosen as one.
+  with(x) {
+    const p = uncode(x), sec = this.reader.bibles.length === 1 && this.reader.sections.find((s) => s.book === p.book && s.chapter === p.chapter), [a, z] = sec ? together(sec.texts[0].verses, p.v) : [p.v, p.v];
+    return Array.from({ length: z - a + 1 }, (_, i) => code(p.book, p.chapter, a + i));
+  }
+  choose(codes) { this.codes = new Set([...codes].flatMap((x) => this.with(x))); }
 
   // ---- whole verses
 
@@ -275,8 +287,8 @@ class Copying {
   pick(sec, v, how, id) {
     const x = code(sec.book, sec.chapter, v), same = !this.from || uncode(this.from).book * 1000 + uncode(this.from).chapter === sec.book * 1000 + sec.chapter;
     if (id) this.id = id;
-    if (how === "run" && this.from && this.codes.size && (this.prime || same)) this.codes = new Set(versesBetween(this.prime || [], this.from, x));
-    else if (how === "add" && this.codes.has(x)) { this.codes.delete(x); this.from = Math.max(0, ...this.codes); } else { if (how !== "add") this.codes.clear(); this.codes.add(x); this.from = x; }
+    if (how === "run" && this.from && this.codes.size && (this.prime || same)) this.choose(versesBetween(this.prime || [], this.from, x));
+    else if (how === "add" && this.codes.has(x)) { for (const y of this.with(x)) this.codes.delete(y); this.from = Math.max(0, ...this.codes); } else { if (how !== "add") this.codes.clear(); this.choose([...this.codes, x]); this.from = x; }
     this.show();
     if (!this.codes.size) return null;
     const at = this.codes.has(x) ? x : this.from, p = uncode(at), home = this.reader.sections.find((s) => s.book === p.book && s.chapter === p.chapter);
@@ -449,7 +461,7 @@ class Copying {
     const at = this.verseNear(x, y) || d.at || d, whole = d.number || at.v !== d.v || at.sec !== d.sec;
     if (whole && !(d.whole && d.at?.v === at.v && d.at?.sec === at.sec)) {
       const a = code(d.sec.book, d.sec.chapter, d.v), z = code(at.sec.book, at.sec.chapter, at.v);
-      this.codes = new Set(this.prime || at.sec === d.sec ? versesBetween(this.prime || [], a, z) : [a]);
+      this.choose(this.prime || at.sec === d.sec ? versesBetween(this.prime || [], a, z) : [a]);
       this.show();
     } else if (!whole && d.whole) { this.codes.clear(); this.show(); }
     d.at = at; d.whole = whole;

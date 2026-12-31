@@ -2,7 +2,10 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.1", () => [
+const NEWS = [["0.9.5", () => [
+  [_t("In Spanish"), _t("The Library's menus and pages can be in Spanish. If Obsidian is in Spanish, they are already. If not, choose it under \"Language / Idioma\" in the settings.")],
+  [_t("A Bible in today's Spanish"), _t("The Nueva Biblia Viva of 2008 is easy to read. It is under Bibles in the settings, beside the Reina-Valera of 1909.")],
+]], ["0.9.1", () => [
   [_t("A smaller menu"), _t("On a computer or an iPad the arrow beside the search box folds the menu down to its icons. You can also drag its edge to make it wider or smaller.")],
 ]], ["0.9.0", () => [
   [_t("Save for your sermon"), _t("{0} a verse and open the Sermon guide. Press Save beside anything you want to keep. It goes into your sermon note and says where it came from.", onTouch() ? _t("news|Hold") : _t("news|Right-click"))],

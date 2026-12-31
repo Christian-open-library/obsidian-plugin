@@ -10,7 +10,8 @@ The library pays for every search. The last page of the setup guide says what th
 
 ## What it does
 
-- Ten free Bibles, one of them in Spanish (the Reina-Valera of 1909), one at a time or side by side, with headings, paragraphs and poetry in the Berean, King James and American Standard. "Differences" marks where versions part ways.
+- Eleven free Bibles, two of them in Spanish (the Reina-Valera of 1909 and the Nueva Biblia Viva of 2008), one at a time or side by side, with headings, paragraphs and poetry in the Berean, King James and American Standard, and headings and paragraphs in the Nueva Biblia Viva. "Differences" marks where versions part ways.
+- The menus in English or Spanish. The plugin starts in the language Obsidian is in, and "Language / Idioma" in the settings changes it.
 - The Greek and Hebrew, word by word, with meanings, every place a word is used, and cross-references.
 - Who wrote about the verse you are on, by tradition or by century, with the printed page where there is a scan.
 - Every book of the library on your shelves, next to your own: more than 60,000, by subject, writer, tradition and century. The commentaries on the chapter you are reading stand beside it, and one click opens the book at that verse.
@@ -73,7 +74,7 @@ To sign in, the browser opens and afterwards asks to open Obsidian again. Each d
 
 Folders outside the vault, "Find books on this computer", reading new PDFs and Copilot are for a computer only.
 
-The Bibles are the 66 books. The Douay-Rheims and the Vulgate are here without the deuterocanonical books and the longer endings of Esther and Daniel. In 13 places the Reina-Valera's verses have the numbers of the English Bibles, so that a verse stands beside the same verse. No word of it is changed.
+The Bibles are the 66 books. The Douay-Rheims and the Vulgate are here without the deuterocanonical books and the longer endings of Esther and Daniel. In 13 places the Reina-Valera's verses have the numbers of the English Bibles, so that a verse stands beside the same verse. No word of it is changed. The Nueva Biblia Viva often sets verses together, such as Genesis 1:11–12. They stay together in the plugin. Pressing a word in it doesn't open the Greek or Hebrew, as it does in the Reina-Valera.
 
 The names of the books are understood in English and in Spanish, in the search box and in a Bible file of your own: Juan 3:16, Éxodo 20, 1 Corintios 13.
 
@@ -108,7 +109,8 @@ Such a link looks like `obsidian://christian-library?ref=P…`, or `?passage=Rom
 
 ## Credits
 
-- Berean Standard Bible: public domain, [berean.bible](https://berean.bible). The BSB, King James and American Standard texts come from [eBible.org](https://ebible.org), by way of [bible-rs](https://github.com/michaelshimeles/bible). The other Bibles come from [CrossWire](https://crosswire.org), by way of [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases). The Reina-Valera of 1909 comes from [eBible.org](https://ebible.org/Scriptures/details.php?id=spaRV1909), by way of the [Free Use Bible API](https://bible.helloao.org). All are in the public domain. In the United Kingdom the rights in the King James Version belong to the Crown.
+- Berean Standard Bible: public domain, [berean.bible](https://berean.bible). The BSB, King James and American Standard texts come from [eBible.org](https://ebible.org), by way of [bible-rs](https://github.com/michaelshimeles/bible). The other Bibles come from [CrossWire](https://crosswire.org), by way of [scrollmapper/bible_databases](https://github.com/scrollmapper/bible_databases). The Reina-Valera of 1909 comes from [eBible.org](https://ebible.org/Scriptures/details.php?id=spaRV1909), by way of the [Free Use Bible API](https://bible.helloao.org). All of these are in the public domain. In the United Kingdom the rights in the King James Version belong to the Crown.
+- Biblica® Open Nueva Biblia Viva™, Copyright © 2006, 2008 by Biblica, Inc., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0). “Biblica” es una marca registrada en la oficina de Patentes y Marcas de los Estados Unidos por Biblica, Inc. Usado con permiso. “Biblica” is a trademark registered in the United States Patent and Trademark Office by Biblica, Inc. Used with permission. The original Work by its copyright holders is available for free at [www.biblica.com](https://www.biblica.com) and [open.bible](https://open.bible). This copy comes from [eBible.org](https://ebible.org/Scriptures/details.php?id=spaonbv), by way of the Free Use Bible API. Changed for this plugin, which Biblica has not endorsed: another file format, the tables in Numbers 1, 2, 3 and 34 set as lines, small capitals as capitals, and without the labels of the chapters and the italics of Psalm 136. The words are unchanged. `nbv.zip` is under the same license, CC BY-SA 4.0.
 - Greek and Hebrew texts and lexicons: Tyndale House, Cambridge, and [STEPBible.org](https://github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted.
 - Links between the words of the Berean and Young's Bibles and the Greek and Hebrew: [Clear Bible's Alignments](https://github.com/Clear-Bible/Alignments), CC BY 4.0, reworked.
 - Hebrew definitions: James Strong's dictionary (1890), as prepared by [OpenScriptures](https://github.com/openscriptures/HebrewLexicon), CC BY 4.0.
