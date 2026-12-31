@@ -22,12 +22,15 @@ The library pays for every search. The last page of the setup guide says what th
 - Verses in your notes: point at "Romans 8:28" in any note to read it, or type `--rom 8:28` to put it in.
 - Highlights, in six colors. Each one is also a line in "My highlights", a plain note you can open in any app. In a note of your own the highlight goes into the note itself.
 - "Edit" opens a note of your own in Obsidian's editor beside the Library.
+- A box you tick in one of your notes is ticked in the note itself.
+- Drag words or verses from the Library into a note that is open beside it. They come with their source.
+- "A Bible as notes", in the settings, puts a free Bible in your vault with a note for each chapter. You can link to it (`[[Romans 8#28]]`), search it and see it in the graph. It stays when you remove the plugin.
 - Notes on a verse, and "Add to", which puts a verse or a quote with its source at the end of the note you have open.
 - "My books": everything you own in one list, with where it is: in Obsidian, on a shelf at home, in Kindle, in Logos and so on. It is a plain note, so your AI assistant can use it too.
 
 ## What you make is yours
 
-Your highlights, quotes, notes and list of books are ordinary Markdown notes in your vault. They stay when you remove the plugin, and any other app can open them. They link to your other notes, so they show up in backlinks and in the graph. You can write in "My highlights" too. The plugin changes only its own lines there and leaves a line alone once you have added to it.
+Your highlights, quotes, notes and list of books are ordinary Markdown notes in your vault. They stay when you remove the plugin, and any other app can open them. They link to your other notes, so they show up in backlinks and in the graph. You can write in "My highlights" too. The plugin changes only its own lines there and leaves a line alone once you have added to it. Take a line out, or change its color, and the page in the Library changes too.
 
 The books of the library are read online with a free account and are not stored on your device.
 

@@ -6,7 +6,7 @@
 
 const HL_NAME = _t("My highlights"), HL_EN = ["yellow", "green", "blue", "red", "orange", "underlined"], HL_COLOURS = HL_EN.map((c) => _t(`colour|${c}`)), HL_ONE = [...new Set([...HL_COLOURS, ...HL_EN, ...HL_EN.map((c) => ES[`colour|${c}`])])].join("|");
 const hlColour = (w) => [HL_COLOURS, HL_EN, HL_EN.map((c) => ES[`colour|${c}`])].reduce((n, l) => (n < 0 ? l.indexOf(w) : n), -1);
-const HL_TOP = _t("What you highlight in the Library is kept here too. You can write in this note, and what you write stays.\n");
+const HL_TOP = _t("What you highlight in the Library is kept here too. You can write in this note, and what you write stays. Take a line out, or change its color, and the page follows.\n");
 const HL_VERSE = new RegExp(`^- ([^“”]+) “(.*)” \\(([^()]*), (${HL_ONE})\\)((?: \\[\\[[^\\[\\]]*\\]\\])?)[ \\t]*$`), HL_WORDS = new RegExp(`^- “(.*)” \\((${HL_ONE})(?:, \\[[^\\[\\]]*\\]\\(obsidian:[^()\\s]*\\))?\\)[ \\t]*$`);
 const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim(), noSpace = (s) => String(s ?? "").replace(/\s+/g, "");
 const unEsc = (s) => s.replace(/\\([\\*_[\]<>`~$%=+#|.)-])/g, "$1");
@@ -19,7 +19,7 @@ const noteNames = (b, c) => [...new Set([_t("Notes on {0}", `${bookName(b)} ${c}
 // The reader's note on a chapter, wherever they keep it: "Notes on Romans 8", or one they call "Romans 8".
 function chapterNote(app, book, chapter) {
   const at = `${bookName(book)} ${chapter}`;
-  for (const name of [...noteNames(book, chapter), at]) { const f = app.metadataCache.getFirstLinkpathDest?.(name, ""); if (f?.extension === "md" && f.basename === name && !isPrivate(f.path)) return f; }
+  for (const name of [...noteNames(book, chapter), at]) { const f = app.metadataCache.getFirstLinkpathDest?.(name, ""); if (f?.extension === "md" && f.basename === name && !isPrivate(f.path) && !(BIBLE_ROOTS.size && inBible(f.path))) return f; }
   return null;
 }
 const chapterLink = (app, book, chapter) => { const f = chapterNote(app, book, chapter); return f ? `[[${f.basename}]]` : ""; };
@@ -85,15 +85,16 @@ function changeVerses(text, verses, want) {
   for (const b of books) dropEmpty(kept, (l) => bookHeads(b).includes(l));
   return asNote(kept, text);
 }
+// Whether a line's words are these, which are kept by their beginning and end.
+const sameKept = (words, x) => { const w = noSpace(unEsc(words)), a = noSpace(x[3]), z = noSpace(x[4]); return w.startsWith(a.slice(0, w.endsWith("…") ? w.length - 1 : undefined)) && (w.endsWith(z) || w.endsWith("…")); };
 // gone: highlights taken away, as they are kept (see markQuote). add: [{ n, words, line, ref }]. is: whether a heading is this book's.
 function changeWords(text, head, is, gone, add) {
   const lines = asLines(text), left = [...add];
-  const same = (words, x) => { const w = noSpace(unEsc(words)), a = noSpace(x[3]), z = noSpace(x[4]); return w.startsWith(a.slice(0, w.endsWith("…") ? w.length - 1 : undefined)) && (w.endsWith(z) || w.endsWith("…")); };
   for (const x of gone) {
     const p = partOf(lines, is); if (!p) break;
     for (let i = p[0] + 1; i < p[1]; i++) {
       const m = HL_WORDS.exec(lines[i]), at = m ? m[1] : /^- “(.*?)” \(/.exec(lines[i])?.[1];
-      if (at === undefined || !same(at, x)) continue;
+      if (at === undefined || !sameKept(at, x)) continue;
       const again = left.find((y) => noSpace(y.words) === noSpace(unEsc(at)));
       if (again) { lines[i] = recolour(lines[i], again.n); left.splice(left.indexOf(again), 1); } else if (m && !/^[ \t]+\S/.test(lines[i + 1] || "")) lines.splice(i, 1);
       break;
@@ -324,23 +325,11 @@ async function markInText(text, page, on, draw) {
     markQuote(n) { return inOwnNote(this.reader) ? this.markInNote(!!n) : markQuote.call(this, n); },
     quoteMarked() { if (quoteMarked.call(this)) return true; const c = inOwnNote(this.reader) && chosenIn(this.reader); return !!c && c.marked.some((x, i) => x && i >= c.a && i < c.z); },
     async markInNote(on) {
-      const { reader } = this, { app } = reader.view, { path } = reader.place, page = chosenIn(reader), file = app.vault.getAbstractFileByPath(path);
+      const { reader } = this, { app } = reader.view, { path } = reader.place, page = chosenIn(reader);
       if (!page) return;
       const older = quoteMarked.call(this), range = winNow().getSelection().getRangeAt(0).cloneRange(), draw = (t) => drawn(app, path, t);
       let done = false;
-      try {
-        for (let k = 0; k < 3 && !done; k++) { // again, when the note was changed in the meantime
-          const view = app.workspace.getLeavesOfType("markdown").map((l) => l.view).find((v) => v?.file?.path === path && v.editor && v.getMode?.() === "source"), text = view ? view.editor.getValue() : await app.vault.read(file);
-          const now = await markInText(text, page, on, draw); if (now === null) break;
-          if (now === text) done = true;
-          else if (view) {
-            if (view.editor.getValue() !== text) continue;
-            let a = 0, z = 0; while (text[a] === now[a]) a++; while (z < Math.min(text.length, now.length) - a && text[text.length - 1 - z] === now[now.length - 1 - z]) z++;
-            view.editor.transaction({ changes: [{ from: view.editor.offsetToPos(a), to: view.editor.offsetToPos(text.length - z), text: now.slice(a, now.length - z) }] }); done = true;
-            await view.save?.();
-          } else await app.vault.process(file, (t) => { if (t !== text) return t; done = true; return now; });
-        }
-      } catch (e) { console.error("Library: highlight in a note", e); }
+      try { done = await changeNote(app, path, (text) => markInText(text, page, on, draw)); } catch (e) { console.error("Library: highlight in a note", e); }
       if (!done) return void new Notice(_t("These words couldn't be highlighted, so your note was left as it is. Press Edit to do it there."));
       if (older) { const s = winNow().getSelection(); s.removeAllRanges(); s.addRange(range); markQuote.call(this, 0); } // one from before they went into the note
       await reader.renew?.();
@@ -350,7 +339,7 @@ async function markInText(text, page, on, draw) {
 Object.assign(module.exports.test, { seenIn, seenOn, drawn, markInText });
 
 function setUpHighlights(plugin) {
-  const own = (plugin.highlights = new HighlightNote(plugin));
+  const own = (plugin.highlights = new HighlightNote(plugin)); own.watch();
   plugin.registerEvent(plugin.app.vault.on("rename", (f, was) => { const to = was === own.path ? f.path : own.path.startsWith(`${was}/`) ? f.path + own.path.slice(was.length) : ""; if (/\.md$/.test(to)) { own.opts.path = to.replace(/\.md$/, ""); own.know(); plugin.keep(); } }));
   plugin.addCommand({ id: "highlights", name: _t("Open my highlights"), callback: () => own.open().catch((e) => { console.error("Library: highlights", e); new Notice(_t("That note couldn't be opened.")); }) });
 }

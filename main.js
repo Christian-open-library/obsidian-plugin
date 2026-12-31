@@ -1032,7 +1032,6 @@ const ES = {
   "{0}/Notes on {1}.md": "{0}/Notas sobre {1}.md",
   // highlights.js: the note of highlights
   "My highlights": "Mis resaltados",
-  "What you highlight in the Library is kept here too. You can write in this note, and what you write stays.\n": "Lo que resaltas en Biblioteca también se guarda aquí. Puedes escribir en esta nota, y lo que escribas se queda.\n",
   "Bible notes": "Notas bíblicas",
   "Your highlight is kept, but it couldn't be written to the note “My highlights”.": "Tu resaltado se guardó, pero no se pudo escribir en la nota «Mis resaltados».",
   "Your highlights are now also in a note: {0}.": "Tus resaltados ahora también están en una nota: {0}.",
@@ -1290,6 +1289,36 @@ const ES = {
   "See what's new": "Ver las novedades",
   "The Library was updated. ": "La Biblioteca se actualizó. ",
   "You have version {0}.": "Tienes la versión {0}.",
+  // since 0.9.8
+  "This Bible is in the public domain.": "Esta Biblia es de dominio público.",
+  "This Bible is in the public domain. In the United Kingdom the rights belong to the Crown.": "Esta Biblia es de dominio público. En el Reino Unido los derechos pertenecen a la Corona.",
+  "Which Bible": "Qué Biblia",
+  "Write the notes": "Escribir las notas",
+  "A Bible as notes": "Una Biblia en notas",
+  "This puts a whole Bible in your vault, with a note for each chapter. You can link to it, search it and write in it like any other note. The notes are yours and stay if you remove this plugin.": "Esto pone una Biblia entera en tu bóveda, con una nota para cada capítulo. Puedes enlazarla, buscar en ella y escribir en ella como en cualquier otra nota. Las notas son tuyas y se quedan aunque quites este complemento.",
+  "It's about 1,200 notes and 5 MB. If your vault syncs, the first sync takes a while.": "Son unas 1200 notas y 5 MB. Si tu bóveda se sincroniza, la primera vez tarda un rato.",
+  "Writing {0} of {1} notes. Leave Obsidian open.": "Escribiendo {0} de {1} notas. Deja Obsidian abierto.",
+  "{0} is in your vault, in the folder “{1}”. ": "{0} está en tu bóveda, en la carpeta «{1}». ",
+  "{0} was in your vault already. ": "{0} ya estaba en tu bóveda. ",
+  "Open it": "Abrirla",
+  "The notes couldn't all be written. Press the button again to go on where it stopped.": "No se pudieron escribir todas las notas. Pulsa el botón otra vez para seguir donde se quedó.",
+  "Put a Bible in this vault as notes": "Poner una Biblia en esta bóveda en forma de notas",
+  "Puts a free Bible in your vault with a note for each chapter. You can link to it and search it like any other note.": "Pone una Biblia gratuita en tu bóveda, con una nota para cada capítulo. Puedes enlazarla y buscar en ella como en cualquier otra nota.",
+  "Choose a Bible": "Elegir una Biblia",
+  "What you highlight in the Library is kept here too. You can write in this note, and what you write stays. Take a line out, or change its color, and the page follows.\n": "Lo que resaltas en Biblioteca también se guarda aquí. Puedes escribir en esta nota, y lo que escribas se queda. Si quitas una línea o cambias su color, la página también cambia.\n",
+  "Check boxes in your notes": "Casillas en tus notas",
+  "When you tick a box in one of your notes here, it is now ticked in the note too.": "Cuando marcas aquí una casilla de una de tus notas, ahora también queda marcada en la nota.",
+  "My highlights works both ways": "Mis resaltados funciona en los dos sentidos",
+  "Take a line out of the note \"My highlights\" and the highlight goes off the page. Change the color there and the page changes too. Undo brings it back.": "Quita una línea de la nota «Mis resaltados» y el resaltado desaparece de la página. Cambia allí el color y la página también cambia. Deshacer lo recupera.",
+  "Drag into a note": "Arrastrar a una nota",
+  "Choose some words or verses and drag them into a note that is open beside the Library. They come with their source.": "Selecciona palabras o versículos y arrástralos a una nota abierta junto a la Biblioteca. Llegan con su fuente.",
+  "You can put a free Bible in your vault with a note for each chapter, to link to and to search. It is under Bibles in the settings.": "Puedes poner una Biblia gratuita en tu bóveda, con una nota para cada capítulo, para enlazarla y buscar en ella. Está en los ajustes, en Biblias.",
+  "Your highlights on the page are as they were. To take one off, take out its line, a few at a time.": "Tus resaltados en la página siguen como estaban. Para quitar uno, quita su línea, unas pocas cada vez.",
+  "{0} highlights are off the page too. Undo in the note brings them back.": "{0} resaltados se quitaron también de la página. Deshacer en la nota los recupera.",
+  "That highlight is off the page too. Undo in the note brings it back.": "Ese resaltado se quitó también de la página. Deshacer en la nota lo recupera.",
+  "That box couldn't be changed in your note. Press Edit to do it there.": "No se pudo cambiar esa casilla en tu nota. Pulsa Editar para hacerlo allí.",
+  "Your own articles": "Tus propios artículos",
+  "Articles and essays in your vault are no longer listed as commentaries.": "Los artículos y ensayos de tu bóveda ya no aparecen como comentarios.",
   // what the library itself answers about an invitation
   "library|You need an invitation to open the library here. Paste the code from your invitation email. If you already did, sign in with the same email address you used then. No invitation? Sign up at christianopenlibrary.org/testers.html": "Necesitas una invitación para abrir la biblioteca aquí. Pega el código del correo de tu invitación. Si ya lo hiciste, inicia sesión con el mismo correo electrónico que usaste entonces. ¿No tienes invitación? Inscríbete en christianopenlibrary.org/testers.html",
   "library|That code isn't right. Copy it again from your invitation email.": "Ese código no es correcto. Cópialo de nuevo del correo de tu invitación.",
@@ -2134,7 +2163,7 @@ class Library {
 
   wanted() { return [...this.app.vault.getMarkdownFiles().filter((f) => sourceOf(f.path)), ...(this.plugin.pdfs?.files() || [])]; }
   // Every other file of the vault that can be opened, found by name only.
-  unsearched(all) { return (this.app.vault.getFiles?.() || this.app.vault.getMarkdownFiles()).filter((f) => READABLE.test(f.path) && !NOT_READ.has(f.path) && !sourceOf(f.path) && !isPrivate(f.path) && !(!all && EDITION.everywhere && leftOut(f.path)) && !f.path.startsWith("Bible/")); }
+  unsearched(all) { return (this.app.vault.getFiles?.() || this.app.vault.getMarkdownFiles()).filter((f) => READABLE.test(f.path) && !NOT_READ.has(f.path) && !(BIBLE_ROOTS.size && inBible(f.path)) && !sourceOf(f.path) && !isPrivate(f.path) && !(!all && EDITION.everywhere && leftOut(f.path)) && !f.path.startsWith("Bible/")); }
 
   async refresh() {
     if (this.busy) { this.again = true; return; }
@@ -2898,6 +2927,8 @@ class Copying {
     const page = reader.pageEl, el = reader.el;
     page.addEventListener("mousedown", (e) => this.onDown(e));
     page.addEventListener("contextmenu", (e) => this.onMenu(e));
+    page.addEventListener("dragstart", (e) => reader.view.plugin.dragFrom?.(reader, e));
+    page.addEventListener("dragend", () => reader.view.plugin.dragOver?.());
     page.addEventListener("scroll", () => { if (!onTouch()) this.hideBar(); }, { passive: true }); // on a touch screen it stands clear of the page
     page.addEventListener("mouseup", () => setTimeout(() => this.showBar(), 0));
     el.addEventListener("copy", (e) => this.onCopy(e));
@@ -4867,7 +4898,7 @@ class LibraryPlugin extends Plugin {
     setUpLive(this); setUpOnline(this); setUpGuides(this);
     setUpOwned(this); setUpCatalog(this);
     setUpNotes(this); setUpEditing(this);
-    setUpMarks(this); setUpHighlights(this);
+    setUpMarks(this); setUpHighlights(this); setUpTicks(this); setUpBibleNotes(this);
     catchCopilotLinks(this); setUpLinks(this); setUpGuide(this);
     this.registerEvent(this.app.workspace.on("quit", (tasks) => tasks.add(() => Promise.resolve(this.keepLast()))));
     this.saved = JSON.parse(JSON.stringify(this.data)); // with what the parts above filled in, which nobody chose here
@@ -4953,6 +4984,7 @@ class LibrarySettings extends PluginSettingTab {
     liveSettings(el, this);
     bibleSettings(el, this);
     myBibleSettings(el, this);
+    bibleNotesSettings(el, this);
     onlineSettings(el, this);
     ownedSettings(el, this);
     highlightSettings(el, this);
@@ -8596,6 +8628,11 @@ function setUpEditing(plugin) {
 
 const MARKS = [_t("Yellow"), _t("Green"), _t("Blue"), _t("Red"), _t("Orange"), _t("Underline")], MARK_ORDER = [1, 5, 2, 3, 4, 6]; // kept by number, so the order here never changes
 
+// Keeps what is highlighted now, and shows it on every page that is open.
+function redrawMarks(plugin) {
+  plugin.keep();
+  for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) { for (const r of view?.readers?.() || []) if (r.place?.kind === "bible") r.copying.show(); view?.paint?.(); }
+}
 {
   const { show, trayButtons } = Copying.prototype;
   Object.assign(Copying.prototype, {
@@ -8621,11 +8658,7 @@ const MARKS = [_t("Yellow"), _t("Green"), _t("Blue"), _t("Red"), _t("Orange"), _
       for (const c of all) { if (n) m[c] = n; else { delete m[c]; delete plugin.data.wordMarks?.[c]; } }
       this.marked();
     },
-    marked() {
-      const { plugin } = this.reader.view;
-      plugin.keep();
-      for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) { for (const r of view?.readers?.() || []) if (r.place?.kind === "bible") r.copying.show(); view?.paint?.(); }
-    },
+    marked() { redrawMarks(this.reader.view.plugin); },
     // Only the words chosen, in the version they were chosen in: [version, from, to, colour], counted in letters from the start of the verse.
     markWords(c, n) {
       if (c.whole || c.id === "inter") return this.markVerses([...c.cut.keys()], n);
@@ -8744,7 +8777,7 @@ function setUpMarks(plugin) { for (const k of ["marks", "wordMarks", "bookMarks"
 
 const HL_NAME = _t("My highlights"), HL_EN = ["yellow", "green", "blue", "red", "orange", "underlined"], HL_COLOURS = HL_EN.map((c) => _t(`colour|${c}`)), HL_ONE = [...new Set([...HL_COLOURS, ...HL_EN, ...HL_EN.map((c) => ES[`colour|${c}`])])].join("|");
 const hlColour = (w) => [HL_COLOURS, HL_EN, HL_EN.map((c) => ES[`colour|${c}`])].reduce((n, l) => (n < 0 ? l.indexOf(w) : n), -1);
-const HL_TOP = _t("What you highlight in the Library is kept here too. You can write in this note, and what you write stays.\n");
+const HL_TOP = _t("What you highlight in the Library is kept here too. You can write in this note, and what you write stays. Take a line out, or change its color, and the page follows.\n");
 const HL_VERSE = new RegExp(`^- ([^“”]+) “(.*)” \\(([^()]*), (${HL_ONE})\\)((?: \\[\\[[^\\[\\]]*\\]\\])?)[ \\t]*$`), HL_WORDS = new RegExp(`^- “(.*)” \\((${HL_ONE})(?:, \\[[^\\[\\]]*\\]\\(obsidian:[^()\\s]*\\))?\\)[ \\t]*$`);
 const oneLine = (s) => String(s ?? "").replace(/\s+/g, " ").trim(), noSpace = (s) => String(s ?? "").replace(/\s+/g, "");
 const unEsc = (s) => s.replace(/\\([\\*_[\]<>`~$%=+#|.)-])/g, "$1");
@@ -8757,7 +8790,7 @@ const noteNames = (b, c) => [...new Set([_t("Notes on {0}", `${bookName(b)} ${c}
 // The reader's note on a chapter, wherever they keep it: "Notes on Romans 8", or one they call "Romans 8".
 function chapterNote(app, book, chapter) {
   const at = `${bookName(book)} ${chapter}`;
-  for (const name of [...noteNames(book, chapter), at]) { const f = app.metadataCache.getFirstLinkpathDest?.(name, ""); if (f?.extension === "md" && f.basename === name && !isPrivate(f.path)) return f; }
+  for (const name of [...noteNames(book, chapter), at]) { const f = app.metadataCache.getFirstLinkpathDest?.(name, ""); if (f?.extension === "md" && f.basename === name && !isPrivate(f.path) && !(BIBLE_ROOTS.size && inBible(f.path))) return f; }
   return null;
 }
 const chapterLink = (app, book, chapter) => { const f = chapterNote(app, book, chapter); return f ? `[[${f.basename}]]` : ""; };
@@ -8823,15 +8856,16 @@ function changeVerses(text, verses, want) {
   for (const b of books) dropEmpty(kept, (l) => bookHeads(b).includes(l));
   return asNote(kept, text);
 }
+// Whether a line's words are these, which are kept by their beginning and end.
+const sameKept = (words, x) => { const w = noSpace(unEsc(words)), a = noSpace(x[3]), z = noSpace(x[4]); return w.startsWith(a.slice(0, w.endsWith("…") ? w.length - 1 : undefined)) && (w.endsWith(z) || w.endsWith("…")); };
 // gone: highlights taken away, as they are kept (see markQuote). add: [{ n, words, line, ref }]. is: whether a heading is this book's.
 function changeWords(text, head, is, gone, add) {
   const lines = asLines(text), left = [...add];
-  const same = (words, x) => { const w = noSpace(unEsc(words)), a = noSpace(x[3]), z = noSpace(x[4]); return w.startsWith(a.slice(0, w.endsWith("…") ? w.length - 1 : undefined)) && (w.endsWith(z) || w.endsWith("…")); };
   for (const x of gone) {
     const p = partOf(lines, is); if (!p) break;
     for (let i = p[0] + 1; i < p[1]; i++) {
       const m = HL_WORDS.exec(lines[i]), at = m ? m[1] : /^- “(.*?)” \(/.exec(lines[i])?.[1];
-      if (at === undefined || !same(at, x)) continue;
+      if (at === undefined || !sameKept(at, x)) continue;
       const again = left.find((y) => noSpace(y.words) === noSpace(unEsc(at)));
       if (again) { lines[i] = recolour(lines[i], again.n); left.splice(left.indexOf(again), 1); } else if (m && !/^[ \t]+\S/.test(lines[i + 1] || "")) lines.splice(i, 1);
       break;
@@ -9062,23 +9096,11 @@ async function markInText(text, page, on, draw) {
     markQuote(n) { return inOwnNote(this.reader) ? this.markInNote(!!n) : markQuote.call(this, n); },
     quoteMarked() { if (quoteMarked.call(this)) return true; const c = inOwnNote(this.reader) && chosenIn(this.reader); return !!c && c.marked.some((x, i) => x && i >= c.a && i < c.z); },
     async markInNote(on) {
-      const { reader } = this, { app } = reader.view, { path } = reader.place, page = chosenIn(reader), file = app.vault.getAbstractFileByPath(path);
+      const { reader } = this, { app } = reader.view, { path } = reader.place, page = chosenIn(reader);
       if (!page) return;
       const older = quoteMarked.call(this), range = winNow().getSelection().getRangeAt(0).cloneRange(), draw = (t) => drawn(app, path, t);
       let done = false;
-      try {
-        for (let k = 0; k < 3 && !done; k++) { // again, when the note was changed in the meantime
-          const view = app.workspace.getLeavesOfType("markdown").map((l) => l.view).find((v) => v?.file?.path === path && v.editor && v.getMode?.() === "source"), text = view ? view.editor.getValue() : await app.vault.read(file);
-          const now = await markInText(text, page, on, draw); if (now === null) break;
-          if (now === text) done = true;
-          else if (view) {
-            if (view.editor.getValue() !== text) continue;
-            let a = 0, z = 0; while (text[a] === now[a]) a++; while (z < Math.min(text.length, now.length) - a && text[text.length - 1 - z] === now[now.length - 1 - z]) z++;
-            view.editor.transaction({ changes: [{ from: view.editor.offsetToPos(a), to: view.editor.offsetToPos(text.length - z), text: now.slice(a, now.length - z) }] }); done = true;
-            await view.save?.();
-          } else await app.vault.process(file, (t) => { if (t !== text) return t; done = true; return now; });
-        }
-      } catch (e) { console.error("Library: highlight in a note", e); }
+      try { done = await changeNote(app, path, (text) => markInText(text, page, on, draw)); } catch (e) { console.error("Library: highlight in a note", e); }
       if (!done) return void new Notice(_t("These words couldn't be highlighted, so your note was left as it is. Press Edit to do it there."));
       if (older) { const s = winNow().getSelection(); s.removeAllRanges(); s.addRange(range); markQuote.call(this, 0); } // one from before they went into the note
       await reader.renew?.();
@@ -9088,7 +9110,7 @@ async function markInText(text, page, on, draw) {
 Object.assign(module.exports.test, { seenIn, seenOn, drawn, markInText });
 
 function setUpHighlights(plugin) {
-  const own = (plugin.highlights = new HighlightNote(plugin));
+  const own = (plugin.highlights = new HighlightNote(plugin)); own.watch();
   plugin.registerEvent(plugin.app.vault.on("rename", (f, was) => { const to = was === own.path ? f.path : own.path.startsWith(`${was}/`) ? f.path + own.path.slice(was.length) : ""; if (/\.md$/.test(to)) { own.opts.path = to.replace(/\.md$/, ""); own.know(); plugin.keep(); } }));
   plugin.addCommand({ id: "highlights", name: _t("Open my highlights"), callback: () => own.open().catch((e) => { console.error("Library: highlights", e); new Notice(_t("That note couldn't be opened.")); }) });
 }
@@ -9099,6 +9121,237 @@ function highlightSettings(el, tab) {
     .addToggle((t) => t.setValue(own.on).onChange((v) => { if (v) delete own.opts.off; else own.opts.off = true; tab.plugin.keep(); if (v) own.then(() => own.everything()); }));
 }
 Object.assign(module.exports.test, { changeVerses, changeWords, HL_TOP });
+// ---------------------------------------------------------------- a note of one's own works as it does in Obsidian
+// A box that is ticked here is ticked in the note, a tag opens Obsidian's search, and words dragged from a page into a note
+// bring their source along.
+
+// Changes a note: through Obsidian's own editor where it is open, so undo and words not saved yet are safe, else in the file.
+// change: the text it has, to the text it should have, or null when that can't be done for certain. Gives whether it was done.
+async function changeNote(app, path, change) {
+  const file = app.vault.getAbstractFileByPath(path); if (!file) return false;
+  for (let k = 0; k < 3; k++) { // again, when the note was changed in the meantime
+    const view = app.workspace.getLeavesOfType("markdown").map((l) => l.view).find((v) => v?.file?.path === path && v.editor && v.getMode?.() === "source"), text = view ? view.editor.getValue() : await app.vault.read(file), now = await change(text);
+    if (now === null) return false;
+    if (now === text) return true;
+    if (!view) { let done = false; await app.vault.process(file, (t) => { done = t === text; return done ? now : t; }); if (done) return true; continue; }
+    if (view.editor.getValue() !== text) continue;
+    let a = 0, z = 0; while (text[a] === now[a]) a++; while (z < Math.min(text.length, now.length) - a && text[text.length - 1 - z] === now[now.length - 1 - z]) z++;
+    view.editor.transaction({ changes: [{ from: view.editor.offsetToPos(a), to: view.editor.offsetToPos(text.length - z), text: now.slice(a, now.length - z) }] });
+    await view.save?.();
+    return true;
+  }
+  return false;
+}
+
+// ------------------------------------------------------------ boxes to tick
+
+const TICK = "input.task-list-item-checkbox", TICK_LINE = /^((?:[ \t]*>)*[ \t]*(?:[-*+]|\d+[.)])[ \t]+\[)(.)\](?=[ \t]+\S)/, NOT_MINE = ".internal-embed, .markdown-embed, .dataview, [class*='block-language-']";
+// Every line of a note with a box, and where the mark in its box stands. What looks like one in code is none.
+function tickLines(text) {
+  const out = []; let at = 0, code = "";
+  for (const line of text.split("\n")) {
+    const fence = /^(?:[ \t]*>)*[ \t]*(`{3,}|~{3,})/.exec(line), m = TICK_LINE.exec(line);
+    if (code) { if (fence && fence[1].startsWith(code)) code = ""; } else if (fence) code = fence[1]; else if (m && at >= bodyStart(text)) out.push({ at: at + m[1].length, start: at, line });
+    at += line.length + 1;
+  }
+  return out;
+}
+// The words beside a box, without those of the boxes under it.
+function besideBox(box) { const li = box.closest("li").cloneNode(true); li.querySelectorAll(`ul, ol, ${NOT_MINE}`).forEach((x) => x.remove()); return seenOn(li).s; }
+Object.assign(Reader.prototype, {
+  async tick(box) {
+    const { app } = this.view, { path } = this.place, on = box.checked, li = box.closest("li"), page = box.closest(".lib-doc"), chunk = box.closest(".lib-chunk"), words = besideBox(box), all = (el) => [...el.querySelectorAll(TICK)].filter((x) => !x.closest(NOT_MINE));
+    li.classList.toggle("is-checked", on); li.dataset.task = on ? "x" : "";
+    const asDrawn = async (x) => (await drawn(app, path, x.line)).s === words;
+    const find = async (text) => {
+      const lines = tickLines(text), here = chunk ? lines.filter((x) => x.start >= +chunk.dataset.a && x.start < +chunk.dataset.b) : [], boxes = chunk ? all(chunk) : [], x = here.length === boxes.length && here[boxes.indexOf(box)];
+      if (x && await asDrawn(x)) return x;
+      // The note has changed since the page was drawn: the only line that says this, when there is only one box that does.
+      if (all(page).filter((y) => besideBox(y) === words).length !== 1) return null;
+      const same = []; for (const y of lines) if (noSpace(y.line).includes(words.slice(0, 4)) && await asDrawn(y)) same.push(y);
+      return same.length === 1 ? same[0] : null;
+    };
+    let done = false;
+    try { done = await changeNote(app, path, async (text) => { const x = await find(text); return x && text.slice(0, x.at) + (on ? "x" : " ") + text.slice(x.at + 1); }); } catch (e) { console.error("Library: box in a note", e); }
+    if (done) return;
+    box.checked = !on; li.classList.toggle("is-checked", !on); li.dataset.task = on ? "" : "x";
+    new Notice(_t("That box couldn't be changed in your note. Press Edit to do it there."));
+  },
+});
+{
+  const { onClick } = Reader.prototype;
+  Reader.prototype.onClick = function (e) {
+    const box = this.place?.kind === "doc" && e.target.closest?.(TICK), tag = e.target.closest?.("a.tag");
+    if (box) {
+      if (box.closest(".dataview, [class*='block-language-'], .plugin-tasks-list-item")) return; // another plugin's, and it does this itself
+      if (!canEdit(this.place.path) || box.closest(NOT_MINE)) return void e.preventDefault(); // no box to tick, so it doesn't look ticked
+      const { plugin } = this.view; plugin.ticking = (plugin.ticking || Promise.resolve()).then(() => this.tick(box)); return; // one after another
+    }
+    if (tag && tag.textContent.trim()[0] === "#") { e.preventDefault(); return void window.open(`obsidian://search?vault=${encodeURIComponent(this.view.app.vault.getName())}&query=${encodeURIComponent(`tag:${tag.textContent.trim()}`)}`); }
+    return onClick.call(this, e);
+  };
+}
+
+// ------------------------------------------------------------ dragging words or verses into a note
+
+// What is being dragged from this page: its words, and the same for a note, with where it is from.
+Copying.prototype.dragOut = function (e) {
+  const { reader } = this, sel = winNow().getSelection();
+  if (reader.place?.kind === "bible") {
+    const c = this.chosen(); if (c) return { label: runsText(c.runs), note: this.chosenOut(c, true) };
+    if (this.codes.size > 1 && e.target.closest?.(".lib-sel")) return { label: this.label, note: compose(this.lib, [this.version()], this.runs, this.how), verses: true };
+    return null;
+  }
+  if (!["doc", "live"].includes(reader.place?.kind) || !sel || sel.isCollapsed || !reader.pageEl.contains(sel.anchorNode)) return null;
+  const x = this.quoteOut(); return x && !tooLong(x) ? { label: x.by || "", note: x.out } : null;
+};
+// Whether a press is on words that are chosen already. Then it is the beginning of a drag, and not of a new choice.
+Copying.prototype.onChosen = function (e) {
+  const s = winNow().getSelection(); if (e.button !== 0 || e.shiftKey || onTouch()) return false;
+  if (!s || s.isCollapsed || !s.rangeCount) return this.codes.size > 1 && !!e.target.closest?.('.lib-sel[draggable="true"]') && !Keymap.isModEvent(e);
+  return [...s.getRangeAt(0).getClientRects()].some((r) => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+};
+{
+  const { onDown, show } = Copying.prototype;
+  Copying.prototype.onDown = function (e) {
+    if (this.bible && this.onChosen(e)) { this.hideBar(); this.had = ""; return; }
+    return onDown.call(this, e);
+  };
+  // Verses that were chosen together can be taken hold of. One verse alone can't: there a drag chooses some of its words.
+  Copying.prototype.show = function (only) {
+    show.call(this, only);
+    const on = this.codes.size > 1 && !onTouch();
+    for (const x of only ? [only] : this.reader.sections) x.el.querySelectorAll(".lib-v, .lib-row").forEach((el) => { if (on && el.classList.contains("lib-sel")) el.draggable = true; else el.removeAttribute("draggable"); });
+  };
+}
+function setUpTicks(plugin) {
+  const { workspace } = plugin.app;
+  let held = null;
+  plugin.dragFrom = (reader, e) => {
+    held = null; const x = reader.copying.dragOut(e); if (!x) return;
+    reader.copying.endDrag(); reader.copying.hideBar();
+    held = x; Promise.resolve(x.note).catch(() => {});
+    if (x.verses) e.dataTransfer?.setData("text/plain", x.label); // for another app: which verses. For chosen words the browser gives the words
+    if (e.dataTransfer) e.dataTransfer.effectAllowed = "copyMove";
+    if (x.label && e.dataTransfer?.setDragImage) { const doc = reader.pageEl.ownerDocument, chip = h("div.lib-chip-drag", { text: x.label.length > 60 ? `${x.label.slice(0, 58)}…` : x.label }); doc.body.append(chip); e.dataTransfer.setDragImage(chip, -8, -8); setTimeout(() => chip.remove(), 0); }
+  };
+  plugin.dragOver = () => { held = null; };
+  plugin.registerEvent(workspace.on("editor-drop", (e, editor) => {
+    const x = held; held = null;
+    if (!x || e.defaultPrevented) return;
+    e.preventDefault();
+    const { cm } = editor, i = cm?.posAtCoords?.({ x: e.clientX, y: e.clientY }, false), line = typeof i === "number" ? editor.offsetToPos(i).line : editor.lastLine();
+    Promise.resolve(x.note).then((out) => {
+      if (!out?.note) return void new Notice(_t("There is nothing here to copy."));
+      dropAt(editor, line, out.note);
+      editor.focus();
+    }).catch((err) => { console.error("Library: dropped into a note", err); new Notice(_t("That couldn't be added to the note.")); });
+  }));
+}
+// The quote stands by itself, under the line it was dropped on.
+function dropAt(editor, line, md) {
+  line = Math.min(line, editor.lastLine());
+  const top = editor.getValue(), head = top.startsWith("---\n") || top.startsWith("---\r\n") ? top.slice(0, bodyStart(top)).split("\n").length - 2 : -1; if (line <= head) line = head; // never into the note's own head
+  const here = editor.getLine(line), next = line < editor.lastLine() ? editor.getLine(line + 1) : "", blank = !here.trim(), above = blank && line > 0 && editor.getLine(line - 1).trim();
+  const put = `${blank ? (above ? "\n" : "") : "\n\n"}${md.trim()}${next.trim() || line === editor.lastLine() ? "\n" : ""}`, at = { line, ch: here.length };
+  editor.replaceRange(put, blank ? { line, ch: 0 } : at, at);
+  editor.setCursor({ line: Math.min(line + put.trimEnd().split("\n").length, editor.lastLine()), ch: 0 });
+}
+Object.assign(module.exports.test, { tickLines, changeNote, dropAt });
+// ---------------------------------------------------------------- "My highlights" works both ways
+// A line the reader takes out of that note takes the highlight off the page, and another color in it changes the page too.
+// Only what is typed here counts: a note that comes from another device, or was moved or lost, never takes a highlight away.
+// Undo brings the line back, and the highlight with it.
+
+const TYPED_FOR = 15000, AT_ONCE = 20; // Obsidian saves a note two seconds after the typing stops
+// The highlights a note holds, line by line: { line, lo, hi, words, colour } for a verse, { line, head, words, colour } for a book.
+function marksIn(text) {
+  const lines = asLines(text), out = []; let head = "";
+  lines.forEach((l, i) => {
+    if (/^## /.test(l)) head = l.trimEnd();
+    if (!l.startsWith("- ")) return;
+    const m = readMark(lines, i), w = m ? null : HL_WORDS.exec(l), line = l.trimEnd();
+    if (m?.colour) out.push({ line, lo: m.lo, hi: m.hi, words: noSpace(unEsc(m.words)), colour: m.colour });
+    else if (w && head) out.push({ line, head, words: noSpace(unEsc(w[1])), said: w[1], colour: hlColour(w[2]) + 1 });
+  });
+  return out;
+}
+// A line that is only half gone, or being changed: something new in the note still has a good part of it.
+function halfThere(e, fresh) {
+  const bare = (l) => l.replace(/^[\s>]*(?:[-*+]|\d+[.)])?\s*(?:\[.\]\s+)?/, "").trim(), t = bare(e.line);
+  return fresh.some((l) => { const a = bare(l); let k = 0; while (k < a.length && a[k] === t[k]) k++; return (a.length > 5 && t.includes(a)) || a.includes(t) || k >= Math.min(12, t.length) || (a.length > 24 && t.endsWith(a.slice(-24))); });
+}
+// What changed between two readings of the note: gone and other are highlights to take off or to change, half is still being typed.
+function marksChanged(was, text) {
+  const now = marksIn(text), left = [...now], missing = [], gone = [], other = [], half = [], old = new Set(was.map((e) => e.line)), all = asLines(text).map((l) => l.trimEnd()).filter(Boolean), fresh = all.filter((l) => !old.has(l));
+  for (const e of was) { let i = left.findIndex((x) => x.line === e.line && x.head === e.head); if (i < 0) i = left.findIndex((x) => x.line === e.line); if (i >= 0) left.splice(i, 1); else missing.push(e); }
+  for (const e of missing) {
+    const i = left.findIndex((x) => x.lo === e.lo && x.hi === e.hi && x.head === e.head && x.words === e.words);
+    if (i >= 0) { const [x] = left.splice(i, 1); if (x.colour !== e.colour) other.push([e, x.colour]); } else if (halfThere(e, fresh)) half.push(e); else gone.push(e);
+  }
+  return { now, gone, other, half, lines: new Set(all) };
+}
+
+Object.assign(HighlightNote.prototype, {
+  watch() {
+    const { plugin, app } = this, mine = (path) => this.on && path === this.path; let wait = 0;
+    this.taken = [];
+    plugin.register(() => clearTimeout(wait));
+    plugin.registerEvent(app.workspace.on("editor-change", (editor, info) => {
+      if (!mine(info?.file?.path) || editor?.hasFocus?.() === false) return;
+      this.typed = Date.now();
+      this.base ??= app.vault.read(info.file).then(marksIn, () => null); // as it is on the disk, from before these words are saved
+    }));
+    plugin.registerEvent(app.vault.on("modify", (f) => {
+      if (!this.base || !mine(f?.path)) return;
+      if (Date.now() - this.typed > TYPED_FOR) { this.base = null; return; } // not typed here
+      clearTimeout(wait); wait = setTimeout(() => this.then(() => this.follow().catch((e) => { this.base = null; console.error("Library: a change in the highlights note", e); })), 500);
+    }));
+  },
+  async follow() {
+    const was = await this.base, file = this.file(); if (!was || !file) { this.base = null; return; }
+    const { now, gone, other, half, lines } = marksChanged(was, await this.app.vault.read(file)), back = this.taken.filter((t) => lines.has(t.line));
+    this.base = Promise.resolve([...now, ...half]);
+    // A note that was emptied, or lost a great part, may be a slip. The page stays as it is.
+    if (gone.length > AT_ONCE || (gone.length > 1 && !now.length)) { new Notice(_t("Your highlights on the page are as they were. To take one off, take out its line, a few at a time.")); this.base = Promise.resolve(now); return; }
+    let n = 0, more = 0;
+    for (const t of back) { this.taken.splice(this.taken.indexOf(t), 1); t.back(); more++; }
+    for (const e of gone) { const k = await this.kept(e); if (!k) continue; k.take(); this.taken.push({ line: e.line, back: k.back }); n++; }
+    for (const [e, colour] of other) { const k = await this.kept(e); if (k) { k.colour(colour); more++; } }
+    if (this.taken.length > 200) this.taken.splice(0, this.taken.length - 200);
+    if (n || more) redrawMarks(this.plugin);
+    if (n) new Notice(n > 1 ? _t("{0} highlights are off the page too. Undo in the note brings them back.", n) : _t("That highlight is off the page too. Undo in the note brings it back."));
+  },
+  // Where the highlight of a line is kept: { take, back, colour }. null when it isn't there any more.
+  async kept(e) {
+    const { plugin } = this, { marks = {}, wordMarks = {}, bookMarks = {} } = plugin.data, now = (kind) => (plugin.data[kind] ??= {}); // settings from another device can take the place of these before an undo
+    // In a list of highlights: out of it, and into it again.
+    const inList = (kind, key, x) => ({
+      take: () => { const all = now(kind); all[key] = (all[key] || []).filter((y) => y !== x); if (!all[key].length) delete all[key]; },
+      back: () => { const list = (now(kind)[key] ??= []); if (!list.some((y) => String(y) === String(x))) list.push(x); },
+    });
+    if (e.head) {
+      for (const [key, list] of Object.entries(bookMarks)) { const h = this.headOf(key); if (!h) continue; const [head, is = (l) => l === head] = h, x = is(e.head) && list.find((y) => y[0] === e.colour && sameKept(e.said, y)); if (x) return { ...inList("bookMarks", key, x), colour: (n) => { x[0] = n; } }; }
+      return null;
+    }
+    if (e.lo === e.hi) for (const x of wordMarks[e.lo] || []) {
+      const id = keyBible(x[0]); if (x[3] !== e.colour || !BIBLE.has(id) || isNet(id)) continue;
+      if (noSpace(shorten(await this.words(id, e.lo, e.lo, new Map([[e.lo, [x[1], x[2]]]])))) === e.words) return { ...inList("wordMarks", e.lo, x), colour: (n) => { x[3] = n; } };
+    }
+    const codes = Object.keys(marks).map(Number).filter((c) => c >= e.lo && c <= e.hi);
+    if (!codes.length || codes.some((c) => marks[c] !== e.colour)) return null;
+    return { take: () => { for (const c of codes) delete marks[c]; }, back: () => { for (const c of codes) now("marks")[c] ??= e.colour; }, colour: (n) => { for (const c of codes) marks[c] = n; } };
+  },
+});
+{
+  const { write } = HighlightNote.prototype;
+  // What this plugin writes itself is no change of the reader's.
+  HighlightNote.prototype.write = async function (change) {
+    await write.call(this, change);
+    if (this.base) { const f = this.file(); this.base = f ? this.app.vault.read(f).then(marksIn, () => null) : null; }
+  };
+}
+Object.assign(module.exports.test, { marksIn, marksChanged });
 // ---------------------------------------------------------------- the bar over chosen words, and the right-click menu
 // The bar comes up by itself. The menu has two halves: at the left what is under the pointer (the words chosen, the
 // passage, the Greek or Hebrew word, a name), at the right what can be done with it.
@@ -10791,7 +11044,7 @@ function bookChapters(text, b) {
 
 // ------------------------------------------------------------ Bibles in the vault
 
-const inBible = (path) => { for (const [root, rest] of BIBLE_ROOTS.values()) if ((!root || path.startsWith(`${root}/`)) && /\.md$/i.test(path)) { if (root && /\/footnotes?\b/i.test(path.slice(root.length))) return true; const x = chapterName(path); if (x && x.root === root && x.rest.toLowerCase() === rest) return true; } return false; };
+const inBible = (path) => { for (const [root, rest] of BIBLE_ROOTS.values()) if ((!root || path.startsWith(`${root}/`)) && /\.md$/i.test(path)) { if (root && path === `${root}/${root.split("/").pop()}.md`) return true; if (root && /\/footnotes?\b/i.test(path.slice(root.length))) return true; const x = chapterName(path); if (x && x.root === root && x.rest.toLowerCase() === rest) return true; } return false; };
 function vaultBibles(files) {
   const sets = new Map();
   for (const f of files) {
@@ -10868,11 +11121,15 @@ Object.assign(Library.prototype, {
     this.bibles.delete(id); plugin.keep(); useRoots(plugin); await plugin.findBibles(); await this.refresh();
   },
 });
-function useRoots(plugin) { BIBLE_ROOTS.clear(); for (const x of plugin.data.myBibles || []) if (x.key) { const i = x.key.lastIndexOf("|"); BIBLE_ROOTS.set(x.key, [x.key.slice(0, i), x.key.slice(i + 1)]); } }
+function useRoots(plugin) { BIBLE_ROOTS.clear(); for (const x of plugin.data.myBibles || []) if (x.key) { const i = x.key.lastIndexOf("|"); BIBLE_ROOTS.set(x.key, [x.key.slice(0, i), x.key.slice(i + 1)]); } for (const key of Object.values(plugin.data.bibleNotes || {})) { const i = key.lastIndexOf("|"); BIBLE_ROOTS.set(key, [key.slice(0, i), key.slice(i + 1)]); } }
 // Looks through the names in the vault for a Bible, reads a new one, and reads one again whose notes have changed.
 async function meetBibles(plugin, say = (t) => new Notice(t, 8000)) {
   const { app, data, lib } = plugin, new_ = [], KEY = "christian-library-bibles-read", here = app.loadLocalStorage?.(KEY) || {}; // which state of the notes this device has read: a sync tool may give the same notes another date on each
   for (const set of vaultBibles(app.vault.getMarkdownFiles())) {
+    const ours = notesWritten(app, set.root); if (ours) { // written by this plugin, from a Bible that is here
+      (data.bibleNotes ??= {})[ours] = set.key; const twice = (data.myBibles || []).find((x) => x.key === set.key); if (twice) await lib.forgetBible(twice.id); // an earlier version, on another device, took them for one more
+      continue;
+    }
     const had = (data.myBibles || []).find((x) => x.key === set.key), stamp = `2 ${set.files.length} ${Math.max(...set.files.map((x) => x.f.stat.mtime))}`;
     if ((data.notBibles || []).includes(set.key) || (had && [had.stamp, here[had.id]].includes(stamp) && await app.vault.adapter.exists(lib.asset(`bibles/${had.id}.json`)))) continue; // the settings can come to a phone without the Bible itself
     const got = await readVaultBible(app, set, undefined, lib).catch((e) => { console.error("Library: Bible in the vault not read", set.root, e); return null; });
@@ -11028,6 +11285,88 @@ function myBibleSettings(el, tab) {
     .addButton((b) => b.setButtonText(_t("Add from a file")).onClick(() => new OwnedModal(plugin, () => tab.display()).open()));
 }
 Object.assign(module.exports.test, { bookOf: anyBook, chapterName, chapterVerses: (t, n) => chapterVerses(t, n).map((v) => unhide(v).trim()), bookChapters, vaultBibles, bibleFrom, versionIn, meetBibles, readVaultBible, bibleInFiles, lostBooks, BibleModal, scriptOf, tellBible, sameNumbers });
+// ---------------------------------------------------------------- a free Bible as notes
+// Some people want the Bible itself in their vault: a note for each chapter, to link to, to search and to see in the graph.
+// The notes are plain Markdown and stay when this plugin goes. Only the free Bibles are written, a note that is there already
+// is never touched, and the Library knows these notes as a Bible, not as notes on one.
+
+const NOTES_OF = "bible-notes"; // the property of the folder's first note that says which Bible this is
+const bibleNotesDir = (name) => `${_t("Bibles")}/${name}`;
+const bookIn_ = (lang, b) => (lang === "es" ? ES_BOOKS[b] : BOOKS[b][0]);
+// Every note of a Bible, as [path, text]. mark goes after each chapter's name when the vault has notes of these names already.
+function chapterNotes(books, { id, name, about, lang, mark = "" }) {
+  const dir = bibleNotesDir(name), title = (b, c) => `${bookIn_(lang, b)} ${c}${mark}`, out = [], list = [];
+  books.forEach((B, b) => {
+    const n = B?.length || 0; if (!n) return;
+    const place = (b === 18 ? (lang === "es" ? "Salmos" : _t("Psalms")) : bookIn_(lang, b)), links = [];
+    B.forEach((verses, i) => {
+      const c = i + 1; if (!verses?.some(Boolean)) return;
+      const near = [B[i - 1]?.some(Boolean) && `← [[${title(b, c - 1)}]]`, B[i + 1]?.some(Boolean) && `[[${title(b, c + 1)}]] →`].filter(Boolean).join(" · "), body = [];
+      for (let v = 1; v <= verses.length; v++) { const [a, z] = together(verses, v); if (a !== v || !verses[v - 1]) continue; body.push(`###### ${z > a ? `${a}-${z}` : a}\n${escMd(oneLine(unhide(verses[v - 1])))}`); }
+      out.push([`${dir}/${String(b + 1).padStart(2, "0")} ${place}/${title(b, c)}.md`, `${near ? `${near}\n\n` : ""}# ${title(b, c)}\n\n${body.join("\n\n")}\n`]);
+      links.push(`[[${title(b, c)}|${c}]]`);
+    });
+    if (links.length) list.push(`**${place}** ${links.join(" ")}`);
+  });
+  // The first note comes last: once it is there, all the others are.
+  out.push([`${dir}/${name}.md`, `---\n${NOTES_OF}: ${id}\n---\n\n# ${name}\n\n${about}\n\n${list.join("\n\n")}\n`]);
+  return out;
+}
+const creditOf = (id) => (id === "nbv" ? NBV_CREDIT : id === "kjv" ? _t("This Bible is in the public domain. In the United Kingdom the rights belong to the Crown.") : _t("This Bible is in the public domain."));
+// Which free Bible the notes in a folder are, when this plugin wrote them.
+function notesWritten(app, root) {
+  if (!root) return "";
+  const f = app.vault.getAbstractFileByPath(`${root}/${root.split("/").pop()}.md`), id = f && app.metadataCache.getFileCache(f)?.frontmatter?.[NOTES_OF];
+  return FREE.some((x) => x[0] === id) ? id : "";
+}
+async function writeBibleNotes(plugin, id, say = () => {}) {
+  const { app, lib, data } = plugin, { vault } = app, free = FREE.find((x) => x[0] === id); if (!free || !lib.has(id)) return null;
+  const books = await lib.bible(id), lang = ["valera", "nbv"].includes(id) ? "es" : "", name = free[1], dir = bibleNotesDir(name), tag = BIBLE.get(id)?.tag || id.toUpperCase();
+  // Other notes called "Romans 8", such as somebody's own on that chapter, keep the short name to themselves.
+  const names = new Set(vault.getMarkdownFiles().filter((f) => !f.path.startsWith(`${dir}/`)).map((f) => f.path.split("/").pop().slice(0, -3).toLowerCase()));
+  const had = vault.getMarkdownFiles().some((f) => f.path.startsWith(`${dir}/`) && f.path.endsWith(` (${tag}).md`)), taken = had || books.some((B, b) => B?.some((_, i) => names.has(`${bookIn_(lang, b)} ${i + 1}`.toLowerCase())));
+  const notes = chapterNotes(books, { id, name, about: `${free[2]}. ${creditOf(id)}`, lang, mark: taken ? ` (${tag})` : "" });
+  // Known before the first one is written, so they are never taken for another Bible or for notes on a passage.
+  const x = chapterName(notes[0][0]), key = `${x.root}|${x.rest.toLowerCase()}`; data.bibleNotes = { ...data.bibleNotes, [id]: key }; useRoots(plugin); plugin.keep();
+  const folder = async (path) => { const bits = path.split("/").slice(0, -1); for (let i = 1; i <= bits.length; i++) { const d = bits.slice(0, i).join("/"); if (!vault.getAbstractFileByPath(d)) await vault.createFolder(d).catch((e) => { if (!vault.getAbstractFileByPath(d)) throw e; }); } };
+  let made = 0;
+  for (let i = 0; i < notes.length; i++) {
+    const [path, text] = notes[i];
+    if (!vault.getAbstractFileByPath(path)) { await folder(path); await vault.create(path, text); made++; }
+    if (i % 20 === 0) { say(i, notes.length); await new Promise((r) => setTimeout(r)); }
+  }
+  return { made, all: notes.length, dir, first: notes[notes.length - 1][0] };
+}
+
+class BibleNotesModal extends (Modal || class {}) {
+  constructor(plugin, after) { super(plugin.app); this.plugin = plugin; this.after = after; }
+  onOpen() {
+    const { contentEl, plugin } = this, { lib } = plugin, here = FREE.filter(([id]) => PACKS[id]);
+    contentEl.classList.add("lib-root", "lib-copy", "lib-own");
+    const pick = h("select.dropdown", { "aria-label": _t("Which Bible") }, here.map(([id, name]) => h("option", { value: id, text: name }))), said = h("p.lib-own-p", { role: "status" }), go = h("button.lib-btn.lib-main", { type: "button", text: _t("Write the notes") });
+    pick.value = here.find(([id]) => plugin.data.bibles?.includes(id))?.[0] || here.find(([id]) => lib.has(id))?.[0] || here[0][0];
+    contentEl.append(h("h2", { text: _t("A Bible as notes") }), h("p.lib-own-p", { text: _t("This puts a whole Bible in your vault, with a note for each chapter. You can link to it, search it and write in it like any other note. The notes are yours and stay if you remove this plugin.") }),
+      h("p.lib-own-p", { text: _t("It's about 1,200 notes and 5 MB. If your vault syncs, the first sync takes a while.") }), h("div.lib-bible-notes", null, pick, go), said);
+    go.onclick = async () => {
+      go.disabled = pick.disabled = true;
+      const id = pick.value, name = FREE.find((x) => x[0] === id)[1];
+      try {
+        if (!lib.has(id) && !(await getPacks(plugin, [id], (t) => { said.textContent = t; }))) { go.disabled = pick.disabled = false; return; }
+        const got = await writeBibleNotes(plugin, id, (i, n) => { said.textContent = _t("Writing {0} of {1} notes. Leave Obsidian open.", nf.format(i), nf.format(n)); });
+        said.replaceChildren(got.made ? _t("{0} is in your vault, in the folder “{1}”. ", name, got.dir) : _t("{0} was in your vault already. ", name), h("button.lib-more", { type: "button", text: _t("Open it"), onclick: () => { this.close(); plugin.app.workspace.openLinkText(got.first.replace(/\.md$/, ""), "", "tab"); } }));
+        go.parentElement.hidden = true;
+      } catch (e) { console.error("Library: Bible as notes", e); said.textContent = _t("The notes couldn't all be written. Press the button again to go on where it stopped."); go.disabled = pick.disabled = false; }
+    };
+  }
+  onClose() { this.contentEl.replaceChildren(); this.after?.(); }
+}
+function setUpBibleNotes(plugin) {
+  plugin.addCommand({ id: "bible-notes", name: _t("Put a Bible in this vault as notes"), callback: () => new BibleNotesModal(plugin).open() });
+}
+function bibleNotesSettings(el, tab) {
+  new Setting(el).setName(_t("A Bible as notes")).setDesc(_t("Puts a free Bible in your vault with a note for each chapter. You can link to it and search it like any other note.")).addButton((b) => b.setButtonText(_t("Choose a Bible")).onClick(() => new BibleNotesModal(tab.plugin, () => tab.display()).open()));
+}
+Object.assign(module.exports.test, { chapterNotes, writeBibleNotes });
 // ---------------------------------------------------------------- the page of someone's own Bible
 // Its paragraphs, lines of poetry, headings, footnotes and cross-references. While a Bible is read (mybibles.js) each of
 // them stands in the words as a small hidden mark, so that it keeps its place when words are joined, cut or tidied.
@@ -12137,13 +12476,20 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.7", () => [
+const NEWS = [["0.9.8", () => [
+  [_t("Check boxes in your notes"), _t("When you tick a box in one of your notes here, it is now ticked in the note too.")],
+  [_t("My highlights works both ways"), _t("Take a line out of the note \"My highlights\" and the highlight goes off the page. Change the color there and the page changes too. Undo brings it back.")],
+  ...(onTouch() ? [] : [[_t("Drag into a note"), _t("Choose some words or verses and drag them into a note that is open beside the Library. They come with their source.")]]),
+  [_t("A Bible as notes"), _t("You can put a free Bible in your vault with a note for each chapter, to link to and to search. It is under Bibles in the settings.")],
+]], ["0.9.7", () => [
   [_t("Highlights in your own notes"), _t("When you highlight words in one of your notes, the highlight now goes into the note itself. You see it wherever you open the note. Bibles and library books keep their six colors.")],
 ]], ["0.9.6", () => [
   [_t("Edit your own notes"), onTouch() ? _t("Open one of your notes in the Library, press the three dots and choose Edit this note. It opens in Obsidian's own editor. The Library then shows what you changed.") : _t("Open one of your notes in the Library and press the pencil. It opens beside the page in Obsidian's own editor. The Library then shows what you changed.")],
 ]], ["0.9.5", () => [
   [_t("In Spanish"), _t("The Library's menus and pages can be in Spanish. If Obsidian is in Spanish, they are already. If not, choose it under \"Language / Idioma\" in the settings.")],
   [_t("A Bible in today's Spanish"), _t("The Nueva Biblia Viva of 2008 is easy to read. It is under Bibles in the settings, beside the Reina-Valera of 1909.")],
+]], ["0.9.2", () => [
+  [_t("Your own articles"), _t("Articles and essays in your vault are no longer listed as commentaries.")],
 ]], ["0.9.1", () => [
   [_t("A smaller menu"), _t("On a computer or an iPad the arrow beside the search box folds the menu down to its icons. You can also drag its edge to make it wider or smaller.")],
 ]], ["0.9.0", () => [

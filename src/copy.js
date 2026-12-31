@@ -263,6 +263,8 @@ class Copying {
     const page = reader.pageEl, el = reader.el;
     page.addEventListener("mousedown", (e) => this.onDown(e));
     page.addEventListener("contextmenu", (e) => this.onMenu(e));
+    page.addEventListener("dragstart", (e) => reader.view.plugin.dragFrom?.(reader, e));
+    page.addEventListener("dragend", () => reader.view.plugin.dragOver?.());
     page.addEventListener("scroll", () => { if (!onTouch()) this.hideBar(); }, { passive: true }); // on a touch screen it stands clear of the page
     page.addEventListener("mouseup", () => setTimeout(() => this.showBar(), 0));
     el.addEventListener("copy", (e) => this.onCopy(e));

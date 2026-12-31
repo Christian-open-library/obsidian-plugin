@@ -118,7 +118,7 @@ function bookChapters(text, b) {
 
 // ------------------------------------------------------------ Bibles in the vault
 
-const inBible = (path) => { for (const [root, rest] of BIBLE_ROOTS.values()) if ((!root || path.startsWith(`${root}/`)) && /\.md$/i.test(path)) { if (root && /\/footnotes?\b/i.test(path.slice(root.length))) return true; const x = chapterName(path); if (x && x.root === root && x.rest.toLowerCase() === rest) return true; } return false; };
+const inBible = (path) => { for (const [root, rest] of BIBLE_ROOTS.values()) if ((!root || path.startsWith(`${root}/`)) && /\.md$/i.test(path)) { if (root && path === `${root}/${root.split("/").pop()}.md`) return true; if (root && /\/footnotes?\b/i.test(path.slice(root.length))) return true; const x = chapterName(path); if (x && x.root === root && x.rest.toLowerCase() === rest) return true; } return false; };
 function vaultBibles(files) {
   const sets = new Map();
   for (const f of files) {
@@ -195,11 +195,15 @@ Object.assign(Library.prototype, {
     this.bibles.delete(id); plugin.keep(); useRoots(plugin); await plugin.findBibles(); await this.refresh();
   },
 });
-function useRoots(plugin) { BIBLE_ROOTS.clear(); for (const x of plugin.data.myBibles || []) if (x.key) { const i = x.key.lastIndexOf("|"); BIBLE_ROOTS.set(x.key, [x.key.slice(0, i), x.key.slice(i + 1)]); } }
+function useRoots(plugin) { BIBLE_ROOTS.clear(); for (const x of plugin.data.myBibles || []) if (x.key) { const i = x.key.lastIndexOf("|"); BIBLE_ROOTS.set(x.key, [x.key.slice(0, i), x.key.slice(i + 1)]); } for (const key of Object.values(plugin.data.bibleNotes || {})) { const i = key.lastIndexOf("|"); BIBLE_ROOTS.set(key, [key.slice(0, i), key.slice(i + 1)]); } }
 // Looks through the names in the vault for a Bible, reads a new one, and reads one again whose notes have changed.
 async function meetBibles(plugin, say = (t) => new Notice(t, 8000)) {
   const { app, data, lib } = plugin, new_ = [], KEY = "christian-library-bibles-read", here = app.loadLocalStorage?.(KEY) || {}; // which state of the notes this device has read: a sync tool may give the same notes another date on each
   for (const set of vaultBibles(app.vault.getMarkdownFiles())) {
+    const ours = notesWritten(app, set.root); if (ours) { // written by this plugin, from a Bible that is here
+      (data.bibleNotes ??= {})[ours] = set.key; const twice = (data.myBibles || []).find((x) => x.key === set.key); if (twice) await lib.forgetBible(twice.id); // an earlier version, on another device, took them for one more
+      continue;
+    }
     const had = (data.myBibles || []).find((x) => x.key === set.key), stamp = `2 ${set.files.length} ${Math.max(...set.files.map((x) => x.f.stat.mtime))}`;
     if ((data.notBibles || []).includes(set.key) || (had && [had.stamp, here[had.id]].includes(stamp) && await app.vault.adapter.exists(lib.asset(`bibles/${had.id}.json`)))) continue; // the settings can come to a phone without the Bible itself
     const got = await readVaultBible(app, set, undefined, lib).catch((e) => { console.error("Library: Bible in the vault not read", set.root, e); return null; });

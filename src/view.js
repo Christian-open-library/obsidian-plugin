@@ -1593,7 +1593,7 @@ class LibraryPlugin extends Plugin {
     setUpLive(this); setUpOnline(this); setUpGuides(this);
     setUpOwned(this); setUpCatalog(this);
     setUpNotes(this); setUpEditing(this);
-    setUpMarks(this); setUpHighlights(this);
+    setUpMarks(this); setUpHighlights(this); setUpTicks(this); setUpBibleNotes(this);
     catchCopilotLinks(this); setUpLinks(this); setUpGuide(this);
     this.registerEvent(this.app.workspace.on("quit", (tasks) => tasks.add(() => Promise.resolve(this.keepLast()))));
     this.saved = JSON.parse(JSON.stringify(this.data)); // with what the parts above filled in, which nobody chose here
@@ -1679,6 +1679,7 @@ class LibrarySettings extends PluginSettingTab {
     liveSettings(el, this);
     bibleSettings(el, this);
     myBibleSettings(el, this);
+    bibleNotesSettings(el, this);
     onlineSettings(el, this);
     ownedSettings(el, this);
     highlightSettings(el, this);

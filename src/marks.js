@@ -5,6 +5,11 @@
 
 const MARKS = [_t("Yellow"), _t("Green"), _t("Blue"), _t("Red"), _t("Orange"), _t("Underline")], MARK_ORDER = [1, 5, 2, 3, 4, 6]; // kept by number, so the order here never changes
 
+// Keeps what is highlighted now, and shows it on every page that is open.
+function redrawMarks(plugin) {
+  plugin.keep();
+  for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) { for (const r of view?.readers?.() || []) if (r.place?.kind === "bible") r.copying.show(); view?.paint?.(); }
+}
 {
   const { show, trayButtons } = Copying.prototype;
   Object.assign(Copying.prototype, {
@@ -30,11 +35,7 @@ const MARKS = [_t("Yellow"), _t("Green"), _t("Blue"), _t("Red"), _t("Orange"), _
       for (const c of all) { if (n) m[c] = n; else { delete m[c]; delete plugin.data.wordMarks?.[c]; } }
       this.marked();
     },
-    marked() {
-      const { plugin } = this.reader.view;
-      plugin.keep();
-      for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) { for (const r of view?.readers?.() || []) if (r.place?.kind === "bible") r.copying.show(); view?.paint?.(); }
-    },
+    marked() { redrawMarks(this.reader.view.plugin); },
     // Only the words chosen, in the version they were chosen in: [version, from, to, colour], counted in letters from the start of the verse.
     markWords(c, n) {
       if (c.whole || c.id === "inter") return this.markVerses([...c.cut.keys()], n);

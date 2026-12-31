@@ -414,6 +414,9 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-page :is(.lib-p, .lib-line) :is(.lib-vn, .lib-num) { position: relative; }
 .lib-page :is(.lib-p, .lib-line) :is(.lib-vn, .lib-num)::after { content: ""; position: absolute; inset: -6px -3px; }
 .lib-lines .lib-p .lib-vn::after { inset: -4px auto auto -2.1em; width: 2em; height: 2.2em; }
+.lib-chip-drag { position: fixed; top: -100px; left: 0; padding: 4px 10px; border-radius: 6px; background: var(--background-primary); box-shadow: 0 2px 8px rgb(0 0 0 / .25); font: 500 13px/1.4 var(--font-interface); color: var(--text-normal); }
+.lib-bible-notes { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 4px; }
+.lib-bible-notes[hidden] { display: none; }
 .lib-copybar { position: absolute; z-index: 30; padding: 4px; border: 1px solid var(--rule); border-radius: 8px; background: var(--background-primary); box-shadow: 0 6px 20px rgb(0 0 0 / .2); }
 .lib-copybar > div { display: flex; align-items: center; gap: 2px; }
 .lib-copybar > div + div { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--rule); }
@@ -513,7 +516,9 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-own-row:last-child { margin-bottom: 12px; }
 .lib-own > .lib-copy-set { margin: 4px 0 6px; }
 .lib-own h2 { font: 600 19px/1.35 var(--font-interface); }
-.lib-news section { margin-top: 14px; line-height: 1.5; }
+.lib-root.lib-news .lib-own-p { margin-top: 14px; }
+.lib-root.lib-news section + .lib-own-p { margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.lib-news section { margin-top: 12px; line-height: 1.5; }
 .lib-news h3 { margin: 0; font: 600 15px/1.45 var(--font-interface); }
 .lib-news section p { margin: 2px 0 0; }
 .lib-root .lib-own-p { margin-top: 5px; color: var(--text-muted); line-height: 1.5; }

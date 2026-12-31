@@ -785,7 +785,7 @@ class Library {
 
   wanted() { return [...this.app.vault.getMarkdownFiles().filter((f) => sourceOf(f.path)), ...(this.plugin.pdfs?.files() || [])]; }
   // Every other file of the vault that can be opened, found by name only.
-  unsearched(all) { return (this.app.vault.getFiles?.() || this.app.vault.getMarkdownFiles()).filter((f) => READABLE.test(f.path) && !NOT_READ.has(f.path) && !sourceOf(f.path) && !isPrivate(f.path) && !(!all && EDITION.everywhere && leftOut(f.path)) && !f.path.startsWith("Bible/")); }
+  unsearched(all) { return (this.app.vault.getFiles?.() || this.app.vault.getMarkdownFiles()).filter((f) => READABLE.test(f.path) && !NOT_READ.has(f.path) && !(BIBLE_ROOTS.size && inBible(f.path)) && !sourceOf(f.path) && !isPrivate(f.path) && !(!all && EDITION.everywhere && leftOut(f.path)) && !f.path.startsWith("Bible/")); }
 
   async refresh() {
     if (this.busy) { this.again = true; return; }
