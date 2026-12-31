@@ -6,7 +6,7 @@
 // outside itself.
 
 function photoWorker() {
-  /* global ort, libheif */
+  /* global ort, libheif -- both are loaded inside this thread, below */
   const FULL = 4096;
   let DET = 2240, det, rec, chars, heif;
   const say = (step, n, of) => self.postMessage({ step, n, of });

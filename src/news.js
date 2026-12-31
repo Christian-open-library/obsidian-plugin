@@ -2,7 +2,9 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.5", () => [
+const NEWS = [["0.9.6", () => [
+  [_t("Edit your own notes"), onTouch() ? _t("Open one of your notes in the Library, press the three dots and choose Edit this note. It opens in Obsidian's own editor. The Library then shows what you changed.") : _t("Open one of your notes in the Library and press the pencil. It opens beside the page in Obsidian's own editor. The Library then shows what you changed.")],
+]], ["0.9.5", () => [
   [_t("In Spanish"), _t("The Library's menus and pages can be in Spanish. If Obsidian is in Spanish, they are already. If not, choose it under \"Language / Idioma\" in the settings.")],
   [_t("A Bible in today's Spanish"), _t("The Nueva Biblia Viva of 2008 is easy to read. It is under Bibles in the settings, beside the Reina-Valera of 1909.")],
 ]], ["0.9.1", () => [
@@ -34,7 +36,7 @@ const News = {
     this.told = true;
     const words = document.createDocumentFragment(), read = h("button.lib-more.lib-open-page", { type: "button", text: _t("See what's new"), onclick: () => this.open(plugin) });
     words.append(_t("The Library was updated. "), read);
-    new Notice(words, 0);
+    const notice = new Notice(words, 0); plugin.register(() => notice.hide?.()); // the next version brings its own
     read.closest(".notice")?.addEventListener("click", () => this.seen(plugin)); // closed unread is an answer too
   },
 };

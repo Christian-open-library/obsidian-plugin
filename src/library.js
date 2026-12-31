@@ -413,7 +413,6 @@ function* notAfter(not, re, text) {
   const x = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
   for (let m; (m = x.exec(text)); ) { if (m.index && not.test(text.slice(Math.max(0, m.index - 2), m.index))) x.lastIndex = m.index + 1; else yield m; }
 }
-const LOOKS_BACK = (() => { try { return !!new RegExp("(?<!a)b"); } catch { return false; } })();
 const ROMANS = /^c{0,1}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/i; // not "XXXVL", a misread one
 const ENDS = /[\dIVXLC][a-d]?[\s*_)\].,;:]*$/;
 const PASSAGE = /(?:(chap(?:ters?|s?\.)|psalms?)\s*)?(\d{1,3}|[IVXLC]{1,7}(?=[.:,\s]|$))(?:\s?([:.,])\s?(\d{1,3})[a-d]?)?(?:\s?[-–—]+\s?(?:chap(?:ters?|s?\.)\s*)?(?:(\d{1,3})\s?[:.]\s?)?(\d{1,3})[a-d]?)?((?:, ?\d{1,3}[a-d]?(?:[-–]\d{1,3})?)*)$/i;
@@ -581,9 +580,15 @@ const DRESSED = new Map(); // each letter of another alphabet, with the ways it 
 OTHER.forEach((c, i) => { if (c > 1) DRESSED.set(c, (DRESSED.get(c) || "") + String.fromCharCode(i + 0x300)); });
 const loose = (w) => w.replace(/[aceinous]/g, (c) => `[${ACCENT[c]}]`).replace(/[\u0370-\u1fff]/g, (c) => `[${DRESSED.get(c.charCodeAt(0)) || c}][${DOTS}]*`);
 const LETTERS_ = `A-Za-z0-9${OTHERS}`;
-const edge = (w, last) => (/[\u0370-\u1fff]/.test(last ? w.slice(-1) : w[0]) ? (last ? `(?![${LETTERS_}])` : LOOKS_BACK ? `(?<![${LETTERS_}])` : "") : "\\b");
+const edge = (w, last) => (/[\u0370-\u1fff]/.test(last ? w.slice(-1) : w[0]) ? (last ? `(?![${LETTERS_}])` : "") : "\\b"); // the front of a Greek or Hebrew word is looked at in termHits
 const termSource = (t) => `${edge(t.words[0])}${t.words.map((w) => loose(reEsc(w))).join(`[^${LETTERS_}]{1,12}`)}${t.star ? "" : edge(t.words[t.words.length - 1], true)}`;
-const termRegex = (terms) => new RegExp(terms.map(termSource).join("|"), "gi");
+const OTHER_FIRST = /^[\u0370-\u1fff]/, INSIDE_WORD = new RegExp(`[${LETTERS_}]$`, "i");
+// Every place the words stand in a text, each at the beginning of a word.
+function* termHits(terms, text, from = 0) {
+  if (!terms.length) return;
+  const re = new RegExp(terms.map(termSource).join("|"), "gi"); re.lastIndex = from;
+  for (let m; (m = re.exec(text)); ) { if (m.index && OTHER_FIRST.test(m[0]) && INSIDE_WORD.test(text[m.index - 1])) re.lastIndex = m.index + 1; else yield m; }
+}
 
 const hasWord = (rec, x) => (rec.b ? inBits(rec.b, x) : has(rec.w, x));
 const canMatch = (rec, terms) => terms.every((t) => t.words.every((w, i) =>
@@ -594,9 +599,8 @@ const SPAN = 350; // words of a search must fall within about a paragraph
 function findPassages(text, from, terms) {
   const lists = [];
   for (const t of terms) {
-    const re = new RegExp(termSource(t), "gi"), at = [];
-    re.lastIndex = from;
-    for (let m; at.length < 4000 && (m = re.exec(text)); ) at.push([m.index, m.index + m[0].length]);
+    const at = [];
+    for (const m of termHits([t], text, from)) { at.push([m.index, m.index + m[0].length]); if (at.length >= 4000) break; }
     if (!at.length) return [];
     lists.push(at);
   }
@@ -896,7 +900,7 @@ class Library {
   async searchBible(id, terms, max = Infinity) {
     const books = await this.bible(id), hits = [];
     const run = (ts) => {
-      const res = ts.map((t) => new RegExp(termSource(t), "i"));
+      const res = ts.map((t) => { if (OTHER_FIRST.test(t.words[0])) return { test: (x) => !termHits([t], x).next().done }; return new RegExp(termSource(t), "i"); });
       books.forEach((chs, b) => chs.forEach((vs, c) => vs.forEach((t, v) => { if (t && res.every((r) => r.test(t))) hits.push({ book: b, chapter: c + 1, from: v + 1, to: together(vs, v + 1)[1], text: t }); })));
     };
     run(terms);
@@ -1269,7 +1273,7 @@ function marked(text, terms) {
   const el = h("span");
   if (!terms.length) { el.textContent = text; return el; }
   let at = 0;
-  for (const m of text.matchAll(termRegex(terms))) {
+  for (const m of termHits(terms, text)) {
     if (!m[0]) break;
     el.append(text.slice(at, m.index), h("mark", { text: m[0] }));
     at = m.index + m[0].length;

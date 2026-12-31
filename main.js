@@ -113,6 +113,9 @@ const ES = {
   "This book doesn't cite {0} {1}.": "Este libro no cita {0} {1}.",
   "Open the PDF at this page": "Abrir el PDF en esta página",
   "Open the note in Obsidian": "Abrir la nota en Obsidian",
+  "Edit": "Editar",
+  "Edit this note": "Editar esta nota",
+  "Edit this note in Obsidian, beside the Library": "Editar esta nota en Obsidian, junto a la Biblioteca",
   "The Christian Open Library's copy": "La copia de la Christian Open Library",
   "Section": "Sección",
   "Previous heading": "Título anterior",
@@ -1260,6 +1263,9 @@ const ES = {
   "Saved to “{0}”": "Se guardó en «{0}»",
   "That couldn't be saved to the note.": "No se pudo guardar en la nota.",
   // news.js: what is new after an update
+  "Edit your own notes": "Edita tus propias notas",
+  "Open one of your notes in the Library, press the three dots and choose Edit this note. It opens in Obsidian's own editor. The Library then shows what you changed.": "Abre una de tus notas en la Biblioteca, pulsa los tres puntos y elige Editar esta nota. Se abre en el editor de Obsidian. Después la Biblioteca muestra lo que cambiaste.",
+  "Open one of your notes in the Library and press the pencil. It opens beside the page in Obsidian's own editor. The Library then shows what you changed.": "Abre una de tus notas en la Biblioteca y pulsa el lápiz. Se abre junto a la página en el editor de Obsidian. Después la Biblioteca muestra lo que cambiaste.",
   "A smaller menu": "Un menú más pequeño",
   "On a computer or an iPad the arrow beside the search box folds the menu down to its icons. You can also drag its edge to make it wider or smaller.": "En una computadora o un iPad, la flecha junto al cuadro de búsqueda pliega el menú y deja solo los iconos. También puedes arrastrar su borde para hacerlo más ancho o más estrecho.",
   "Save for your sermon": "Guardar para tu sermón",
@@ -1753,7 +1759,6 @@ function* notAfter(not, re, text) {
   const x = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
   for (let m; (m = x.exec(text)); ) { if (m.index && not.test(text.slice(Math.max(0, m.index - 2), m.index))) x.lastIndex = m.index + 1; else yield m; }
 }
-const LOOKS_BACK = (() => { try { return !!new RegExp("(?<!a)b"); } catch { return false; } })();
 const ROMANS = /^c{0,1}(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/i; // not "XXXVL", a misread one
 const ENDS = /[\dIVXLC][a-d]?[\s*_)\].,;:]*$/;
 const PASSAGE = /(?:(chap(?:ters?|s?\.)|psalms?)\s*)?(\d{1,3}|[IVXLC]{1,7}(?=[.:,\s]|$))(?:\s?([:.,])\s?(\d{1,3})[a-d]?)?(?:\s?[-–—]+\s?(?:chap(?:ters?|s?\.)\s*)?(?:(\d{1,3})\s?[:.]\s?)?(\d{1,3})[a-d]?)?((?:, ?\d{1,3}[a-d]?(?:[-–]\d{1,3})?)*)$/i;
@@ -1921,9 +1926,15 @@ const DRESSED = new Map(); // each letter of another alphabet, with the ways it 
 OTHER.forEach((c, i) => { if (c > 1) DRESSED.set(c, (DRESSED.get(c) || "") + String.fromCharCode(i + 0x300)); });
 const loose = (w) => w.replace(/[aceinous]/g, (c) => `[${ACCENT[c]}]`).replace(/[\u0370-\u1fff]/g, (c) => `[${DRESSED.get(c.charCodeAt(0)) || c}][${DOTS}]*`);
 const LETTERS_ = `A-Za-z0-9${OTHERS}`;
-const edge = (w, last) => (/[\u0370-\u1fff]/.test(last ? w.slice(-1) : w[0]) ? (last ? `(?![${LETTERS_}])` : LOOKS_BACK ? `(?<![${LETTERS_}])` : "") : "\\b");
+const edge = (w, last) => (/[\u0370-\u1fff]/.test(last ? w.slice(-1) : w[0]) ? (last ? `(?![${LETTERS_}])` : "") : "\\b"); // the front of a Greek or Hebrew word is looked at in termHits
 const termSource = (t) => `${edge(t.words[0])}${t.words.map((w) => loose(reEsc(w))).join(`[^${LETTERS_}]{1,12}`)}${t.star ? "" : edge(t.words[t.words.length - 1], true)}`;
-const termRegex = (terms) => new RegExp(terms.map(termSource).join("|"), "gi");
+const OTHER_FIRST = /^[\u0370-\u1fff]/, INSIDE_WORD = new RegExp(`[${LETTERS_}]$`, "i");
+// Every place the words stand in a text, each at the beginning of a word.
+function* termHits(terms, text, from = 0) {
+  if (!terms.length) return;
+  const re = new RegExp(terms.map(termSource).join("|"), "gi"); re.lastIndex = from;
+  for (let m; (m = re.exec(text)); ) { if (m.index && OTHER_FIRST.test(m[0]) && INSIDE_WORD.test(text[m.index - 1])) re.lastIndex = m.index + 1; else yield m; }
+}
 
 const hasWord = (rec, x) => (rec.b ? inBits(rec.b, x) : has(rec.w, x));
 const canMatch = (rec, terms) => terms.every((t) => t.words.every((w, i) =>
@@ -1934,9 +1945,8 @@ const SPAN = 350; // words of a search must fall within about a paragraph
 function findPassages(text, from, terms) {
   const lists = [];
   for (const t of terms) {
-    const re = new RegExp(termSource(t), "gi"), at = [];
-    re.lastIndex = from;
-    for (let m; at.length < 4000 && (m = re.exec(text)); ) at.push([m.index, m.index + m[0].length]);
+    const at = [];
+    for (const m of termHits([t], text, from)) { at.push([m.index, m.index + m[0].length]); if (at.length >= 4000) break; }
     if (!at.length) return [];
     lists.push(at);
   }
@@ -2236,7 +2246,7 @@ class Library {
   async searchBible(id, terms, max = Infinity) {
     const books = await this.bible(id), hits = [];
     const run = (ts) => {
-      const res = ts.map((t) => new RegExp(termSource(t), "i"));
+      const res = ts.map((t) => { if (OTHER_FIRST.test(t.words[0])) return { test: (x) => !termHits([t], x).next().done }; return new RegExp(termSource(t), "i"); });
       books.forEach((chs, b) => chs.forEach((vs, c) => vs.forEach((t, v) => { if (t && res.every((r) => r.test(t))) hits.push({ book: b, chapter: c + 1, from: v + 1, to: together(vs, v + 1)[1], text: t }); })));
     };
     run(terms);
@@ -2609,7 +2619,7 @@ function marked(text, terms) {
   const el = h("span");
   if (!terms.length) { el.textContent = text; return el; }
   let at = 0;
-  for (const m of text.matchAll(termRegex(terms))) {
+  for (const m of termHits(terms, text)) {
     if (!m[0]) break;
     el.append(text.slice(at, m.index), h("mark", { text: m[0] }));
     at = m.index + m[0].length;
@@ -3231,7 +3241,7 @@ class CopyModal extends Modal {
     if (run !== this.turn) return;
     this.out = out;
     this.acts.querySelectorAll("button").forEach((b) => { b.disabled = !out; });
-    if (out) this.view.innerHTML = out.html; // our own markup, with every word escaped
+    if (out) this.view.replaceChildren(...new DOMParser().parseFromString(out.html, "text/html").body.childNodes);
     else this.view.replaceChildren(h("p.lib-empty", { text: this.box.value.trim() ? _t("Type a passage, such as Romans 8:28-39 or Romans 8:28, 31-32; 9:1.") : _t("Type a passage to see it here.") }));
   }
   // What stands in the window once everything typed and pressed in it has been answered.
@@ -3988,13 +3998,13 @@ class Reader {
       this.pageEl.focus();
     });
     const kept = () => this.opts.pins.includes(d.work), pin = () => { this.opts.pins = kept() ? this.opts.pins.filter((x) => x !== d.work) : [...this.opts.pins, d.work]; this.view.plugin.keep(); this.view.refreshStart(); };
-    const place = p.path.startsWith("/") ? false : PDF.test(p.path) ? [_t("Open the PDF at this page"), "file-text", async () => this.view.openNote(`${p.path}#page=${Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
+    const place = p.path.startsWith("/") ? false : PDF.test(p.path) ? [_t("Open the PDF at this page"), "file-text", async () => this.view.openNote(`${p.path}#page=${Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : canEdit(p.path) ? [_t("Edit this note"), "pencil", () => this.editNote()] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
     const theirs = p.live ? [_t("The Christian Open Library's copy"), "landmark", () => this.go({ kind: "live", ref: p.live.ref, work: p.live.work, first: /00000$/.test(p.live.ref) })] : false;
     if (p.kind !== "doc") this.crumbEl = null;
     this.frame({
       lead: [cover(this), box], trail: this.bookTrail(d.title, [d.author, d.date, d.flag].filter(Boolean).join(", ")),
       parts: {
-        Read: [...second, this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
+        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : "", this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
           this.infoTool(() => [h("b", { text: d.title }), h("p", { text: [d.author, d.date].filter(Boolean).join(", ") || _t("No writer given") }), h("p", { text: p.path.startsWith("/") ? _t("Your own copy, in a folder outside this vault.") : _t("Your own copy, in this vault.") }), h("p.lib-info-p", { text: p.path }), place && h("button.lib-more", { type: "button", text: place[0], onclick: place[2] }), theirs && h("button.lib-more", { type: "button", text: theirs[0], onclick: theirs[2] })])],
         Search: this.searchTools(_t("Words in this book"), _t("Words in this book"), (q) => this.go({ kind: "find", path: this.place.path, q })),
         Display: this.displayTools(),
@@ -4089,9 +4099,10 @@ class Reader {
   }
 
   async showDoc(p, live) {
-    const text = await this.lib.read(p.path);
+    this.renew = null;
+    let text = await this.lib.read(p.path);
     if (!live()) return;
-    const from = bodyStart(text), hits = p.hits || [], terms = p.terms || [];
+    let from = bodyStart(text); const hits = p.hits || [], terms = p.terms || [];
     let cur = Math.max(0, hits.findIndex((x) => x.at === p.at));
     if (!hits.length && p.chunk) { // a meaning match: find its opening words in the file
       const i = text.indexOf(p.chunk.trim().slice(0, 60));
@@ -4103,7 +4114,7 @@ class Reader {
     if (this.counted !== d.work) { this.counted = d.work; this.opts.opened[d.work] = (this.opts.opened[d.work] || 0) + 1; } // once, not each time the page is drawn anew
 
     this.owner?.unload(); const owner = (this.owner = Component ? new Component() : null); owner?.load(); // what other plugins put on this page stops when the page is left
-    const page = h("article.lib-doc"), CHUNK = 7000, notes = new Notes(text, from);
+    const page = h("article.lib-doc"), CHUNK = 7000; let notes = new Notes(text, from);
     const cutBack = (i) => {
       if (i <= from) return from;
       const j = text.lastIndexOf("\n\n", i), x = j < from ? null : notes.holding(j + 2);
@@ -4163,6 +4174,25 @@ class Reader {
       if (at > from) { const y = (spot || item || here).getBoundingClientRect(), box = this.pageEl.getBoundingClientRect(); this.pageEl.scrollTop += y.top - box.top - box.height * (spot ? 0.3 : 0.04); }
       this.spot = spot ? spot.startContainer.parentElement.closest("p,li,blockquote") : item || here.querySelector("p,li,blockquote");
       this.drawCrumb();
+    };
+    // The note was changed in Obsidian or by another device: what is on the page is drawn anew, and the reader stays where they were.
+    this.renew = async () => {
+      if (more) return false;
+      const now = await this.lib.read(p.path);
+      if (!live() || this.place.kind !== "doc" || now === text) return true;
+      if (more) return false;
+      const was = text, by = now.length - was.length; let same = 0; while (same < was.length && was[same] === now[same]) same++;
+      const moved = (i) => (i >= was.length ? now.length : i <= same ? i : Math.max(same, i + by)), top = lo <= from, end = hi >= was.length;
+      more = true; asked++;
+      try {
+        text = now; from = bodyStart(text); notes = new Notes(text, from);
+        lo = top ? from : cutBack(moved(lo)); hi = end ? text.length : cutOn(Math.max(lo, moved(hi)));
+        const el = await render(lo, hi, ".lib-here"); if (!live()) return true;
+        const stay = whereOn(this.pageEl, page);
+        page.replaceChildren(earlier, el, onward); earlier.hidden = lo <= from; onward.hidden = !after || hi < text.length; this.docFrom = lo;
+        paint(); stay(); this.drawCrumb();
+      } finally { more = false; }
+      return true;
     };
     this.pageEl.replaceChildren(page);
     this.pageEl.scrollTop = 0;
@@ -4807,7 +4837,7 @@ function findRanges(root, terms, ref) {
     r.setStart(sn, s - so); r.setEnd(en, e - eo);
     ranges.push(r);
   };
-  if (nodes.length && terms.length) for (const m of text.matchAll(termRegex(terms))) { if (ranges.length > 3000) break; add(m.index, m.index + m[0].length); }
+  if (nodes.length && terms.length) for (const m of termHits(terms, text)) { if (ranges.length > 3000) break; add(m.index, m.index + m[0].length); }
   if (nodes.length && ref) walk(text, null, (r) => { if (r.book === ref.book && r.c === ref.chapter && (!ref.from || (r.v && r.v <= ref.to && r.to >= ref.from))) add(r.at, r.end); });
   return ranges;
 }
@@ -4833,7 +4863,7 @@ class LibraryPlugin extends Plugin {
     setUpShelves(this);
     setUpLive(this); setUpOnline(this); setUpGuides(this);
     setUpOwned(this); setUpCatalog(this);
-    setUpNotes(this);
+    setUpNotes(this); setUpEditing(this);
     setUpMarks(this); setUpHighlights(this);
     catchCopilotLinks(this); setUpLinks(this); setUpGuide(this);
     this.registerEvent(this.app.workspace.on("quit", (tasks) => tasks.add(() => Promise.resolve(this.keepLast()))));
@@ -7337,7 +7367,7 @@ const PHOTO_CODE = {"ort": "/*!\n * ONNX Runtime Web v1.31.1\n * Copyright (c) M
 // outside itself.
 
 function photoWorker() {
-  /* global ort, libheif */
+  /* global ort, libheif -- both are loaded inside this thread, below */
   const FULL = 4096;
   let DET = 2240, det, rec, chars, heif;
   const say = (step, n, of) => self.postMessage({ step, n, of });
@@ -8497,6 +8527,66 @@ function notesSettings(el, tab) {
 
 Object.assign(module.exports.test, { noteRefs, NOTE_ASK, offersVerses, OpenNote });
 
+// ---------------------------------------------------------------- editing a note of one's own
+// The writing is Obsidian's: its own editor opens beside the Library, so undo, sync and the note being open twice are Obsidian's
+// too. This plugin writes nothing there. It only draws its page anew when the note has changed.
+
+const canEdit = (path) => typeof path === "string" && path[0] !== "/" && /\.md$/i.test(path) && !isPrivate(path);
+// The first lines that can be seen in a page, and a way back to them after it was drawn anew.
+function firstSeen(box, page) { const top = box.getBoundingClientRect().top + 8; return [...page.querySelectorAll("h1, h2, h3, h4, h5, h6, p, li, td")].filter((x) => x.textContent.trim() && x.getBoundingClientRect().bottom > top); }
+function whereOn(box, page) {
+  const at = firstSeen(box, page).slice(0, 12).map((x) => [x.textContent, x.getBoundingClientRect().top]), y = box.scrollTop;
+  return () => {
+    box.scrollTop = y;
+    const all = [...page.querySelectorAll("h1, h2, h3, h4, h5, h6, p, li, td")];
+    for (const [words, top] of at) { const same = all.filter((x) => x.textContent === words).map((x) => x.getBoundingClientRect().top - top).sort((a, b) => Math.abs(a) - Math.abs(b)); if (same.length) return void (box.scrollTop += same[0]); }
+  };
+}
+Object.assign(Reader.prototype, {
+  // Where in the file the reader is: at the words they chose, else at the top of what they see.
+  async lineHere() {
+    const text = await this.lib.read(this.place.path), page = this.pageEl.querySelector(".lib-doc"), s = winNow().getSelection(), chosen = page && s?.rangeCount && !s.isCollapsed && page.contains(s.anchorNode) ? s.anchorNode.parentElement.closest("h1, h2, h3, h4, h5, h6, p, li, td") : null;
+    const from = page ? this.topAt() : 0, lineAt = (i) => text.slice(0, i).split("\n").length - 1;
+    for (const el of page ? [chosen, ...firstSeen(this.pageEl, page).slice(0, 6)].filter(Boolean) : []) {
+      let first = -1; // words that stand there once, else the first of them that are found
+      for (const { n } of plainNodes(el).nodes) { const w = n.data.trim().split("\n")[0].slice(0, 80), i = w.length < 4 ? -1 : text.indexOf(w, chosen ? 0 : from); if (i < 0) continue; if (text.indexOf(w, i + 1) < 0) return lineAt(i); if (first < 0) first = i; }
+      if (first >= 0) return lineAt(first);
+    }
+    return lineAt(from || bodyStart(text));
+  },
+  async editNote() {
+    const { path } = this.place, { app, leaf: own } = this.view, { workspace } = app, file = app.vault.getAbstractFileByPath(path);
+    if (!canEdit(path) || !file) return void new Notice(_t("That note couldn't be opened."));
+    try {
+      const line = await this.lineHere();
+      const page = this.pageEl.querySelector(".lib-doc"), stay = page && whereOn(this.pageEl, page);
+      // Where it is open already, but not behind the Library, it is used again.
+      const open = workspace.getLeavesOfType("markdown").find((l) => (l.view?.file?.path || l.getViewState?.().state?.file) === path && l.parent !== own.parent);
+      const leaf = open || (onPhone() ? workspace.getLeaf("tab") : workspace.createLeafBySplit(own, "vertical"));
+      await leaf.openFile(file, { active: true, state: { mode: "source" } });
+      const ed = leaf.view?.editor, spot = { line, ch: 0 }; if (ed) { ed.setCursor(spot); ed.scrollIntoView({ from: spot, to: spot }, true); ed.focus(); } // not by Obsidian's own way to a line: it leaves the line yellow, like a highlight
+      setTimeout(() => { if (page?.isConnected && this.pageEl.clientHeight) stay(); }, 120); // the page is narrower now, and its lines have moved
+      if (open) await workspace.revealLeaf(leaf);
+    } catch (e) { console.error("Library: editing a note", e); new Notice(_t("That note couldn't be opened.")); }
+  },
+});
+// A page of the Library that shows the note is drawn anew, once Obsidian has saved it and the writing has stopped for a moment.
+function setUpEditing(plugin) {
+  const wait = new Map(); plugin.register(() => wait.forEach((t) => clearTimeout(t)));
+  const later = (path, ms) => { clearTimeout(wait.get(path)); wait.set(path, setTimeout(async () => {
+    wait.delete(path);
+    for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) for (const r of view?.readers?.() || []) if (r.place?.kind === "doc" && r.place.path === path && !r.todo) {
+      if (!r.pageEl.clientHeight) { // behind another tab, as on a phone while the note is written in: when it is seen again, or its place would be lost
+        if (!r.unseen) { r.unseen = new ResizeObserver(() => { if (!r.pageEl.clientHeight) return; r.unseen.disconnect(); r.unseen = null; if (r.place?.path) later(r.place.path, 0); }); r.unseen.observe(r.pageEl); }
+        continue;
+      }
+      const done = await Promise.resolve(r.renew?.()).catch((e) => { console.error("Library: page not drawn anew", e); return true; });
+      if (done === false) later(path, 500);
+    }
+  }, ms)); };
+  plugin.registerEvent(plugin.app.vault.on("modify", (f) => { if (canEdit(f?.path)) later(f.path, 400); }));
+}
+
 // ---------------------------------------------------------------- highlighting verses, and writing a note on one
 // Highlights are kept with this plugin's settings, by verse, so they show in every translation. A note on a verse is an
 // ordinary note in the vault, one for each chapter.
@@ -9199,6 +9289,7 @@ Object.assign(Copying.prototype, {
     const root = view.contentEl, box = root.getBoundingClientRect(), page = reader.pageEl.getBoundingClientRect(), rects = verses ? [...reader.pageEl.querySelectorAll(".lib-v.lib-sel, .lib-row.lib-sel")].flatMap((x) => [...x.getClientRects()]) : [...winNow().getSelection().getRangeAt(0).getClientRects()];
     if (!rects.length) return void (this.barEl = null);
     root.append(this.barEl);
+    if (onTouch()) document.activeElement?.closest?.(".cm-content")?.blur(); // a note being written in beside the Library: Obsidian's own bar for that would lie over this one
     if (onTouch()) { // at the foot of the page, clear of the system's own bar, its handles and the finger
       if (!verses) this.barEl.dataset.words = "1";
       this.barEl.classList.add("lib-copybar-low"); this.barEl.style.bottom = `${Math.max(0, box.bottom - page.bottom)}px`; this.barEl.classList.toggle("lib-copybar-edge", box.bottom - page.bottom < 1);
@@ -11905,7 +11996,9 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.5", () => [
+const NEWS = [["0.9.6", () => [
+  [_t("Edit your own notes"), onTouch() ? _t("Open one of your notes in the Library, press the three dots and choose Edit this note. It opens in Obsidian's own editor. The Library then shows what you changed.") : _t("Open one of your notes in the Library and press the pencil. It opens beside the page in Obsidian's own editor. The Library then shows what you changed.")],
+]], ["0.9.5", () => [
   [_t("In Spanish"), _t("The Library's menus and pages can be in Spanish. If Obsidian is in Spanish, they are already. If not, choose it under \"Language / Idioma\" in the settings.")],
   [_t("A Bible in today's Spanish"), _t("The Nueva Biblia Viva of 2008 is easy to read. It is under Bibles in the settings, beside the Reina-Valera of 1909.")],
 ]], ["0.9.1", () => [
@@ -11937,7 +12030,7 @@ const News = {
     this.told = true;
     const words = document.createDocumentFragment(), read = h("button.lib-more.lib-open-page", { type: "button", text: _t("See what's new"), onclick: () => this.open(plugin) });
     words.append(_t("The Library was updated. "), read);
-    new Notice(words, 0);
+    const notice = new Notice(words, 0); plugin.register(() => notice.hide?.()); // the next version brings its own
     read.closest(".notice")?.addEventListener("click", () => this.seen(plugin)); // closed unread is an answer too
   },
 };

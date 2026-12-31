@@ -727,13 +727,13 @@ class Reader {
       this.pageEl.focus();
     });
     const kept = () => this.opts.pins.includes(d.work), pin = () => { this.opts.pins = kept() ? this.opts.pins.filter((x) => x !== d.work) : [...this.opts.pins, d.work]; this.view.plugin.keep(); this.view.refreshStart(); };
-    const place = p.path.startsWith("/") ? false : PDF.test(p.path) ? [_t("Open the PDF at this page"), "file-text", async () => this.view.openNote(`${p.path}#page=${Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
+    const place = p.path.startsWith("/") ? false : PDF.test(p.path) ? [_t("Open the PDF at this page"), "file-text", async () => this.view.openNote(`${p.path}#page=${Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : canEdit(p.path) ? [_t("Edit this note"), "pencil", () => this.editNote()] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
     const theirs = p.live ? [_t("The Christian Open Library's copy"), "landmark", () => this.go({ kind: "live", ref: p.live.ref, work: p.live.work, first: /00000$/.test(p.live.ref) })] : false;
     if (p.kind !== "doc") this.crumbEl = null;
     this.frame({
       lead: [cover(this), box], trail: this.bookTrail(d.title, [d.author, d.date, d.flag].filter(Boolean).join(", ")),
       parts: {
-        Read: [...second, this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
+        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : "", this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
           this.infoTool(() => [h("b", { text: d.title }), h("p", { text: [d.author, d.date].filter(Boolean).join(", ") || _t("No writer given") }), h("p", { text: p.path.startsWith("/") ? _t("Your own copy, in a folder outside this vault.") : _t("Your own copy, in this vault.") }), h("p.lib-info-p", { text: p.path }), place && h("button.lib-more", { type: "button", text: place[0], onclick: place[2] }), theirs && h("button.lib-more", { type: "button", text: theirs[0], onclick: theirs[2] })])],
         Search: this.searchTools(_t("Words in this book"), _t("Words in this book"), (q) => this.go({ kind: "find", path: this.place.path, q })),
         Display: this.displayTools(),
@@ -828,9 +828,10 @@ class Reader {
   }
 
   async showDoc(p, live) {
-    const text = await this.lib.read(p.path);
+    this.renew = null;
+    let text = await this.lib.read(p.path);
     if (!live()) return;
-    const from = bodyStart(text), hits = p.hits || [], terms = p.terms || [];
+    let from = bodyStart(text); const hits = p.hits || [], terms = p.terms || [];
     let cur = Math.max(0, hits.findIndex((x) => x.at === p.at));
     if (!hits.length && p.chunk) { // a meaning match: find its opening words in the file
       const i = text.indexOf(p.chunk.trim().slice(0, 60));
@@ -842,7 +843,7 @@ class Reader {
     if (this.counted !== d.work) { this.counted = d.work; this.opts.opened[d.work] = (this.opts.opened[d.work] || 0) + 1; } // once, not each time the page is drawn anew
 
     this.owner?.unload(); const owner = (this.owner = Component ? new Component() : null); owner?.load(); // what other plugins put on this page stops when the page is left
-    const page = h("article.lib-doc"), CHUNK = 7000, notes = new Notes(text, from);
+    const page = h("article.lib-doc"), CHUNK = 7000; let notes = new Notes(text, from);
     const cutBack = (i) => {
       if (i <= from) return from;
       const j = text.lastIndexOf("\n\n", i), x = j < from ? null : notes.holding(j + 2);
@@ -902,6 +903,25 @@ class Reader {
       if (at > from) { const y = (spot || item || here).getBoundingClientRect(), box = this.pageEl.getBoundingClientRect(); this.pageEl.scrollTop += y.top - box.top - box.height * (spot ? 0.3 : 0.04); }
       this.spot = spot ? spot.startContainer.parentElement.closest("p,li,blockquote") : item || here.querySelector("p,li,blockquote");
       this.drawCrumb();
+    };
+    // The note was changed in Obsidian or by another device: what is on the page is drawn anew, and the reader stays where they were.
+    this.renew = async () => {
+      if (more) return false;
+      const now = await this.lib.read(p.path);
+      if (!live() || this.place.kind !== "doc" || now === text) return true;
+      if (more) return false;
+      const was = text, by = now.length - was.length; let same = 0; while (same < was.length && was[same] === now[same]) same++;
+      const moved = (i) => (i >= was.length ? now.length : i <= same ? i : Math.max(same, i + by)), top = lo <= from, end = hi >= was.length;
+      more = true; asked++;
+      try {
+        text = now; from = bodyStart(text); notes = new Notes(text, from);
+        lo = top ? from : cutBack(moved(lo)); hi = end ? text.length : cutOn(Math.max(lo, moved(hi)));
+        const el = await render(lo, hi, ".lib-here"); if (!live()) return true;
+        const stay = whereOn(this.pageEl, page);
+        page.replaceChildren(earlier, el, onward); earlier.hidden = lo <= from; onward.hidden = !after || hi < text.length; this.docFrom = lo;
+        paint(); stay(); this.drawCrumb();
+      } finally { more = false; }
+      return true;
     };
     this.pageEl.replaceChildren(page);
     this.pageEl.scrollTop = 0;
@@ -1546,7 +1566,7 @@ function findRanges(root, terms, ref) {
     r.setStart(sn, s - so); r.setEnd(en, e - eo);
     ranges.push(r);
   };
-  if (nodes.length && terms.length) for (const m of text.matchAll(termRegex(terms))) { if (ranges.length > 3000) break; add(m.index, m.index + m[0].length); }
+  if (nodes.length && terms.length) for (const m of termHits(terms, text)) { if (ranges.length > 3000) break; add(m.index, m.index + m[0].length); }
   if (nodes.length && ref) walk(text, null, (r) => { if (r.book === ref.book && r.c === ref.chapter && (!ref.from || (r.v && r.v <= ref.to && r.to >= ref.from))) add(r.at, r.end); });
   return ranges;
 }
@@ -1572,7 +1592,7 @@ class LibraryPlugin extends Plugin {
     setUpShelves(this);
     setUpLive(this); setUpOnline(this); setUpGuides(this);
     setUpOwned(this); setUpCatalog(this);
-    setUpNotes(this);
+    setUpNotes(this); setUpEditing(this);
     setUpMarks(this); setUpHighlights(this);
     catchCopilotLinks(this); setUpLinks(this); setUpGuide(this);
     this.registerEvent(this.app.workspace.on("quit", (tasks) => tasks.add(() => Promise.resolve(this.keepLast()))));

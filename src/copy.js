@@ -609,7 +609,7 @@ class CopyModal extends Modal {
     if (run !== this.turn) return;
     this.out = out;
     this.acts.querySelectorAll("button").forEach((b) => { b.disabled = !out; });
-    if (out) this.view.innerHTML = out.html; // our own markup, with every word escaped
+    if (out) this.view.replaceChildren(...new DOMParser().parseFromString(out.html, "text/html").body.childNodes);
     else this.view.replaceChildren(h("p.lib-empty", { text: this.box.value.trim() ? _t("Type a passage, such as Romans 8:28-39 or Romans 8:28, 31-32; 9:1.") : _t("Type a passage to see it here.") }));
   }
   // What stands in the window once everything typed and pressed in it has been answered.

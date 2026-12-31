@@ -329,6 +329,7 @@ Object.assign(Copying.prototype, {
     const root = view.contentEl, box = root.getBoundingClientRect(), page = reader.pageEl.getBoundingClientRect(), rects = verses ? [...reader.pageEl.querySelectorAll(".lib-v.lib-sel, .lib-row.lib-sel")].flatMap((x) => [...x.getClientRects()]) : [...winNow().getSelection().getRangeAt(0).getClientRects()];
     if (!rects.length) return void (this.barEl = null);
     root.append(this.barEl);
+    if (onTouch()) document.activeElement?.closest?.(".cm-content")?.blur(); // a note being written in beside the Library: Obsidian's own bar for that would lie over this one
     if (onTouch()) { // at the foot of the page, clear of the system's own bar, its handles and the finger
       if (!verses) this.barEl.dataset.words = "1";
       this.barEl.classList.add("lib-copybar-low"); this.barEl.style.bottom = `${Math.max(0, box.bottom - page.bottom)}px`; this.barEl.classList.toggle("lib-copybar-edge", box.bottom - page.bottom < 1);

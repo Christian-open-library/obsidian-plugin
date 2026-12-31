@@ -192,3 +192,63 @@ function notesSettings(el, tab) {
 }
 
 Object.assign(module.exports.test, { noteRefs, NOTE_ASK, offersVerses, OpenNote });
+
+// ---------------------------------------------------------------- editing a note of one's own
+// The writing is Obsidian's: its own editor opens beside the Library, so undo, sync and the note being open twice are Obsidian's
+// too. This plugin writes nothing there. It only draws its page anew when the note has changed.
+
+const canEdit = (path) => typeof path === "string" && path[0] !== "/" && /\.md$/i.test(path) && !isPrivate(path);
+// The first lines that can be seen in a page, and a way back to them after it was drawn anew.
+function firstSeen(box, page) { const top = box.getBoundingClientRect().top + 8; return [...page.querySelectorAll("h1, h2, h3, h4, h5, h6, p, li, td")].filter((x) => x.textContent.trim() && x.getBoundingClientRect().bottom > top); }
+function whereOn(box, page) {
+  const at = firstSeen(box, page).slice(0, 12).map((x) => [x.textContent, x.getBoundingClientRect().top]), y = box.scrollTop;
+  return () => {
+    box.scrollTop = y;
+    const all = [...page.querySelectorAll("h1, h2, h3, h4, h5, h6, p, li, td")];
+    for (const [words, top] of at) { const same = all.filter((x) => x.textContent === words).map((x) => x.getBoundingClientRect().top - top).sort((a, b) => Math.abs(a) - Math.abs(b)); if (same.length) return void (box.scrollTop += same[0]); }
+  };
+}
+Object.assign(Reader.prototype, {
+  // Where in the file the reader is: at the words they chose, else at the top of what they see.
+  async lineHere() {
+    const text = await this.lib.read(this.place.path), page = this.pageEl.querySelector(".lib-doc"), s = winNow().getSelection(), chosen = page && s?.rangeCount && !s.isCollapsed && page.contains(s.anchorNode) ? s.anchorNode.parentElement.closest("h1, h2, h3, h4, h5, h6, p, li, td") : null;
+    const from = page ? this.topAt() : 0, lineAt = (i) => text.slice(0, i).split("\n").length - 1;
+    for (const el of page ? [chosen, ...firstSeen(this.pageEl, page).slice(0, 6)].filter(Boolean) : []) {
+      let first = -1; // words that stand there once, else the first of them that are found
+      for (const { n } of plainNodes(el).nodes) { const w = n.data.trim().split("\n")[0].slice(0, 80), i = w.length < 4 ? -1 : text.indexOf(w, chosen ? 0 : from); if (i < 0) continue; if (text.indexOf(w, i + 1) < 0) return lineAt(i); if (first < 0) first = i; }
+      if (first >= 0) return lineAt(first);
+    }
+    return lineAt(from || bodyStart(text));
+  },
+  async editNote() {
+    const { path } = this.place, { app, leaf: own } = this.view, { workspace } = app, file = app.vault.getAbstractFileByPath(path);
+    if (!canEdit(path) || !file) return void new Notice(_t("That note couldn't be opened."));
+    try {
+      const line = await this.lineHere();
+      const page = this.pageEl.querySelector(".lib-doc"), stay = page && whereOn(this.pageEl, page);
+      // Where it is open already, but not behind the Library, it is used again.
+      const open = workspace.getLeavesOfType("markdown").find((l) => (l.view?.file?.path || l.getViewState?.().state?.file) === path && l.parent !== own.parent);
+      const leaf = open || (onPhone() ? workspace.getLeaf("tab") : workspace.createLeafBySplit(own, "vertical"));
+      await leaf.openFile(file, { active: true, state: { mode: "source" } });
+      const ed = leaf.view?.editor, spot = { line, ch: 0 }; if (ed) { ed.setCursor(spot); ed.scrollIntoView({ from: spot, to: spot }, true); ed.focus(); } // not by Obsidian's own way to a line: it leaves the line yellow, like a highlight
+      setTimeout(() => { if (page?.isConnected && this.pageEl.clientHeight) stay(); }, 120); // the page is narrower now, and its lines have moved
+      if (open) await workspace.revealLeaf(leaf);
+    } catch (e) { console.error("Library: editing a note", e); new Notice(_t("That note couldn't be opened.")); }
+  },
+});
+// A page of the Library that shows the note is drawn anew, once Obsidian has saved it and the writing has stopped for a moment.
+function setUpEditing(plugin) {
+  const wait = new Map(); plugin.register(() => wait.forEach((t) => clearTimeout(t)));
+  const later = (path, ms) => { clearTimeout(wait.get(path)); wait.set(path, setTimeout(async () => {
+    wait.delete(path);
+    for (const { view } of plugin.app.workspace.getLeavesOfType(VIEW)) for (const r of view?.readers?.() || []) if (r.place?.kind === "doc" && r.place.path === path && !r.todo) {
+      if (!r.pageEl.clientHeight) { // behind another tab, as on a phone while the note is written in: when it is seen again, or its place would be lost
+        if (!r.unseen) { r.unseen = new ResizeObserver(() => { if (!r.pageEl.clientHeight) return; r.unseen.disconnect(); r.unseen = null; if (r.place?.path) later(r.place.path, 0); }); r.unseen.observe(r.pageEl); }
+        continue;
+      }
+      const done = await Promise.resolve(r.renew?.()).catch((e) => { console.error("Library: page not drawn anew", e); return true; });
+      if (done === false) later(path, 500);
+    }
+  }, ms)); };
+  plugin.registerEvent(plugin.app.vault.on("modify", (f) => { if (canEdit(f?.path)) later(f.path, 400); }));
+}
