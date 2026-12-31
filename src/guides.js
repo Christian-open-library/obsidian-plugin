@@ -174,26 +174,36 @@ Object.assign(Reader.prototype, {
 
   // A new note for a sermon on the passage, with its text at the top and room to write.
   async sermonNote(ref, id) {
-    try { this.view.openNote(await this.newSermonNote(ref, id)); } catch (e) { console.error("Library: sermon note", e); new Notice(_t("The note couldn't be made.")); }
+    try { const path = await this.newSermonNote(ref, id); if (path) this.view.openNote(path); } catch (e) { console.error("Library: sermon note", e); new Notice(_t("The note couldn't be made.")); }
   },
-  // Its day is the Sunday that is coming, until the reader puts another.
+  // Its day is the Sunday that is coming, until the reader puts another. "" when they were asked for a folder and turned away.
   async newSermonNote(ref, id) {
-    const { vault } = this.app, folder = SermonNote.folder(vault);
+    const { vault } = this.app, folder = await SermonNote.where(this.app, ref.book);
+    if (!folder) return "";
     const verses = (await this.lib.prime())[ref.book][ref.chapter - 1].length, lo = code(ref.book, ref.chapter, ref.from || 1), hi = code(ref.book, ref.chapter, ref.from ? Math.min(ref.to, verses) : verses);
     let text = ""; // from the Bible that is being read, or from one that has the passage when that one doesn't
     for (const one of new Set([id, "prime", "bsb"])) if ((text = (await compose(this.lib, [one], [{ lo, hi }], { ...copyOpts(this.view.plugin.data), layout: "run", ref: "after" }).catch(() => null))?.note?.trim() || "")) break;
     const base = `${folder}/${refText(ref).replace(/:/g, ".")}`, day = dayOf(nextSunday());
     let path = `${base}.md`;
     for (let i = 2; vault.getAbstractFileByPath(path); i++) path = `${base} (${i}).md`;
-    if (!vault.getAbstractFileByPath(folder)) await vault.createFolder(folder);
-    const near = (await this.lib.crossRefs(ref.book, ref.chapter, ref.from || 1)).slice(0, 5).map((x) => `- ${refText(x)}`).join("\n");
-    await vault.create(path, _t("---\npassage: \"{0}\"\nchapter: {1}\ndate: {2}\n---\n\n{3}\n\n## Main point\n\n\n## Outline\n\n\n## Illustrations\n\n\n## Application\n\n{4}", refText(ref), yamlText(chapterLink(this.app, ref.book, ref.chapter) || _t("[[Notes on {0} {1}]]", bookName(ref.book), ref.chapter)), day, text, near ? _t("\n## Passages that go with it\n\n{0}\n", near) : ""));
+    let dir = "";
+    for (const bit of folder.split("/")) { dir = dir ? `${dir}/${bit}` : bit; if (!vault.getAbstractFileByPath(dir)) await vault.createFolder(dir); }
+    const chapter = chapterLink(this.app, ref.book, ref.chapter) || _t("[[Notes on {0} {1}]]", bookName(ref.book), ref.chapter), { template } = SermonNote.own(), own = template && !isPrivate(template) && vault.getAbstractFileByPath(template);
+    if (template && !own) new Notice(_t("Your template for sermon notes isn't there any more. Choose another in the settings."));
+    if (own) {
+      const { dateFormat: date, timeFormat: time } = this.app.internalPlugins?.getPluginById?.("templates")?.instance?.options || {};
+      await vault.create(path, fromTemplate(await vault.read(own), { passage: refText(ref), chapter, day, title: lastName(path).replace(/\.md$/, ""), verses: text, formats: { date, time } }));
+    } else {
+      const near = (await this.lib.crossRefs(ref.book, ref.chapter, ref.from || 1)).slice(0, 5).map((x) => `- ${refText(x)}`).join("\n");
+      await vault.create(path, _t("---\npassage: \"{0}\"\nchapter: {1}\ndate: {2}\n---\n\n{3}\n\n## Main point\n\n\n## Outline\n\n\n## Illustrations\n\n\n## Application\n\n{4}", refText(ref), yamlText(chapter), day, text, near ? _t("\n## Passages that go with it\n\n{0}\n", near) : ""));
+    }
     SermonNote.made.set(path, ref);
     return path;
   },
 });
 
 function setUpGuides(plugin) {
+  SermonNote.plugin = plugin;
   plugin.addCommand({ id: "commentary", name: _t("Open a commentary"), callback: async () => (await plugin.show()).commentary() });
   for (const [which, [name]] of Object.entries(GUIDES)) plugin.addCommand({ id: `guide-${which}`, name, callback: async () => {
     const view = await plugin.show(), lead = view.reader?.place?.kind === "bible" ? view.reader : view.leader();

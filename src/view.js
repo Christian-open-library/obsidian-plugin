@@ -1631,7 +1631,7 @@ class LibraryPlugin extends Plugin {
   moved(was, now) {
     const d = this.data, to = (p) => (p === was ? now : typeof p === "string" && p.startsWith(`${was}/`) ? now + p.slice(was.length) : p); let hit = false;
     const list = (o, k) => { const l = o?.[k]; if (Array.isArray(l) && l.some((x) => to(x) !== x)) { o[k] = l.map(to); hit = true; } }, keys = (o) => { for (const k of Object.keys(o || {})) if (to(k) !== k) { o[to(k)] = o[k]; delete o[k]; hit = true; } };
-    list(d, "leftOut"); list(d, "folders"); keys(d.bookMarks);
+    list(d, "leftOut"); list(d, "folders"); list(d.sermon, "folders"); if (d.sermon?.template && to(d.sermon.template) !== d.sermon.template) { d.sermon.template = to(d.sermon.template); hit = true; } keys(d.bookMarks);
     for (const v of Object.values(d.left || {})) if (Array.isArray(v) && to(v[0]) !== v[0]) { v[0] = to(v[0]); hit = true; }
     const works = (a, z) => { const o = nameFile(a, null).work, n = nameFile(z, null).work; if (o === n) return; for (const k of ["left", "opened"]) if (d[k]?.[o] !== undefined && d[k][n] === undefined) { d[k][n] = d[k][o]; delete d[k][o]; hit = true; } if (d.pins?.includes(o)) { d.pins = [...new Set(d.pins.map((x) => (x === o ? n : x)))]; hit = true; } };
     if (NAMED.test(now)) works(was, now);
@@ -1684,6 +1684,7 @@ class LibrarySettings extends PluginSettingTab {
     ownedSettings(el, this);
     highlightSettings(el, this);
     notesSettings(el, this);
+    sermonSettings(el, this);
     linkSettings(el, this);
     shelfSettings(el, this);
     new Setting(el).setName(_t("Index")).setDesc(_t("{0} files. It updates by itself; rebuild it only if a search seems to miss something.", nf.format(lib.recs.size)))

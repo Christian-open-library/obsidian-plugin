@@ -17,7 +17,7 @@ The library pays for every search. The last page of the setup guide says what th
 - Every book of the library on your shelves, next to your own: more than 60,000, by subject, writer, tradition and century. The commentaries on the chapter you are reading stand beside it, and one click opens the book at that verse.
 - Choose any words and a small bar comes up: copy, search, the Greek or Hebrew behind them, a note, highlight colors.
 - Right-click a verse for the Greek or Hebrew word under the pointer, its grammar and Strong's number, a passage guide, an exegesis guide, a sermon guide, or a picture of the verse to share.
-- In the sermon guide, press Save beside anything you want to keep. It goes into your sermon note, under "Saved for this sermon".
+- In the sermon guide, press Save beside anything you want to keep. It goes into your sermon note, under "Saved for this sermon". A sermon note can start from a template of your own and go in the folder you choose.
 - A search of your notes and your Bible that can stay inside one testament or one book.
 - Verses in your notes: point at "Romans 8:28" in any note to read it, or type `--rom 8:28` to put it in.
 - Highlights, in six colors. Each one is also a line in "My highlights", a plain note you can open in any app. In a note of your own the highlight goes into the note itself.

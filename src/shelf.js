@@ -39,7 +39,7 @@ Object.assign(Library.prototype, {
     if (out) data.folders = (data.folders || []).filter((f) => f !== folder && !f.startsWith(`${folder}/`)); // left out means all of it
     this.useFolders(); this.plugin.keep(); await this.refresh();
   },
-  useFolders() { LEFT.clear(); for (const f of this.plugin.data.leftOut || []) LEFT.add(f); ADDED.clear(); for (const f of this.plugin.data.folders || []) if (!isPrivate(f)) ADDED.add(f); },
+  useFolders() { LEFT.clear(); for (const f of this.plugin.data.leftOut || []) LEFT.add(f); ADDED.clear(); for (const f of this.plugin.data.folders || []) if (!isPrivate(f)) ADDED.add(f); PREACHED_IN.clear(); for (const f of this.plugin.data.sermon?.folders || []) if (f) PREACHED_IN.add(f); },
   // Folders of the vault that could be added.
   freeFolders() {
     const out = new Set();

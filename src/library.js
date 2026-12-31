@@ -14,6 +14,7 @@ const isPrivate = (path) => path.normalize("NFC").toLowerCase().split("/").some(
 const SOURCES = EDITION.folders; // only these folders are searched, with any added in the settings
 const FOLDER_SOURCE = new Map(), nameFolders = () => { FOLDER_SOURCE.clear(); for (const s of SOURCES) for (const f of s.folders) FOLDER_SOURCE.set(f, s.id); }; nameFolders();
 const ADDED = new Set(); // folders of the vault added in the settings, such as "Projects" or "Projects/Garden"
+const PREACHED_IN = new Set(); // folders the reader chose for their sermon notes
 const added = (path) => { for (const f of ADDED) if (path.startsWith(`${f}/`)) return true; return false; };
 const BIBLE_ROOTS = new Map(); // a folder that holds a Bible, and what is left over in its notes' names
 const NOT_READ = new Set(); // notes this plugin keeps itself: the highlights. They are no notes on a passage
@@ -22,7 +23,9 @@ function sourceOf(path) {
   if (isPrivate(path) || NOT_READ.has(path) || (BIBLE_ROOTS.size && inBible(path))) return null;
   const top = path.slice(0, Math.max(0, path.indexOf("/")));
   if (EDITION.everywhere && leftOut(path)) return null;
-  return FOLDER_SOURCE.get(top) || (added(path) ? "other" : EDITION.everywhere ? kindOf(path) : null);
+  const kind = FOLDER_SOURCE.get(top) || (added(path) ? "other" : EDITION.everywhere ? kindOf(path) : null);
+  if (kind !== "books" && kind !== "quotes") for (const f of PREACHED_IN) if (path.startsWith(`${f}/`)) return "sermons";
+  return kind;
 }
 // The whole vault is read but for what the reader leaves out, and a folder's name tells what is in it.
 const LEFT = new Set();

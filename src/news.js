@@ -2,7 +2,10 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.9", () => [
+const NEWS = [["0.9.10", () => [
+  [_t("Your own template for sermon notes"), _t("A sermon note can start from a note of yours, such as a worksheet. Choose it under \"Your own template for sermon notes\" in the settings.")],
+  [_t("Your own folders for sermon notes"), _t("Choose where new sermon notes go. With more than one folder you are asked each time. Each book of the Bible can have a folder of its own.")],
+]], ["0.9.9", () => [
   [_t("Webster's Dictionary of 1828"), _t("62,000 English words with the meanings they had then. Select a word and press the dictionary button. The first time you can add Webster's there ({0}). It is free and works without the internet.", megabytes(["dictionary"]))],
   [_t("Dictionaries of your own"), _t("A dictionary file such as webster1828.csv is now found wherever it is in your vault.")],
 ]], ["0.9.8", () => [

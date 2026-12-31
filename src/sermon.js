@@ -40,11 +40,21 @@ const dayOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, 
 const daysOn = (n, d = new Date()) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const nextSunday = (d = new Date()) => daysOn(7 - d.getDay(), d);
 
+// What the reader has set for them, in data.sermon: template (the path of a note), folders, books (a folder for each book).
 const SermonNote = {
-  made: new Map(), line: Promise.resolve(),
-  folders: () => (SOURCES.find((s) => s.id === "sermons")?.folders || []).filter(Boolean),
-  folder(vault) { const all = this.folders(); return all.find((f) => vault.getAbstractFileByPath(f)) || all[0] || "Sermons"; },
-  top: (app, f) => app.metadataCache.getFileCache(f)?.frontmatter || {},
+  made: new Map(), line: Promise.resolve(), plugin: null,
+  own() { return this.plugin?.data.sermon || {}; },
+  chosen() { return (this.own().folders || []).filter((f) => f && !isPrivate(`${f}/`)); },
+  usual: () => (SOURCES.find((s) => s.id === "sermons")?.folders || []).filter(Boolean),
+  folders() { return [...new Set([...this.chosen(), ...this.usual()])]; }, // where they are looked for: the older ones stay known
+  folder(vault) { const all = this.usual(); return all.find((f) => vault.getAbstractFileByPath(f)) || all[0] || "Sermons"; },
+  // Where a new one goes. With more than one folder chosen the reader says which; "" when they turned away.
+  async where(app, book) {
+    const mine = this.chosen(), folder = mine.length > 1 ? await new Promise((done) => new PickOne(app, _t("Where does this note go?"), () => mine, done).open()) : mine[0] || this.folder(app.vault);
+    return folder && this.own().books ? `${folder}/${bookFolder(app.vault, folder, book)}` : folder || "";
+  },
+  // What a property says, however its name is written. Obsidian makes no difference between "Date" and "date".
+  top(app, f) { const t = app.metadataCache.getFileCache(f)?.frontmatter || {}, of = (k) => t[k] ?? t[Object.keys(t).find((x) => x.toLowerCase() === k)]; return { passage: of("passage"), date: of("date") }; },
   // The passage a note is for, when it is a sermon note.
   on(app, f) {
     if (f?.extension !== "md" || isPrivate(f.path) || !this.folders().some((d) => f.path.startsWith(`${d}/`))) return null;
@@ -64,7 +74,8 @@ const SermonNote = {
     const job = this.line.then(async () => {
       const { app } = reader, md = await make();
       if (!md) return false;
-      const file = this.find(app, ref) || app.vault.getAbstractFileByPath(await reader.newSermonNote(ref, id));
+      const path = this.find(app, ref)?.path || (await reader.newSermonNote(ref, id)), file = path && app.vault.getAbstractFileByPath(path);
+      if (!file) return false;
       await app.vault.process(file, (t) => (holds(savedIn(t), key) ? t : intoSaved(t, md)));
       new Notice(_t("Saved to “{0}”", file.basename));
       return true;
@@ -73,6 +84,70 @@ const SermonNote = {
     return job;
   },
 };
+
+// ==== the reader's own template and folders
+// A list to choose one from. done gets what was chosen, or nothing when it was closed.
+class PickOne extends (SuggestModal || class {}) {
+  constructor(app, hint, list, done) { super(app); this.list = list; this.done = done; this.setPlaceholder(hint); }
+  getSuggestions(q) { const want = q.toLowerCase().split(" ").filter(Boolean); return (this.all ??= this.list()).filter((x) => want.every((w) => x.toLowerCase().includes(w))); }
+  renderSuggestion(x, el) { el.textContent = x.replace(/\.md$/, ""); }
+  onChooseSuggestion(x) { this.done(x); }
+  onClose() { super.onClose?.(); setTimeout(() => this.done("")); } // Obsidian closes it first and says what was chosen after
+}
+
+// The folder for a book of the Bible: one that is there under any of its names ("1 Thess", "1 and 2 Cor", "45 Romans"), else a new one.
+function booksNamed(name) {
+  const s = name.replace(/^\d\d\s*[-.]?\s*/, ""), two = /^([1-3])\s*(?:and|y|&|,|-|–)\s*([1-3])\s+(.+)$/i.exec(s);
+  return (two ? [`${two[1]} ${two[3]}`, `${two[2]} ${two[3]}`] : [s]).map(findBook).filter((b) => b >= 0);
+}
+function bookFolder(vault, folder, book) {
+  const there = (vault.getAbstractFileByPath(folder)?.children || []).filter((x) => x.children).map((x) => ({ name: x.name || lastName(x.path), books: booksNamed(x.name || lastName(x.path)) })).filter((x) => x.books.includes(book));
+  return there.sort((a, b) => a.books.length - b.books.length)[0]?.name || bookName(book).replace(/^(Psalm|Salmo)$/, "$1s");
+}
+
+// A note made from the reader's template. At its top stand always the passage, the chapter and the day, by which the note is
+// found again. The rest is theirs, with what stands in {{ }} filled in: Obsidian's own title, date and time, and passage and verses.
+function fromTemplate(text, x) {
+  text = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  const m = /^---[ \t]*\n([\s\S]*?\n)??---[ \t]*(?:\n|$)/.exec(text), body = m ? text.slice(m[0].length) : text, head = (m?.[1] || "").split("\n").slice(0, -1);
+  const missing = [];
+  for (const [k, v] of [["passage", yamlText(x.passage)], ["chapter", yamlText(x.chapter)], ["date", x.day]]) {
+    const at = head.findIndex((l) => new RegExp(`^${k}[ \\t]*:`, "i").test(l));
+    if (at < 0) { missing.push(`${k}: ${v}`); continue; }
+    let to = at + 1; while (to < head.length && /^(?:[ \t]|-[ \t])/.test(head[to])) to++; // a list under it goes too
+    head.splice(at, to - at, `${head[at].slice(0, k.length)}: ${v}`);
+  }
+  head.unshift(...missing);
+  const now = window.moment?.(), as = now ? x.formats || {} : null, fill = (t) => t.replace(/\{\{\s*(passage|title|date|time)\s*(?::([^}]*))?\}\}/gi, (all, k, how) => {
+    k = k.toLowerCase();
+    if (k === "passage") return x.passage;
+    if (k === "title") return x.title;
+    if (!as) return k === "date" ? dayOf(new Date()) : new Date().toTimeString().slice(0, 5);
+    return now.format(how?.trim() || (k === "date" ? as.date || "YYYY-MM-DD" : as.time || "HH:mm"));
+  });
+  // The verses are a quotation of their own on a line of their own; within a line they are only words.
+  const line = x.verses.replace(/^> ?/gm, "").replace(/\s+/g, " ").trim(), filled = fill(body).replace(/^[ \t]*(?:>[ \t]*)?\{\{\s*verses\s*\}\}[ \t]*$/gim, () => x.verses).replace(/\{\{\s*verses\s*\}\}/gi, () => line);
+  return `---\n${head.map((l) => fill(l)).join("\n")}\n---\n${filled.replace(/\s*$/, "")}\n`;
+}
+
+function sermonSettings(el, tab) {
+  const { plugin } = tab, { app } = plugin, { vault } = app, own = SermonNote.own(), { template = "", folders = [] } = own;
+  const set = async (x) => {
+    plugin.data.sermon = { ...own, ...x }; plugin.lib.useFolders(); plugin.keep(); tab.display();
+    if (!x.folders) return;
+    await plugin.lib.refresh();
+    if (await Sources.on(app)) await Sources.set(app, true); // Copilot's lines name the folders
+  };
+  const off = (b, what, f) => b.setIcon("x").setTooltip(_t("Remove {0}", what)).onClick(f), notes = () => { const first = (p) => /(?:^|\/)_?(?:templates?|plantillas?)\//i.test(p); return vault.getMarkdownFiles().map((f) => f.path).filter((p) => !isPrivate(p)).sort((a, b) => first(b) - first(a) || a.localeCompare(b)); };
+  const dirs = () => [...new Set([...(vault.getAllLoadedFiles?.() || []).filter((f) => f.children && f.path !== "/").map((f) => f.path), ...vault.getMarkdownFiles().flatMap((f) => { const d = f.path.split("/").slice(0, -1); return d.map((_, i) => d.slice(0, i + 1).join("/")); })])].filter((f) => !isPrivate(`${f}/`) && !folders.includes(f)).sort((a, b) => a.localeCompare(b));
+  new Setting(el).setName(_t("Your own template for sermon notes")).setDesc(_t("Start each sermon note from a note of yours, such as a worksheet. Where you write {{verses}} in it, the words of the passage are put in. {{passage}}, {{title}}, {{date}} and {{time}} are filled in too."))
+    .addButton((b) => b.setButtonText(_t("Choose a note")).onClick(() => new PickOne(app, _t("A note to start from"), notes, (p) => p && set({ template: p })).open()));
+  if (template) new Setting(el).setName(template.replace(/\.md$/, "")).addExtraButton((b) => off(b, lastName(template).replace(/\.md$/, ""), () => set({ template: "" })));
+  new Setting(el).setName(_t("Folders for sermon notes")).setDesc(folders.length > 1 ? _t("You are asked which one each time you start a note.") : folders.length ? _t("New sermon notes go here. Add another and you are asked each time.") : _t("New sermon notes go in “{0}”. You can choose a folder of your own. With more than one you are asked each time.", SermonNote.folder(vault)))
+    .addButton((b) => b.setButtonText(_t("Add a folder")).onClick(() => new PickOne(app, _t("A folder in this vault"), dirs, (f) => f && set({ folders: [...folders, f] })).open()));
+  for (const f of folders) new Setting(el).setName(f).addExtraButton((b) => off(b, f, () => set({ folders: folders.filter((x) => x !== f) })));
+  new Setting(el).setName(_t("A folder for each book of the Bible")).setDesc(_t("A note on Romans 8 then goes in a folder called Romans. One you already have is used.")).addToggle((t) => t.setValue(!!own.books).onChange((v) => set({ books: v })));
+}
 
 // As much of a passage as a quote may be, ended at a sentence.
 function quoteOf(text) {
@@ -90,4 +165,4 @@ Object.assign(Reader.prototype, {
     return `${this.quoteNote(quoteOf(text), { ...x, page: (x.pages || "").replace(/^pp?\. /, "") })}${x.note ? `\n>\n> ${escMd(x.note)}` : ""}`;
   },
 });
-Object.assign(module.exports.test, { intoSaved, savedIn, holds, nextSunday, SermonNote, quoteOf });
+Object.assign(module.exports.test, { intoSaved, savedIn, holds, nextSunday, SermonNote, quoteOf, PickOne, bookFolder, fromTemplate, sermonSettings });
