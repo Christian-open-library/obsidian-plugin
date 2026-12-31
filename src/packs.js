@@ -11,5 +11,6 @@ const PACKS = {
   "webster": { "size": 1239870, "sha": "5010eaf8deb24249c52ca1fe793bd7c3cdae6c161c5cedf4d6885a6322202518" },
   "ylt": { "size": 1796361, "sha": "81963da0c14111131470d0bc03d5716a396711a3d33df2f5223ea1d235642060" },
   "study": { "size": 6607362, "sha": "e822e5f9334cccd59b4012159c5498a48730af9abdbebcaecc5de9d68cdce33b" },
+  "spanish": { "size": 2239587, "sha": "ac07ff5de03d7fa323448c0b843b57ffc327e4d46c8ad611409e4720526b3d9c" },
   "photo": { "size": 19527900, "sha": "e7e1a8a6b6b7a2ccadb0489f05bd1a1578b8d75f71138bfaa82c52ddd5155e6b" }
 };

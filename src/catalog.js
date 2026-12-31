@@ -17,7 +17,7 @@ const CHOICE = new Set(Object.values(PICKED).flat());
 const NOT_ENGLISH = /\((?:[^)]*\b)?(?:Greek|Latin|Syriac|Hebrew|Coptic|Slavonic|German|Dutch|French)\b(?! fragments)|\b(?:in epistol\w*|homiliae|commentari\w+|enarratio\w*|opera|kommentar|der|die|das|het|een|les|des)\b/i;
 const EXPOUNDS = /\bexpos\w+|commentar|lectures? (?:up)?on|annotat|homil|paraphrase|\bnotes on\b/i, WHOLE_BIBLE = /\b(?:whole|holy|entire) bible\b|\bbible commentary\b|\bcommentary on the bible$|\bold and new testaments?\b/i;
 
-const COMING = "Bringing the list of the library's books…", MISSING = "The list of the library's books couldn't be brought. Check your internet connection, then open this page again.";
+const COMING = _t("Bringing the list of the library's books…"), MISSING = _t("The list of the library's books couldn't be brought. Check your internet connection, then open this page again.");
 // One part of a long page: its name, what stands beside the name, and its rows. Gives back the place for the rows.
 function section(name, beside, rows = []) { const el = h("div.lib-sect-rows", null, rows); h("section.lib-sect", null, h("div.lib-sect-h", null, h("h3.lib-h", { text: name }), beside || ""), el); return el; }
 
@@ -179,14 +179,14 @@ Object.assign(LibraryView.prototype, {
 Object.assign(Reader.prototype, {
   // ------------------------------------------------------------ the Library page: the reader's own books and the open library's, on one set of shelves
   async showLibrary(p) {
-    const { lib, view } = this, { plugin } = view, { catalog } = plugin, find = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": "Find by title, writer or passage", placeholder: "Title, writer or passage" });
+    const { lib, view } = this, { plugin } = view, { catalog } = plugin, find = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": _t("Find by title, writer or passage"), placeholder: _t("Title, writer or passage") });
     const away = await plugin.owned.load().catch(() => []), list = h("div.lib-shelf");
     let at = p.src || "", cap = 150; const { live: keep } = this.opts;
     find.value = p.q || "";
     const row = (title, note, onclick) => h("button.lib-shelf-row", { type: "button", onclick }, h("b", { text: title }), " ", h("span", { text: note }));
     const opened = (e) => ({ newTab: Keymap.isModEvent(e) }), key = (w) => w.title.replace(/^(the|an?) /i, "").toLowerCase();
     const bookRow = (x, ref) => row(x.title, [x.author, x.year].filter(Boolean).join(", "), (e) => view.openBook(x, ref, opened(e)));
-    const ownRow = (w) => row(w.title, [w.author, w.parts.length > 1 ? `${w.parts.length} parts` : ""].filter(Boolean).join(", "), (e) => view.openWork(w, Keymap.isModEvent(e)));
+    const ownRow = (w) => row(w.title, [w.author, w.parts.length > 1 ? _t("{0} parts", w.parts.length) : ""].filter(Boolean).join(", "), (e) => view.openWork(w, Keymap.isModEvent(e)));
     const awayRow = (x, ref) => { const go = appOf(x.app)?.go, b = [...x.books][0], to = go && b != null && (ref || { book: b, chapter: 1, from: 0, to: 0 }), note = [x.author, x.app].filter(Boolean).join(", "); return to ? row(x.title, note, () => openBrowser(go({ from: 0, ...to }))) : h("div.lib-shelf-row", null, h("b", { text: x.title }), " ", h("span", { text: note })); };
     const goTo = (src) => { at = src; cap = 150; this.place = { ...this.place, src: at }; draw(); this.pageEl.scrollTop = 0; };
     // The reader's own shelves: [name, title, its books]
@@ -194,66 +194,66 @@ Object.assign(Reader.prototype, {
       const works = [...lib.allWorks().values()], files = lib.unsearched(), by = (test) => works.filter(test).sort((a, b) => key(a).localeCompare(key(b), "en", { numeric: true }));
       return [...SOURCES.map((s) => [`mine|${s.id}`, s.label, by((w) => !w.outside && w.src === s.id).map((w) => ({ w, words: w.words, el: () => ownRow(w) }))]),
         ...lib.shelves().map((s) => [`far|${s.path}`, s.name, by((w) => w.outside && lib.shelfOf(w.parts[0].path) === s).map((w) => ({ w, words: w.words, el: () => ownRow(w) }))]),
-        ["files", "Other files", files.slice().sort((a, b) => a.basename.localeCompare(b.basename, "en", { numeric: true })).map((f) => ({ words: plain(f.path.replace(READABLE, "")).split(" "), el: () => row(f.basename, f.path.split("/").slice(0, -1).join("/"), (e) => view.go({ kind: "doc", path: f.path, at: 0 }, opened(e))) }))],
+        ["files", _t("Other files"), files.slice().sort((a, b) => a.basename.localeCompare(b.basename, "en", { numeric: true })).map((f) => ({ words: plain(f.path.replace(READABLE, "")).split(" "), el: () => row(f.basename, f.path.split("/").slice(0, -1).join("/"), (e) => view.go({ kind: "doc", path: f.path, at: 0 }, opened(e))) }))],
         ...[...new Set(away.map((x) => x.app))].map((app) => [`away|${app}`, app, away.filter((x) => x.app === app).map((x) => ({ x, words: plain(`${x.title} ${x.author}`).split(" "), el: () => awayRow(x) }))])].filter(([, , l]) => l.length);
     };
     const theirs = () => { const f = this.liveFilters(), t = f.tradition, n = t ? catalog.data?.traditions.map((x, i) => (x.startsWith(t) || (t === "Presbyterian" && x === "Puritan") ? i : -1)).filter((i) => i >= 0) : null; return (w) => (!n || n.includes(w[4])) && (!f.year_from || ((y) => y >= f.year_from && y <= f.year_to)(catalog.data.who[w[0]]?.[2] || w[2])); };
-    const some = (rows, n) => [...rows.slice(0, n).map((f) => f()), rows.length > n ? h("button.lib-more", { type: "button", text: `Show ${nf.format(Math.min(300, rows.length - n))} more`, onclick: () => { cap = n + 300; draw(); } }) : ""];
+    const some = (rows, n) => [...rows.slice(0, n).map((f) => f()), rows.length > n ? h("button.lib-more", { type: "button", text: _t("Show {0} more", nf.format(Math.min(300, rows.length - n))), onclick: () => { cap = n + 300; draw(); } }) : ""];
     const draw = () => {
       const q = find.value.trim(), asked = q ? parseQuery(q).ref : null, ref = asked && !asked.bare ? asked : null, want = plain(q).split(" ").filter(Boolean), mine = own(), test = theirs(), shelf = SHELVES.indexOf(at), rows = [];
       const part = (name, beside, inside, wide) => { const el = section(name, beside, inside).parentElement; if (wide) el.classList.add("lib-sect-wide"); rows.push(el); }; // wide: a list too long to stand beside its name
       const said = (x) => want.every((a) => x.words.some((y) => y.startsWith(a)));
       if (at && shelf < 0 && !mine.some(([k]) => k === at)) at = "";
-      pickShelf.replaceChildren(h("option", { value: "", text: "All shelves" }), ...(mine.length ? [h("optgroup", { label: "Mine" }, mine.map(([k, t]) => h("option", { value: k, text: t })))] : []), ...(catalog.size ? [h("optgroup", { label: "Christian Open Library" }, SHELVES.map((s) => h("option", { value: s, text: s })))] : []));
+      pickShelf.replaceChildren(h("option", { value: "", text: _t("All shelves") }), ...(mine.length ? [h("optgroup", { label: _t("Mine") }, mine.map(([k, t]) => h("option", { value: k, text: t })))] : []), ...(catalog.size ? [h("optgroup", { label: "Christian Open Library" }, SHELVES.map((s) => h("option", { value: s, text: _t(`kind|${s}`) })))] : []));
       pickShelf.value = at; pickShelf.classList.toggle("lib-picked", !!at);
       narrow.hidden = !(q || shelf >= 0) || !!ref || !catalog.size;
       const inMine = mine.filter(([k]) => !at || k === at);
       if (ref) { // a passage: what stands on it, each book opened there
         const on = shelf < 0 ? lib.worksOn(ref, () => true).filter((x) => inMine.some(([, , l]) => l.some((y) => y.w === x.w))) : [], books = !at || shelf >= 0 ? view.shelfOn(ref).filter((x) => shelf < 0 || x.shelf === at) : [], far = shelf < 0 ? away.filter((x) => x.books.has(ref.book) && (!at || at === `away|${x.app}`)) : [];
-        if (books.length) part(`Commentary on ${bookName(ref.book)} ${ref.chapter}`, "", books.map((x) => bookRow(x, ref)), true);
+        if (books.length) part(_t("Commentary on {0} {1}", bookName(ref.book), ref.chapter), "", books.map((x) => bookRow(x, ref)), true);
         const cite = on.map((x) => () => row(x.w.title, x.w.author, async (e) => { const how = opened(e), hit = await lib.placeIn({ ...x.w, parts: x.w.parts.filter((y) => y.path === x.path) }, ref); view.go({ kind: "doc", path: x.path, at: hit?.at || 0, ref }, how); }));
-        if (cite.length) part("Mine, the fullest first", "", some(cite, cap === 150 ? 20 : cap), true);
-        if (far.length) part("Mine, somewhere else", "", far.map((x) => awayRow(x, ref)), true);
-        if (!rows.length) rows.push(h("p.lib-empty", { text: `Nothing here is on ${refText(ref)}.` }));
+        if (cite.length) part(_t("Mine, the fullest first"), "", some(cite, cap === 150 ? 20 : cap), true);
+        if (far.length) part(_t("Mine, somewhere else"), "", far.map((x) => awayRow(x, ref)), true);
+        if (!rows.length) rows.push(h("p.lib-empty", { text: _t("Nothing here is on {0}.", refText(ref)) }));
       } else if (q) {
         const l = inMine.flatMap(([, , x]) => x.filter(said)), n = !at || shelf >= 0 ? catalog.find(q, 0, (w) => (shelf < 0 || w[3] === shelf) && test(w)).filter((x, i) => i > 400 || !lib.ownCopies(x).some((m) => m.named)) : []; // a book that stands in the vault is listed once
-        if (l.length) part("Mine", "", some(l.map((x) => x.el), at || !n.length ? cap : cap === 150 ? 8 : cap), true);
-        if (n.length) part(`Christian Open Library, ${plural(n.length, "book")}`, "", some(n.map((x) => () => bookRow(x)), cap), true);
-        if (!rows.length) rows.push(h("p.lib-empty", { text: "Nothing by that name here." }));
+        if (l.length) part(_t("Mine"), "", some(l.map((x) => x.el), at || !n.length ? cap : cap === 150 ? 8 : cap), true);
+        if (n.length) part(`Christian Open Library, ${plural(n.length, _t("plural|book"))}`, "", some(n.map((x) => () => bookRow(x)), cap), true);
+        if (!rows.length) rows.push(h("p.lib-empty", { text: _t("Nothing by that name here.") }));
       } else if (shelf >= 0 && !catalog.size) rows.push(h("p.lib-empty", { text: catalog.loading ? COMING : MISSING }));
       else if (shelf >= 0) {
         const n = []; catalog.data.works.forEach((w, i) => { if (w[3] === shelf && test(w)) n.push(i); });
         const first = keep.tradition || keep.period ? [] : (PICKED[at] || []).map((id) => catalog.byId(id)).filter(Boolean);
-        rows.push(h("p.lib-count", { text: plural(n.length, "book") }), ...(first.length ? [section("Well known", "", first.map((x) => bookRow(x))).parentElement] : []));
+        rows.push(h("p.lib-count", { text: plural(n.length, _t("plural|book")) }), ...(first.length ? [section(_t("Well known"), "", first.map((x) => bookRow(x))).parentElement] : []));
         // Then every book, a writer's together under one name.
-        let who = null, his = null; const all = section("By writer", "", []);
-        for (const i of n.slice(0, cap)) { const x = catalog.book(i); if (!his || x.author !== who) { who = x.author; his = h("div.lib-sect-rows"); all.append(h("section.lib-one", null, h("h4.lib-one-n", { text: who || "No name given" }), his)); } his.append(row(x.title, x.year, (e) => view.openBook(x, null, opened(e)))); }
-        all.parentElement.classList.add("lib-sect-wide"); if (n.length > cap) all.append(h("button.lib-more", { type: "button", text: `Show ${nf.format(Math.min(300, n.length - cap))} more`, onclick: () => { cap += 300; draw(); } })); rows.push(all.parentElement);
+        let who = null, his = null; const all = section(_t("By writer"), "", []);
+        for (const i of n.slice(0, cap)) { const x = catalog.book(i); if (!his || x.author !== who) { who = x.author; his = h("div.lib-sect-rows"); all.append(h("section.lib-one", null, h("h4.lib-one-n", { text: who || _t("No name given") }), his)); } his.append(row(x.title, x.year, (e) => view.openBook(x, null, opened(e)))); }
+        all.parentElement.classList.add("lib-sect-wide"); if (n.length > cap) all.append(h("button.lib-more", { type: "button", text: _t("Show {0} more", nf.format(Math.min(300, n.length - cap))), onclick: () => { cap += 300; draw(); } })); rows.push(all.parentElement);
       } else if (at) {
-        const [, , l] = inMine[0]; rows.push(h("p.lib-count", { text: plural(l.length, "title") }), ...some(l.map((x) => x.el), cap));
+        const [, , l] = inMine[0]; rows.push(h("p.lib-count", { text: plural(l.length, _t("plural|title")) }), ...some(l.map((x) => x.el), cap));
       } else {
         const lately = Object.keys(keep.books).sort((a, b) => (keep.books[b].at || 0) - (keep.books[a].at || 0)).slice(0, 5).map((k) => ({ work: +k, ...keep.books[k] })).filter((x) => x.title), whole = (t, n, src) => { const r = row(t, nf.format(n), () => goTo(src)); r.classList.add("lib-whole"); return r; };
-        if (lately.length) part("Opened lately", "", lately.map((x) => bookRow(x)));
-        if (mine.length) part("Mine", "", mine.map(([k, t, l]) => whole(t, l.length, k)));
+        if (lately.length) part(_t("Opened lately"), "", lately.map((x) => bookRow(x)));
+        if (mine.length) part(_t("Mine"), "", mine.map(([k, t, l]) => whole(t, l.length, k)));
         const count = SHELVES.map(() => 0); for (const w of catalog.data?.works || []) count[w[3]]++;
         SHELVES.forEach((s, i) => {
           if (!count[i]) return;
           const first = (PICKED[s] || []).map((id) => catalog.byId(id)).filter(Boolean).slice(0, 5);
           if (first.length < 3) return;
-          part(s, h("button.lib-more", { type: "button", text: `All ${nf.format(count[i])}`, onclick: () => goTo(s) }), first.map((x) => bookRow(x)));
+          part(_t(`kind|${s}`), h("button.lib-more", { type: "button", text: _t("All {0}", nf.format(count[i])), onclick: () => goTo(s) }), first.map((x) => bookRow(x)));
         });
         const more = SHELVES.map((s, i) => [s, count[i]]).filter(([s, n]) => n && (PICKED[s] || []).filter((id) => catalog.byId(id)).length < 3);
-        if (more.length) part("More shelves", "", more.map(([s, n]) => whole(s, n, s)));
+        if (more.length) part(_t("More shelves"), "", more.map(([s, n]) => whole(_t(`kind|${s}`), n, s)));
         if (!catalog.size) rows.push(h("p.lib-empty", { text: catalog.loading ? COMING : MISSING }));
       }
       list.replaceChildren(...rows);
     };
-    const pickShelf = h("select.lib-pick", { "aria-label": "Shelf" }); pickShelf.addEventListener("change", () => goTo(pickShelf.value));
+    const pickShelf = h("select.lib-pick", { "aria-label": _t("Shelf") }); pickShelf.addEventListener("change", () => goTo(pickShelf.value));
     const narrow = h(onPhone() ? "div.lib-narrow" : "div.lib-bar2", { hidden: true }, this.filterTools(p));
     find.addEventListener("input", () => { cap = 150; this.place = { ...this.place, q: find.value }; draw(); });
     find.addEventListener("keydown", (e) => { if (e.key === "Enter") list.querySelector("button.lib-shelf-row")?.click(); });
-    this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), find, onPhone() ? "" : pickShelf, this.moreTool([["Add books and files", "plus", () => new OwnedModal(plugin, () => this.go({ ...this.place }, { keep: true })).open()], ["My books and where they are", "book-copy", () => view.go({ kind: "mine" })],
-      ...(ELSEWHERE() ? [["Add a folder", "folder-plus", () => pick(plugin, true).then((ok) => ok && draw())], ["Open a file", "file", () => pick(plugin, false)]] : [])])), onPhone() ? h("div.lib-bar2", null, pickShelf, narrow) : narrow);
+    this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), find, onPhone() ? "" : pickShelf, this.moreTool([[_t("Add books and files"), "plus", () => new OwnedModal(plugin, () => this.go({ ...this.place }, { keep: true })).open()], [_t("My books and where they are"), "book-copy", () => view.go({ kind: "mine" })],
+      ...(ELSEWHERE() ? [[_t("Add a folder"), "folder-plus", () => pick(plugin, true).then((ok) => ok && draw())], [_t("Open a file"), "file", () => pick(plugin, false)]] : [])])), onPhone() ? h("div.lib-bar2", null, pickShelf, narrow) : narrow);
     this.tuckRow();
     this.pageEl.replaceChildren(list);
     this.pageEl.scrollTop = 0;

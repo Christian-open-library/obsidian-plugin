@@ -70,21 +70,21 @@ Object.assign(LibraryView.prototype, {
     const { opts } = this, set = this.presets(), kept = opts.layouts || [], root = this.contentEl, here = this.leader()?.place || opts.last || { book: 42 };
     const kind = (t) => (t?.place?.kind === "bible" ? (t.bibles?.[0] === "inter" ? "inter" : (t.bibles || []).length > 1 ? "two" : "text") : { word: "word", define: "word", guide: "guide", library: "shelf", mine: "shelf", contents: "shelf" }[t?.place?.kind] || "book");
     const draw = (cols) => h("span.lib-lay-d", { "aria-hidden": "true" }, cols.map((k) => h("i", { "data-k": k })));
-    const shut = () => { this.layEl?.remove(); this.layEl = null; off.abort(); }, off = new AbortController(), go = (run) => () => { shut(); Promise.resolve(run()).catch((err) => { console.error("Library: layout", err); new Notice("That layout couldn't be opened."); }); };
+    const shut = () => { this.layEl?.remove(); this.layEl = null; off.abort(); }, off = new AbortController(), go = (run) => () => { shut(); Promise.resolve(run()).catch((err) => { console.error("Library: layout", err); new Notice(_t("That layout couldn't be opened.")); }); };
     const card = (name, cols, run) => h("button.lib-lay-c", { type: "button", onclick: go(run) }, draw(cols), h("span", { text: name }));
-    const name = () => [...new Set(this.fronts().map((r) => r.title.split(":")[0]))].join(" and ");
+    const name = () => [...new Set(this.fronts().map((r) => r.title.split(":")[0]))].join(_t(" and "));
     const line = (text, ic, run) => h("button.lib-lay-l", { type: "button", onclick: go(run) }, icon(ic), h("span", { text }));
-    this.layEl = h("div.lib-lay", { role: "dialog", "aria-label": "Layouts", tabindex: "-1" },
+    this.layEl = h("div.lib-lay", { role: "dialog", "aria-label": _t("Layouts"), tabindex: "-1" },
       h("div.lib-lay-g", null,
-        card("Bible", ["text"], set.bible), card("Commentary", ["text", "book"], set.commentary), card("Passage guide", ["text", "guide"], set.guide), card("Two Bibles", ["text", "text"], set.two),
-        BIBLE.has("inter") ? card(`${origName(here.book)} study`, ["text", "inter", "word"], set.study) : ""),
-      kept.length ? h("p.lib-lay-h", { text: "Yours" }) : "",
+        card(_t("Bible"), ["text"], set.bible), card(_t("study|Commentary"), ["text", "book"], set.commentary), card(_t("Passage guide"), ["text", "guide"], set.guide), card(_t("Two Bibles"), ["text", "text"], set.two),
+        BIBLE.has("inter") ? card(_t("{0} study", origName(here.book)), ["text", "inter", "word"], set.study) : ""),
+      kept.length ? h("p.lib-lay-h", { text: _t("Yours") }) : "",
       kept.length ? h("div.lib-lay-g", null, kept.map((x) => card(x.name, x.layout.panes.map((p) => kind(p.tabs[p.cur] || p.tabs[0])), () => this.setLayout(JSON.parse(JSON.stringify(x.layout)))))) : "",
       h("div.lib-lay-f", null,
-        line("Keep the pages open now", "plus", () => { const x = { name: name(), layout: this.layoutNow() }; opts.layouts = [x, ...kept.filter((y) => y.name !== x.name)].slice(0, 8); this.plugin.keep(); new Notice(`Kept as “${x.name}”. It's under Layouts.`); }),
-        line("Close all tabs", "copy-x", () => this.closeAll()),
-        opts.closed ? line("Bring back the closed tabs", "undo-2", () => { const x = opts.closed; opts.closed = null; this.setLayout(x); }) : "",
-        kept.length ? line("Forget the kept ones", "trash-2", () => { opts.layouts = []; this.plugin.keep(); }) : ""));
+        line(_t("Keep the pages open now"), "plus", () => { const x = { name: name(), layout: this.layoutNow() }; opts.layouts = [x, ...kept.filter((y) => y.name !== x.name)].slice(0, 8); this.plugin.keep(); new Notice(_t("Kept as “{0}”. It's under Layouts.", x.name)); }),
+        line(_t("Close all tabs"), "copy-x", () => this.closeAll()),
+        opts.closed ? line(_t("Bring back the closed tabs"), "undo-2", () => { const x = opts.closed; opts.closed = null; this.setLayout(x); }) : "",
+        kept.length ? line(_t("Forget the kept ones"), "trash-2", () => { opts.layouts = []; this.plugin.keep(); }) : ""));
     root.append(this.layEl);
     const a = (e.currentTarget || e.target).getBoundingClientRect(), box = root.getBoundingClientRect(), b = this.layEl.getBoundingClientRect();
     this.layEl.style.left = `${Math.max(8, Math.min(a.left - box.left, box.width - b.width - 8))}px`;
@@ -158,7 +158,7 @@ Object.assign(Reader.prototype, {
     const uses = found.filter((u) => u.v), say = h("span.lib-step-n"), here = () => { const w = this.view.word; return w ? uses.findIndex((u) => u.book === w.book && u.chapter === w.chapter && u.v === w.v && w.toks?.includes(u.i)) : -1; };
     let i = here();
     const show = () => {
-      say.textContent = i < 0 ? plural(uses.length, "use") : `${nf.format(i + 1)} of ${nf.format(uses.length)}`;
+      say.textContent = i < 0 ? plural(uses.length, _t("plural|use")) : _t("{0} of {1}", nf.format(i + 1), nf.format(uses.length));
       const u = uses[i];
       this.pageEl.querySelectorAll(".lib-chart button").forEach((b) => b.classList.toggle("lib-now", !!u && +b.dataset.b === u.book));
       list().querySelectorAll(".lib-use").forEach((b) => b.classList.toggle("lib-now", !!u && b.dataset.at === `${u.book} ${u.chapter} ${u.v}`));
@@ -171,14 +171,14 @@ Object.assign(Reader.prototype, {
       return this.view.goToUse(uses[i]);
     };
     show();
-    return h("div.lib-steps", null, iconButton("chevron-left", "The use before this one", () => this.stepUse(-1)), say, iconButton("chevron-right", "The next use", () => this.stepUse(1)));
+    return h("div.lib-steps", null, iconButton("chevron-left", _t("The use before this one"), () => this.stepUse(-1)), say, iconButton("chevron-right", _t("The next use"), () => this.stepUse(1)));
   },
   // How often each book of that Testament has it. A click keeps the list to one book.
   useChart(found, id, pick) {
     const [a, z] = id[0] === "G" ? [39, 65] : [0, 38], n = new Map();
     for (const u of found) n.set(u.book, (n.get(u.book) || 0) + 1);
     const top = Math.max(1, ...n.values()), most = [...n].sort((x, y) => y[1] - x[1])[0];
-    const bar = (b) => h("button", { type: "button", "data-b": b, disabled: !n.get(b), title: `${bookName(b)}: ${plural(n.get(b) || 0, "use")}`, "aria-pressed": "false", onclick: (e) => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; this.pageEl.querySelectorAll(".lib-chart button").forEach((x) => x.setAttribute("aria-pressed", "false")); e.currentTarget.setAttribute("aria-pressed", String(on)); pick(on ? b : null); } }, h("i", { style: `height:${n.get(b) ? Math.max(4, (n.get(b) / top) * 100).toFixed(1) : 0}%` }));
-    return h("div.lib-chart", null, h("h3.lib-h", { text: most ? `Most often in ${bookName(most[0])}` : "Where it stands" }), h("div.lib-chart-b", null, Array.from({ length: z - a + 1 }, (_, i) => bar(a + i))), h("div.lib-chart-f", null, h("span", { text: bookName(a) }), h("span", { text: bookName(z) })));
+    const bar = (b) => h("button", { type: "button", "data-b": b, disabled: !n.get(b), title: `${wholeBook(b)}: ${plural(n.get(b) || 0, _t("plural|use"))}`, "aria-pressed": "false", onclick: (e) => { const on = e.currentTarget.getAttribute("aria-pressed") !== "true"; this.pageEl.querySelectorAll(".lib-chart button").forEach((x) => x.setAttribute("aria-pressed", "false")); e.currentTarget.setAttribute("aria-pressed", String(on)); pick(on ? b : null); } }, h("i", { style: `height:${n.get(b) ? Math.max(4, (n.get(b) / top) * 100).toFixed(1) : 0}%` }));
+    return h("div.lib-chart", null, h("h3.lib-h", { text: most ? _t("Most often in {0}", wholeBook(most[0])) : _t("Where it stands") }), h("div.lib-chart-b", null, Array.from({ length: z - a + 1 }, (_, i) => bar(a + i))), h("div.lib-chart-f", null, h("span", { text: bookName(a) }), h("span", { text: bookName(z) })));
   },
 });

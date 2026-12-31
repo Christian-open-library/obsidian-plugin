@@ -7,7 +7,7 @@
 
 const onTouch = () => !!Platform?.isMobile, onPhone = () => !!Platform?.isMobile && !!Platform.isPhone;
 // "this computer", or what it is.
-const device = () => (!onTouch() ? "computer" : Platform.isIosApp ? (Platform.isTablet ? "iPad" : "iPhone") : Platform.isTablet ? "tablet" : "phone");
+const device = () => (!onTouch() ? _t("touch|computer") : Platform.isIosApp ? (Platform.isTablet ? "iPad" : "iPhone") : Platform.isTablet ? "tablet" : _t("touch|phone"));
 
 // ------------------------------------------------------------ signing in
 // The browser is another app here, and the system may close Obsidian while it is open: someone reads a code in their mail,
@@ -33,7 +33,7 @@ Object.assign(Live.prototype, {
   async signInByLink({ step, code, done, fail, about, at, state, proof, hash, opened = (page) => new Notice(signInTip(page, this), 20000) }) {
     const back = `obsidian://${BACK}`, app = await step(this.newApp(at, back)), page = this.signInPage(at, app, back, hash, state, about);
     const mine = this.underWay({ state, proof, back, host: this.host, client: app.client_id, token: at.token_endpoint, issuer: at.issuer, own: !!at.own, named: at.authorization_response_iss_parameter_supported === true, resource: about.resource, until: Date.now() + SIGN_IN_FOR });
-    const late = setTimeout(() => fail(new LiveError("signin", "Signing in took too long. Try again.")), SIGN_IN_FOR);
+    const late = setTimeout(() => fail(new LiveError("signin", _t("Signing in took too long. Try again."))), SIGN_IN_FOR);
     this.waiting = { done, fail };
     try { openBrowser(page); opened?.(page); await code; }
     finally { clearTimeout(late); this.waiting = null; this.finishing = null; if (this.asked === mine) this.underWay(null); }
@@ -42,23 +42,23 @@ Object.assign(Live.prototype, {
   async cameBack(q) {
     const p = this.underWay(), say = (t) => { if (this.waiting) this.waiting.fail(new LiveError("signin", t)); else new Notice(t, 8000); };
     if (!p || typeof q?.state !== "string" || q.state !== p.state || p.host !== this.host) { // not this device's sign-in: whatever is under way stays as it is
-      if (!this.waiting) new Notice(this.on ? "You're signed in already." : "That sign-in has ended. Press Sign in to start again.", 8000);
+      if (!this.waiting) new Notice(this.on ? _t("You're signed in already.") : _t("That sign-in has ended. Press Sign in to start again."), 8000);
       return;
     }
     this.underWay(null); // it counts once, whatever comes of it
-    if (!(p.until > Date.now())) return say("Signing in took too long. Try again.");
-    if (!q.code || typeof q.code !== "string" || (q.iss ? q.iss !== p.issuer : p.named) || !this.good(p.token)) return say("You weren't signed in. Try again.");
+    if (!(p.until > Date.now())) return say(_t("Signing in took too long. Try again."));
+    if (!q.code || typeof q.code !== "string" || (q.iss ? q.iss !== p.issuer : p.named) || !this.good(p.token)) return say(_t("You weren't signed in. Try again."));
     const turn = (this.finishing = {});
     try {
       const got = await this.trade(p, q.code);
       if (this.finishing !== turn) return; // stopped meanwhile
       this.signedIn({ host: p.host, client: p.client, token: p.token, resource: p.resource, ...got });
       if (this.waiting) return this.waiting.done();
-      new Notice("You're signed in to the Christian Open Library.");
+      new Notice(_t("You're signed in to the Christian Open Library."));
       await this.plugin.show();
     } catch (e) {
       console.error("Library: sign-in", e);
-      if (this.finishing === turn) say(e.kind === "offline" ? e.message : "Signing in didn't finish. Try again.");
+      if (this.finishing === turn) say(e.kind === "offline" ? e.message : _t("Signing in didn't finish. Try again."));
     } finally { if (this.finishing === turn) this.finishing = null; }
   },
   // An app that has just come to the front often finds its first request cut off, so it asks more than once.
@@ -73,13 +73,13 @@ Object.assign(Live.prototype, {
 // While the browser is open: what to do there, and a button for when it didn't open by itself.
 const signInTip = (page, live, bySelf) => {
   const d = document.createDocumentFragment(), link = (text, onclick) => h("button.lib-more.lib-open-page", { type: "button", text, onclick });
-  d.append(onTouch() ? "Sign in on the page that opens. When it asks to go back to Obsidian, tap Open. " : bySelf ? "Your browser is open again. Finish signing in there, then come back here. The page may call this app unverified. You can allow it. " : live?.otherWay ? "Your browser is open. Sign in there, and let it open Obsidian when it asks. " : "Your browser is open. Finish signing in there, then come back here. ", link("Open the page", () => openBrowser(page)));
-  if (!onTouch() && !bySelf && live?.otherWay) d.append(" ", link("Obsidian didn't open?", () => live.otherWay?.()));
+  d.append(onTouch() ? _t("Sign in on the page that opens. When it asks to go back to Obsidian, tap Open. ") : bySelf ? _t("Your browser is open again. Finish signing in there, then come back here. The page may call this app unverified. You can allow it. ") : live?.otherWay ? _t("Your browser is open. Sign in there, and let it open Obsidian when it asks. ") : _t("Your browser is open. Finish signing in there, then come back here. "), link(_t("Open the page"), () => openBrowser(page)));
+  if (!onTouch() && !bySelf && live?.otherWay) d.append(" ", link(_t("Obsidian didn't open?"), () => live.otherWay?.()));
   return d;
 };
 function whileSigningIn(say, live) {
-  if (!byLink()) { say.textContent = "Your browser is open. Finish signing in there, then come back here."; return undefined; }
-  say.textContent = "Opening the sign-in page…";
+  if (!byLink()) { say.textContent = _t("Your browser is open. Finish signing in there, then come back here."); return undefined; }
+  say.textContent = _t("Opening the sign-in page…");
   return (page, bySelf) => say.replaceChildren(signInTip(page, live, bySelf));
 }
 
@@ -121,6 +121,7 @@ function leaveNothing(plugin) {
       live.underWay(null); live.hold(null); for (const k of new Set([...lib.online.values()].map((x) => x.about.secret))) app.secretStorage?.deleteSecret?.(k);
       for (const k of [KEYCHAIN, PENDING]) app.secretStorage?.deleteSecret?.(k);
       for (const k of [SCREEN_KEY, HAD, "christian-library-bibles-read", "christian-open-library-bible-device"]) app.saveLocalStorage?.(k, null);
+      window.localStorage.removeItem(LANGUAGE_KEPT);
     } catch (e) { console.error("Library: something was left behind", e); }
   }, 10000);
 }
@@ -176,24 +177,24 @@ const NARROW = 720; // as in styles.css
 // One row: the menu, back, where you are, and three dots with everything else under its name. Where you are is a button to the
 // books and chapters, or to the contents of a book. Only a search box and the size of the letters open a row of their own.
 
-const PHONE_WORDS = { Copy: "Copy verses", Passage: "Passage guide", Exegesis: "Exegesis guide", Sermon: "Sermon guide" };
-const toolRows = (tools = []) => tools.map((x) => (typeof x?.row === "function" ? x.row() : x?.row)).filter(Boolean).map(([t, ic, run]) => [PHONE_WORDS[t] || t, ic, run]);
+const PHONE_WORDS = new Map([[_t("Copy"), _t("Copy verses")], [_t("Passage"), _t("Passage guide")], [_t("Exegesis"), _t("Exegesis guide")], [_t("Sermon"), _t("Sermon guide")]]);
+const toolRows = (tools = []) => tools.map((x) => (typeof x?.row === "function" ? x.row() : x?.row)).filter(Boolean).map(([t, ic, run]) => [PHONE_WORDS.get(t) || t, ic, run]);
 Object.assign(Reader.prototype, {
   phoneFrame({ lead, parts, more, trail, where, extra }) {
     const bible = this.place?.kind === "bible" || !where, close = () => rows.forEach((r) => { r.hidden = true; });
-    const row = (n) => h("div.lib-bar2.lib-phone-row", { role: "group", "aria-label": n, hidden: true }, parts[n], iconButton("x", "Close", close, ".lib-row-x"));
+    const row = (n) => h("div.lib-bar2.lib-phone-row", { role: "group", "aria-label": _t(`tool|${n}`), hidden: true }, parts[n], iconButton("x", _t("Close"), close, ".lib-row-x"));
     const rows = ["Search", "Display"].map(row), open = (i) => () => { close(); rows[i].hidden = false; rows[i].querySelector("input[type=text]")?.focus(); };
     const named = (n) => toolRows(parts[n]);
-    const list = () => [...named("Read").map((x) => (bible && x[0] === "Contents" ? ["Books and chapters", ...x.slice(1)] : x)), null, ...named("Guides"), null, [bible ? "Search the Bible" : "Search this book", "search", open(0)], ["Text size and display", "a-large-small", open(1)], null,
-      this.future.length ? ["Forward", "chevron-right", () => this.forward()] : false, ...(typeof more === "function" ? more() : more)].filter((x) => x !== false);
+    const list = () => [...named("Read").map((x) => (bible && x[0] === _t("Contents") ? [_t("Books and chapters"), ...x.slice(1)] : x)), null, ...named("Guides"), null, [bible ? _t("Search the Bible") : _t("Search this book"), "search", open(0)], [_t("Text size and display"), "a-large-small", open(1)], null,
+      this.future.length ? [_t("Forward"), "chevron-right", () => this.forward()] : false, ...(typeof more === "function" ? more() : more)].filter((x) => x !== false);
     if (!bible) { // the title of the book, and under it where in the book this is
       const go = () => (["toc", "livetoc"].includes(this.place?.kind) && this.past.length ? this.back() : where());
-      lead = [h("div.lib-where.lib-where-book", { role: "button", tabindex: "0", title: "Contents", onclick: go, onkeydown: (e) => { if (e.key === "Enter") go(); } }, trail)];
+      lead = [h("div.lib-where.lib-where-book", { role: "button", tabindex: "0", title: _t("Contents"), onclick: go, onkeydown: (e) => { if (e.key === "Enter") go(); } }, trail)];
     }
     this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), ...lead, extra || "", this.moreTool(list)), ...rows);
   },
   // The passage, as a button to the books and chapters. A passage can be typed there too.
-  passageButton(name) { return h("button.lib-where", { type: "button", "aria-label": "Choose a book and chapter", onclick: () => this.go({ kind: "contents", book: this.place.book }) }, h("span", { text: name }), icon("chevron-down")); },
+  passageButton(name) { return h("button.lib-where", { type: "button", "aria-label": _t("Choose a book and chapter"), onclick: () => this.go({ kind: "contents", book: this.place.book }) }, h("span", { text: name }), icon("chevron-down")); },
   // What drops down from a tool on a computer has a sheet of its own here. `box` fills `list` when it is opened.
   phoneSheet(title, list, box) {
     const m = new Modal(this.app);
@@ -210,11 +211,11 @@ Object.assign(LibraryView.prototype, {
     const row = (ic, t, run) => this.goRow(ic, t, "", run, { leaves: true });
     const [t, ic, run] = this.account();
     return [
-      row("layout-panel-left", "Layouts", () => this.layoutMenu({ target: this.listEl })),
-      row("settings", "Settings", () => this.settings()),
-      row("list-checks", "Setup guide", () => this.startSetup()),
-      row("message-square", "Send an idea or a problem", () => new IdeasModal(this.plugin).open()),
-      row("heart", "Support the library", () => openBrowser(GIVE.page)),
+      row("layout-panel-left", _t("Layouts"), () => this.layoutMenu({ target: this.listEl })),
+      row("settings", _t("Settings"), () => this.settings()),
+      row("list-checks", _t("Setup guide"), () => this.startSetup()),
+      row("message-square", _t("Send an idea or a problem"), () => new IdeasModal(this.plugin).open()),
+      row("heart", _t("Support the library"), () => openBrowser(GIVE.page)),
       row(ic, t, run),
     ];
   },
@@ -308,21 +309,21 @@ Object.assign(Copying.prototype, {
 // a page would copy them.
 
 async function handOver(coming, kind, what) {
-  const out = Promise.resolve(coming), as = (type, get) => ({ [type]: out.then((o) => { if (!o) throw new Error("nothing to copy"); return new Blob([get(o)], { type }); }) }), clip = navigator.clipboard;
+  const out = Promise.resolve(coming), as = (type, get) => ({ [type]: out.then((o) => { if (!o) throw new Error(_t("nothing to copy")); return new Blob([get(o)], { type }); }) }), clip = navigator.clipboard;
   out.catch(() => {});
   try {
     if (clip?.write && typeof ClipboardItem !== "undefined") {
       const parts = kind === "rich" ? { ...as("text/html", (o) => o.html), ...as("text/plain", (o) => o.text) } : as("text/plain", (o) => o[kind]);
       for (const p of Object.values(parts)) p.catch(() => {});
       await clip.write([new ClipboardItem(parts)]);
-    } else throw new Error("no clipboard");
+    } else throw new Error(_t("no clipboard"));
   } catch (e) {
     const o = await out.catch((x) => void console.error("Library: copy", x));
-    if (!o) return void new Notice("There is nothing here to copy.");
+    if (!o) return void new Notice(_t("There is nothing here to copy."));
     const plainText = kind === "rich" ? o.text : o[kind];
-    if (!oldCopy(kind === "rich" ? o.html : "", plainText)) try { await clip.writeText(plainText); } catch (x) { console.error("Library: copy", e, x); return void new Notice("Couldn't copy. Tap it once more."); }
+    if (!oldCopy(kind === "rich" ? o.html : "", plainText)) try { await clip.writeText(plainText); } catch (x) { console.error("Library: copy", e, x); return void new Notice(_t("Couldn't copy. Tap it once more.")); }
   }
-  new Notice(`Copied ${typeof what === "function" ? what() : what}${{ rich: "", text: " as plain text", note: " for a note" }[kind]}`);
+  new Notice(_t("Copied {0}{1}", typeof what === "function" ? what() : what, { rich: "", text: _t(" as plain text"), note: _t(" for a note") }[kind]));
 }
 function oldCopy(html, text) {
   const doc = winNow().document; let done = false;

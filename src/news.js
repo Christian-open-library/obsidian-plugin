@@ -3,12 +3,12 @@
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
 const NEWS = [["0.9.1", () => [
-  ["A smaller menu", "On a computer or an iPad the arrow beside the search box folds the menu down to its icons. You can also drag its edge to make it wider or smaller."],
+  [_t("A smaller menu"), _t("On a computer or an iPad the arrow beside the search box folds the menu down to its icons. You can also drag its edge to make it wider or smaller.")],
 ]], ["0.9.0", () => [
-  ["Save for your sermon", `${onTouch() ? "Hold" : "Right-click"} a verse and open the Sermon guide. Press Save beside anything you want to keep. It goes into your sermon note and says where it came from.`],
-  ["Your sermon notes in Copilot", "On a computer you can ask \"Add this to my Sunday sermon\" or \"What am I preaching next month?\" Turn on \"Copilot's sources open here\" in the settings. It goes by the date at the top of each sermon note."],
-  ["Dates on sermon notes", "A new sermon note now has the date of the coming Sunday. You can change it."],
-  ["Spanish", "The Reina-Valera of 1909 is under Bibles in the settings. You can also type a passage in Spanish, like Juan 3:16."],
+  [_t("Save for your sermon"), _t("{0} a verse and open the Sermon guide. Press Save beside anything you want to keep. It goes into your sermon note and says where it came from.", onTouch() ? _t("news|Hold") : _t("news|Right-click"))],
+  [_t("Your sermon notes in Copilot"), _t("On a computer you can ask \"Add this to my Sunday sermon\" or \"What am I preaching next month?\" Turn on \"Copilot's sources open here\" in the settings. It goes by the date at the top of each sermon note.")],
+  [_t("Dates on sermon notes"), _t("A new sermon note now has the date of the coming Sunday. You can change it.")],
+  [_t("news|Spanish"), _t("The Reina-Valera of 1909 is under Bibles in the settings. You can also type a passage in Spanish, like Juan 3:16.")],
 ]]];
 const laterThan = (a, b) => { const x = String(a).split(".").map(Number), y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 
@@ -16,8 +16,8 @@ class NewsModal extends (Modal || class {}) {
   onOpen() {
     const { contentEl } = this;
     contentEl.classList.add("lib-root", "lib-copy", "lib-own", "lib-news");
-    contentEl.append(h("h2", { text: "What's new" }));
-    for (const [version, what] of NEWS) contentEl.append(h("p.lib-own-p", { text: `Version ${version}` }), ...what().map(([name, words]) => h("section", null, h("h3", { text: name }), h("p", { text: words }))));
+    contentEl.append(h("h2", { text: _t("What's new") }));
+    for (const [version, what] of NEWS) contentEl.append(h("p.lib-own-p", { text: _t("Version {0}", version) }), ...what().map(([name, words]) => h("section", null, h("h3", { text: name }), h("p", { text: words }))));
   }
   onClose() { this.contentEl.replaceChildren(); }
 }
@@ -29,14 +29,14 @@ const News = {
     const d = plugin.data;
     if (this.told || d.fresh || plugin.bare || plugin.fresh || (EDITION.setup && d.setup !== "done") || !laterThan(NEWS[0][0], d.news || "0")) return;
     this.told = true;
-    const words = document.createDocumentFragment(), read = h("button.lib-more.lib-open-page", { type: "button", text: "See what's new", onclick: () => this.open(plugin) });
-    words.append("The Library was updated. ", read);
+    const words = document.createDocumentFragment(), read = h("button.lib-more.lib-open-page", { type: "button", text: _t("See what's new"), onclick: () => this.open(plugin) });
+    words.append(_t("The Library was updated. "), read);
     new Notice(words, 0);
     read.closest(".notice")?.addEventListener("click", () => this.seen(plugin)); // closed unread is an answer too
   },
 };
 EDITION.parts.push({
-  setUp(plugin) { News.told = false; plugin.addCommand({ id: "news", name: "What's new", callback: () => News.open(plugin) }); },
-  settings(el, tab) { new Setting(el).setName("What's new").setDesc(`You have version ${tab.plugin.manifest?.version || NEWS[0][0]}.`).addButton((b) => b.setButtonText("Read").onClick(() => News.open(tab.plugin))); },
+  setUp(plugin) { News.told = false; plugin.addCommand({ id: "news", name: _t("What's new"), callback: () => News.open(plugin) }); },
+  settings(el, tab) { new Setting(el).setName(_t("What's new")).setDesc(_t("You have version {0}.", tab.plugin.manifest?.version || NEWS[0][0])).addButton((b) => b.setButtonText("Read").onClick(() => News.open(tab.plugin))); },
 });
 Object.assign(module.exports.test, { News, NEWS, NewsModal, laterThan });

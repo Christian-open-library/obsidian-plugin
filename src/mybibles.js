@@ -8,7 +8,7 @@ const KNOWN = [
   ["CSB", "Christian Standard Bible"], ["HCSB", "Holman Christian Standard Bible"], ["NLT", "New Living Translation"], ["NKJV", "New King James Version"], ["NRSVUE", "New Revised Standard Version Updated Edition"], ["NRSV", "New Revised Standard Version"], ["RSV2CE", "Revised Standard Version, Second Catholic Edition"], ["RSVCE", "Revised Standard Version, Catholic Edition"], ["RSV", "Revised Standard Version"],
   ["LSB", "Legacy Standard Bible"], ["NET", "New English Translation"], ["AMP", "Amplified Bible"], ["MSG", "The Message"], ["CEV", "Contemporary English Version"], ["GNT", "Good News Translation"], ["GNB", "Good News Bible"], ["NCV", "New Century Version"], ["WEB", "World English Bible"], ["WEBUS", "World English Bible"], ["LEB", "Lexham English Bible"], ["LSV", "Literal Standard Version"], ["MEV", "Modern English Version"], ["TLB", "The Living Bible"],
   ["NAB", "New American Bible"], ["NABRE", "New American Bible, Revised Edition"], ["NJB", "New Jerusalem Bible"], ["NEB", "New English Bible"], ["REB", "Revised English Bible"], ["CJB", "Complete Jewish Bible"], ["TLV", "Tree of Life Version"], ["JPS", "Jewish Publication Society Bible"], ["KJV", "King James Version"], ["AKJV", "Authorized King James Version"], ["BSB", "Berean Standard Bible"], ["ASV", "American Standard Version"], ["YLT", "Young's Literal Translation"],
-  ["RVR1960", "Reina-Valera 1960"], ["RVR60", "Reina-Valera 1960"], ["RV1909", "Reina-Valera 1909"], ["NVI", "Nueva Versión Internacional"], ["LBLA", "La Biblia de las Américas"], ["NBLA", "Nueva Biblia de las Américas"], ["NTV", "Nueva Traducción Viviente"], ["LSG", "Louis Segond"], ["ELB", "Elberfelder Bibel"], ["LUT", "Lutherbibel"], ["SCH2000", "Schlachter 2000"], ["ARA", "Almeida Revista e Atualizada"], ["ACF", "Almeida Corrigida Fiel"], ["NVT", "Nova Versão Transformadora"], ["HSV", "Herziene Statenvertaling"], ["NBG", "NBG-vertaling 1951"], ["SBLGNT", "SBL Greek New Testament"], ["THGNT", "Tyndale House Greek New Testament"], ["NA28", "Nestle-Aland 28"], ["NA27", "Nestle-Aland 27"], ["UBS5", "UBS Greek New Testament"], ["TR", "Textus Receptus"], ["RP", "Byzantine Greek New Testament"], ["LXX", "Septuagint"], ["WLC", "Westminster Leningrad Codex"], ["BHS", "Biblia Hebraica Stuttgartensia"], ["CUV", "Chinese Union Version"], ["KRV", "Korean Revised Version"],
+  ["RVR1960", "Reina-Valera 1960"], ["RVR60", "Reina-Valera 1960"], ["RV1909", "Reina-Valera 1909"], ["NVI", "Nueva Versión Internacional"], ["LBLA", "La Biblia de las Américas"], ["NBLA", "Nueva Biblia de las Américas"], ["NTV", "Nueva Traducción Viviente"], ["LSG", "Louis Segond"], ["ELB", "Elberfelder Bibel"], ["LUT", "Lutherbibel"], ["SCH2000", "Schlachter 2000"], ["ARA", "Almeida Revista e Atualizada"], ["ACF", "Almeida Corrigida Fiel"], ["NVT", "Nova Versão Transformadora"], ["HSV", "Herziene Statenvertaling"], ["NBG", "NBG-vertaling 1951"], ["SBLGNT", "SBL Greek New Testament"], ["THGNT", "Tyndale House Greek New Testament"], ["NA28", "Nestle-Aland 28"], ["NA27", "Nestle-Aland 27"], ["UBS5", "UBS Greek New Testament"], ["TR", "Textus Receptus"], ["RP", "Byzantine Greek New Testament"], ["LXX", _t("Septuagint")], ["WLC", "Westminster Leningrad Codex"], ["BHS", "Biblia Hebraica Stuttgartensia"], ["CUV", "Chinese Union Version"], ["KRV", "Korean Revised Version"],
 ];
 // The version a file or folder names, in short letters or in full.
 function versionIn(text) {
@@ -168,13 +168,13 @@ async function readVaultBible(app, set, go = () => {}, lib = null) {
 // John 3:16 in a few well-known versions, as fingerprints, for a Bible whose folder doesn't say which it is.
 const VERSE_PRINTS = {"ie4mru":"ESV","1sryb7k":"NIV","1yx8o9g":"NLT","1tm2xg6":"CSB","zf33nf":"NASB95","oqew3q":"NASB20","1j9yqz":"NKJV","lbvc06":"KJV","114acy1":"ASV"}, verseHash = (t) => { let a = 0x811c9dc5; for (const c of t.toLowerCase().replace(/[^a-z]/g, "")) a = Math.imul(a ^ c.charCodeAt(0), 0x01000193) >>> 0; return a.toString(36); };
 const scriptOf = (books) => { const t = unhide(books.flatMap((B) => (B || []).slice(0, 1).flatMap((C) => (C || []).slice(0, 2))).join(" ")).slice(0, 3000), l = (t.match(/\p{L}/gu) || []).length || 1; return (t.match(/[\u0370-\u03ff\u1f00-\u1fff]/g) || []).length > l * 0.6 ? "el" : (t.match(/[\u05d0-\u05ea]/g) || []).length > l * 0.6 ? "he" : (t.match(/[\u0700-\u074f\u0600-\u06ff]/g) || []).length > l * 0.6 ? "ar" : ""; };
-const tellBible = (books) => { const tongue = scriptOf(books); if (tongue === "el") return books[0]?.[0]?.length ? ["LXX", "Greek Old Testament"] : ["My Greek", "Greek New Testament"]; if (tongue === "he") return ["My Hebrew", "Hebrew Bible"]; const x = VERSE_PRINTS[verseHash(books[42]?.[2]?.[15] || "")]; return x ? KNOWN.find(([tag]) => tag === x) : null; };
+const tellBible = (books) => { const tongue = scriptOf(books); if (tongue === "el") return books[0]?.[0]?.length ? ["LXX", _t("Greek Old Testament")] : [_t("My Greek"), _t("Greek New Testament")]; if (tongue === "he") return [_t("My Hebrew"), _t("Hebrew Bible")]; const x = VERSE_PRINTS[verseHash(books[42]?.[2]?.[15] || "")]; return x ? KNOWN.find(([tag]) => tag === x) : null; };
 async function nameVaultBible(app, set, books = []) {
   const fm = app.metadataCache.getFileCache(set.files[0].f)?.frontmatter || {}, said = [set.rest, ...set.root.split("/").reverse(), fm.translation, fm.version, fm.bible].filter((x) => typeof x === "string" && x);
   for (const s of said) { const v = versionIn(s); if (v) return v; }
   const told = tellBible(books); if (told) return told;
   const last = set.root.split("/").pop() || "";
-  return /^(?:the |my |holy )*bibles?$/i.test(last) || !last ? ["Mine", "Bible in my vault"] : [last.length <= 10 ? last : last.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 6), last];
+  return /^(?:the |my |holy )*bibles?$/i.test(last) || !last ? [_t("Mine"), _t("Bible in my vault")] : [last.length <= 10 ? last : last.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 6), last];
 }
 
 Object.assign(Library.prototype, {
@@ -205,11 +205,11 @@ async function meetBibles(plugin, say = (t) => new Notice(t, 8000)) {
     const got = await readVaultBible(app, set, undefined, lib).catch((e) => { console.error("Library: Bible in the vault not read", set.root, e); return null; });
     if (!got) { if (!had) { (data.notBibles ??= []).push(set.key); plugin.keep(); } continue; }
     const [tag, name] = had ? [had.tag, had.name] : await nameVaultBible(app, set, got.books);
-    here[await lib.keepBible({ books: got.books, page: got.page, name, tag, from: set.root || "your vault", key: set.key, stamp: (onTouch() && had?.stamp) || stamp })] = stamp; app.saveLocalStorage?.(KEY, here);
+    here[await lib.keepBible({ books: got.books, page: got.page, name, tag, from: set.root || _t("your vault"), key: set.key, stamp: (onTouch() && had?.stamp) || stamp })] = stamp; app.saveLocalStorage?.(KEY, here);
     if (!had) new_.push({ tag, name, root: set.root, verses: got.verses });
   }
   useRoots(plugin);
-  if (new_.length && !plugin.bare) say(`Found in your vault: ${andJoin(new_.map((x) => x.name))}. Open ${new_.length > 1 ? "them" : "it"} from the row of Bibles.`);
+  if (new_.length && !plugin.bare) say(_t("Found in your vault: {0}. Open {1} from the row of Bibles.", andJoin(new_.map((x) => x.name)), new_.length > 1 ? "them" : "it"));
   return new_;
 }
 
@@ -219,8 +219,8 @@ const USFM = Object.fromEntries("GEN EXO LEV NUM DEU JOS JDG RUT 1SA 2SA 1KI 2KI
 // The names in a file that weren't understood, each with its number of verses, so that the reader hears of what is missing.
 const LOST = new Map(); let unknown = "";
 const lostBooks = () => [...LOST].filter(([, n]) => n > 9).map(([k]) => k); // the shortest book has 13 verses
-const lostList = (l) => (l.length > 4 ? `${l.slice(0, 3).join(", ")} and ${l.length - 3} more` : l.join(", "));
-const BOOK_NAMES_THAT_WORK = "Files with English or Spanish names, or the usual codes, such as GEN and JHN, work.";
+const lostList = (l) => (l.length > 4 ? _t("{0} and {1} more", l.slice(0, 3).join(", "), l.length - 3) : l.join(", "));
+const BOOK_NAMES_THAT_WORK = _t("Files with English or Spanish names, or the usual codes, such as GEN and JHN, work.");
 const BOOK_SAID = new Map(), anyBook = (x) => {
   unknown = "";
   if (typeof x === "number" || /^\d{1,2}$/.test(x)) return +x >= 1 && +x <= 66 ? +x - 1 : -1;
@@ -332,16 +332,16 @@ class BibleModal extends (Modal || class {}) {
   constructor(plugin, got, done, after) { super(plugin.app); this.plugin = plugin; this.got = got; this.done = done; this.after = after; }
   onOpen() {
     const { got, plugin, contentEl } = this, v = versionIn(got.label.replace(/\.[^.]+$/, "")) || tellBible(got.books), n = got.books.filter((B) => B.some((C) => C.some(Boolean))).length, at = [42, 0].find((b) => got.books[b]?.[0]?.[0]) ?? got.books.findIndex((B) => B[0]?.[0]);
-    const name = h("input.lib-ref-box", { type: "text", "aria-label": "Name", placeholder: "For example, New American Standard Bible" }), tag = h("input.lib-ref-box", { type: "text", "aria-label": "Short name", placeholder: "Short name, for example NASB", maxlength: "10" });
+    const name = h("input.lib-ref-box", { type: "text", "aria-label": _t("mybibles|Name"), placeholder: _t("For example, New American Standard Bible") }), tag = h("input.lib-ref-box", { type: "text", "aria-label": _t("Short name"), placeholder: _t("Short name, for example NASB"), maxlength: "10" });
     name.value = v?.[1] || ""; tag.value = v?.[0] || "";
-    const lost = (n < 66 && got.lost) || [], go = h("button.lib-btn.lib-main", { type: "button", text: lost.length ? `Add ${n === 1 ? "this book" : `these ${n} books`}` : "Add this Bible" }), check = () => { go.disabled = !name.value.trim() && !tag.value.trim(); };
+    const lost = (n < 66 && got.lost) || [], go = h("button.lib-btn.lib-main", { type: "button", text: lost.length ? _t("Add {0}", n === 1 ? _t("this book") : _t("these {0} books", n)) : _t("Add this Bible") }), check = () => { go.disabled = !name.value.trim() && !tag.value.trim(); };
     name.addEventListener("input", check); tag.addEventListener("input", check); check();
     go.addEventListener("click", async () => {
       go.disabled = true;
-      try { const t = tag.value.trim() || name.value.trim().slice(0, 8), id = await plugin.lib.keepBible({ books: got.books, page: got.page, name: name.value.trim() || t, tag: t, from: "a file" }); this.close(); this.done?.(id); new Notice(`${t} is ready.`); } catch (e) { console.error("Library: Bible not added", e); go.disabled = false; new Notice("That Bible couldn't be added."); }
+      try { const t = tag.value.trim() || name.value.trim().slice(0, 8), id = await plugin.lib.keepBible({ books: got.books, page: got.page, name: name.value.trim() || t, tag: t, from: _t("a file") }); this.close(); this.done?.(id); new Notice(_t("{0} is ready.", t)); } catch (e) { console.error("Library: Bible not added", e); go.disabled = false; new Notice(_t("That Bible couldn't be added.")); }
     });
     contentEl.classList.add("lib-root", "lib-copy", "lib-own");
-    contentEl.append(h("h2", { text: "This is a Bible" }), lost.length ? h("p.lib-own-lost", { role: "alert", text: `Only ${n} of the 66 books could be read. These names weren't understood: ${lostList(lost)}. ${BOOK_NAMES_THAT_WORK}` }) : "", h("p.lib-own-p", { text: `${lost.length ? "" : `${n < 66 ? `${n} of the 66 books` : plural(n, "book")}, `}${nf.format(got.verses)} verses. ${bookName(at)} 1:1 reads: “${got.books[at][0][0].slice(0, 160)}”` }), name, tag, h("div.lib-copy-acts", null, go));
+    contentEl.append(h("h2", { text: _t("This is a Bible") }), lost.length ? h("p.lib-own-lost", { role: "alert", text: _t("Only {0} of the 66 books could be read. These names weren't understood: {1}. {2}", n, lostList(lost), BOOK_NAMES_THAT_WORK) }) : "", h("p.lib-own-p", { text: _t("{0}{1} verses. {2} 1:1 reads: “{3}”", lost.length ? "" : `${n < 66 ? _t("{0} of the 66 books", n) : plural(n, _t("plural|book"))}, `, nf.format(got.verses), bookName(at), got.books[at][0][0].slice(0, 160)) }), name, tag, h("div.lib-copy-acts", null, go));
   }
   onClose() { this.contentEl.replaceChildren(); this.after?.(); }
 }
@@ -349,9 +349,9 @@ class BibleModal extends (Modal || class {}) {
 function setUpMyBibles(plugin) { useRoots(plugin); }
 function myBibleSettings(el, tab) {
   const { plugin } = tab;
-  for (const x of plugin.data.myBibles || []) new Setting(el).setName(x.name).setDesc(x.key ? `From your vault: ${x.from}` : "Added from a file").addText((t) => { t.setValue(x.tag); t.inputEl.size = 8; t.inputEl.setAttribute("aria-label", `Short name for ${x.name}`); t.inputEl.addEventListener("change", async () => { const v = t.getValue().trim().slice(0, 12); if (!v) return; const known = versionIn(v); x.tag = v; if (known) x.name = known[1]; plugin.keep(); await plugin.findBibles(); await plugin.lib.refresh(); tab.display(); }); }).addExtraButton((b) => b.setIcon("x").setTooltip(`Stop using ${x.name}`).onClick(async () => { await plugin.lib.forgetBible(x.id); tab.display(); }));
-  new Setting(el).setName("A Bible of your own").setDesc("A Bible kept in this vault as notes is found by itself. One you have as a file can be added: USFM, USFX, USX, OSIS, Zefania, theWord, JSON, CSV, Markdown or plain text.")
-    .addButton((b) => b.setButtonText("Look in my vault").onClick(async () => { b.setDisabled(true); plugin.data.notBibles = []; const got = await meetBibles(plugin); if (!got.length) new Notice("No other Bible was found in your vault."); tab.display(); }))
-    .addButton((b) => b.setButtonText("Add from a file").onClick(() => new OwnedModal(plugin, () => tab.display()).open()));
+  for (const x of plugin.data.myBibles || []) new Setting(el).setName(x.name).setDesc(x.key ? _t("From your vault: {0}", x.from) : _t("Added from a file")).addText((t) => { t.setValue(x.tag); t.inputEl.size = 8; t.inputEl.setAttribute("aria-label", _t("Short name for {0}", x.name)); t.inputEl.addEventListener("change", async () => { const v = t.getValue().trim().slice(0, 12); if (!v) return; const known = versionIn(v); x.tag = v; if (known) x.name = known[1]; plugin.keep(); await plugin.findBibles(); await plugin.lib.refresh(); tab.display(); }); }).addExtraButton((b) => b.setIcon("x").setTooltip(_t("Stop using {0}", x.name)).onClick(async () => { await plugin.lib.forgetBible(x.id); tab.display(); }));
+  new Setting(el).setName(_t("A Bible of your own")).setDesc(_t("A Bible kept in this vault as notes is found by itself. One you have as a file can be added: USFM, USFX, USX, OSIS, Zefania, theWord, JSON, CSV, Markdown or plain text."))
+    .addButton((b) => b.setButtonText(_t("Look in my vault")).onClick(async () => { b.setDisabled(true); plugin.data.notBibles = []; const got = await meetBibles(plugin); if (!got.length) new Notice(_t("No other Bible was found in your vault.")); tab.display(); }))
+    .addButton((b) => b.setButtonText(_t("Add from a file")).onClick(() => new OwnedModal(plugin, () => tab.display()).open()));
 }
 Object.assign(module.exports.test, { bookOf: anyBook, chapterName, chapterVerses: (t, n) => chapterVerses(t, n).map((v) => unhide(v).trim()), bookChapters, vaultBibles, bibleFrom, versionIn, meetBibles, readVaultBible, bibleInFiles, lostBooks, BibleModal, scriptOf, tellBible, sameNumbers });

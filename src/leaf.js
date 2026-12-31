@@ -103,7 +103,7 @@ function standsIn(x, ref, words, one) {
 // What the reader is told when a book doesn't open at the verse itself.
 function placeNote(x, ref) {
   const named = refText(ref), chapter = refText({ ...ref, from: 0, to: 0 });
-  return x.instead ? `Nothing on ${named} is marked in this book. This is the nearest, ${refText(x.instead)}.` : x.mention ? `No comment on ${named} is marked in this book. This page mentions it.` : x.part && ref.from ? `The place for ${named} isn't marked in this book, so it opens at ${chapter}.` : "";
+  return x.instead ? _t("Nothing on {0} is marked in this book. This is the nearest, {1}.", named, refText(x.instead)) : x.mention ? _t("No comment on {0} is marked in this book. This page mentions it.", named) : x.part && ref.from ? _t("The place for {0} isn't marked in this book, so it opens at {1}.", named, chapter) : "";
 }
 
 Object.assign(Reader.prototype, {
@@ -141,7 +141,7 @@ Object.assign(Reader.prototype, {
     const words = (v) => (sets[v - 1] ? new Set([...sets[v - 1]].filter((w) => !often.has(w))) : null), numbered = (x) => (opensChapter(x, ref, true) ? versesIn(x.text, words).filter((y) => y.own) : []);
     for (const work of works.slice(0, 2)) {
       if (!still()) return null;
-      const { hits } = await this.live.search(`${bookName(ref.book)} chapter ${ref.chapter}`, { work_id: work }).catch(() => ({ hits: [] })), fit = hits.filter((y) => y.match !== "loose" && !isList(y));
+      const { hits } = await this.live.search(`${enName(ref.book)} chapter ${ref.chapter}`, { work_id: work }).catch(() => ({ hits: [] })), fit = hits.filter((y) => y.match !== "loose" && !isList(y));
       const at = ref.from && fit.find((y) => numbered(y).some((n) => n.v <= ref.from && n.m >= ref.from)), x = at || fit.find((y) => opens(y) || numbered(y).length > 1);
       if (x) return ref.from && !at ? { ...x, part: true } : x;
     }
@@ -230,7 +230,7 @@ Object.assign(Reader.prototype, {
   async oldWords(book, chapter, verse, how) {
     const own = await this.lib.bible("kjv").catch(() => null), had = own?.[book]?.[chapter - 1]?.[verse - 1];
     if (had) return had.replace(/<[^>]*>/g, "");
-    const { text } = await this.live.ask("read_scripture", { reference: `${bookName(book)} ${chapter}`, translation: "kjv" }, how);
+    const { text } = await this.live.ask("read_scripture", { reference: `${enName(book)} ${chapter}`, translation: "kjv" }, how);
     return new RegExp(`^${verse} (.*)$`, "m").exec(text)?.[1] || "";
   },
 });

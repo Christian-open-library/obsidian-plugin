@@ -104,7 +104,7 @@ async function booksHere(plugin, say, live) {
       const s = await fs.stat(p).catch(() => null); if (!s || s.size < (ebook ? 3000 : 150000) || s.size > PDF_MOST || s.blocks === 0) continue; // no blocks: kept only in the cloud, and reading it would fetch it
       const near = p.slice(home.length + 1), bytes = async (a = 0, b = s.size) => { const f = await fs.open(p, "r"); try { const buf = new Uint8Array(Math.min(b, s.size) - a); await f.read(buf, 0, buf.length, a); return buf.buffer; } finally { await f.close(); } };
       out.push({ here: true, name: e.name, size: s.size, webkitRelativePath: near, ebook, booky: ebook || /book|commentar|theolog|sermon|librar|bible|calibre/i.test(near), slice: (a, b) => ({ arrayBuffer: () => bytes(a, b) }), arrayBuffer: () => bytes() });
-      if (out.length % 20 === 0) { say(`Looking… ${plural(out.length, "file")} so far`); await pause(); }
+      if (out.length % 20 === 0) { say(_t("Looking… {0} so far", plural(out.length, _t("plural|file")))); await pause(); }
     }
   };
   for (const d of BOOK_PLACES) await walk(`${home}/${d}`, 0);
@@ -113,7 +113,7 @@ async function booksHere(plugin, say, live) {
   for (const f of out) {
     if (!live()) return [];
     if (f.ebook) { list.push(f); continue; }
-    if (++i % 5 === 0) say(`Checking PDFs: ${nf.format(i)} of ${nf.format(out.filter((x) => !x.ebook).length)}`);
+    if (++i % 5 === 0) say(_t("Checking PDFs: {0} of {1}", nf.format(i), nf.format(out.filter((x) => !x.ebook).length)));
     if (list.length > 3000 || !loadPdfJs) continue;
     try { const pdf = await (await loadPdfJs()).getDocument({ data: new Uint8Array(await f.arrayBuffer()), isEvalSupported: false }).promise, n = pdf.numPages; pdf.destroy?.(); if (n >= 48) list.push(f); } catch { /* locked or broken: not offered */ }
   }

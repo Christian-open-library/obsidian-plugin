@@ -3,7 +3,7 @@
 // Highlights are kept with this plugin's settings, by verse, so they show in every translation. A note on a verse is an
 // ordinary note in the vault, one for each chapter.
 
-const MARKS = ["Yellow", "Green", "Blue", "Red", "Orange", "Underline"], MARK_ORDER = [1, 5, 2, 3, 4, 6]; // kept by number, so the order here never changes
+const MARKS = [_t("Yellow"), _t("Green"), _t("Blue"), _t("Red"), _t("Orange"), _t("Underline")], MARK_ORDER = [1, 5, 2, 3, 4, 6]; // kept by number, so the order here never changes
 
 {
   const { show, trayButtons } = Copying.prototype;
@@ -18,11 +18,11 @@ const MARKS = ["Yellow", "Green", "Blue", "Red", "Orange", "Underline"], MARK_OR
     },
     trayButtons() {
       const [last, ...rest] = trayButtons.call(this).reverse();
-      return [...rest.reverse(), iconButton("highlighter", "Highlight", (e) => this.markMenu(e)), onPhone() ? "" : h("button.lib-btn", { type: "button", text: "Write a note", onclick: () => this.writeNote().catch((err) => { console.error("Library: note", err); new Notice("That note couldn't be opened."); }) }), last];
+      return [...rest.reverse(), iconButton("highlighter", _t("Highlight"), (e) => this.markMenu(e)), onPhone() ? "" : h("button.lib-btn", { type: "button", text: _t("Write a note"), onclick: () => this.writeNote().catch((err) => { console.error("Library: note", err); new Notice(_t("That note couldn't be opened.")); }) }), last];
     },
     markMenu(e) {
       const all = this.wholeCodes(), had = all.some((c) => this.reader.view.plugin.data.marks?.[c]);
-      this.menu(e, [...MARK_ORDER.map((n) => [MARKS[n - 1], "highlighter", () => this.markVerses(all, n)]), ...(had ? [null, ["Take the highlight off", "x", () => this.markVerses(all, 0)]] : [])]);
+      this.menu(e, [...MARK_ORDER.map((n) => [MARKS[n - 1], "highlighter", () => this.markVerses(all, n)]), ...(had ? [null, [_t("Take the highlight off"), "x", () => this.markVerses(all, 0)]] : [])]);
     },
     wholeCodes(runs) { return runs ? versesBetweenRuns(runs, this.prime) : [...this.codes].filter((c) => c % 1000); },
     markVerses(all, n) {
@@ -88,7 +88,7 @@ const MARKS = ["Yellow", "Green", "Blue", "Red", "Orange", "Underline"], MARK_OR
     },
     async writeNote(runs = this.runs, words = "") {
       const { app } = this.reader.view, { vault } = app, a = uncode(runs[0].lo), name = `${bookName(a.book)} ${a.chapter}`, at = runsText(runs), said = words ? `> ${escMd(words)}\n\n` : "";
-      const folder = notesFolder(vault), own = app.metadataCache.getFirstLinkpathDest?.(`Notes on ${name}`, ""), path = own?.extension === "md" && !isPrivate(own.path) ? own.path : `${folder}/Notes on ${name}.md`; // also when it was moved
+      const folder = notesFolder(vault), own = noteNames(a.book, a.chapter).map((n) => app.metadataCache.getFirstLinkpathDest?.(n, "")).find((f) => f?.extension === "md" && !isPrivate(f.path)), path = own ? own.path : _t("{0}/Notes on {1}.md", folder, name); // also when it was moved
       if (isPrivate(path)) return;
       let file = vault.getAbstractFileByPath(path);
       if (!file && !vault.getAbstractFileByPath(folder)) await vault.createFolder(folder);

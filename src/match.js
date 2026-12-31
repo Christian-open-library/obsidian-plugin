@@ -173,7 +173,7 @@ Object.assign(Library.prototype, {
   },
   linkWorker() {
     const url = URL.createObjectURL(new Blob([`(${linkWorker})(${letterWords}, ${wordMatcher})`], { type: "text/javascript" })), worker = new Worker(url);
-    return { worker, close() { worker.terminate(); URL.revokeObjectURL(url); }, ask: (m, step) => new Promise((ok, no) => { worker.onerror = (e) => no(new Error(e.message || "the worker stopped")); worker.onmessage = ({ data }) => { if (data.step !== undefined) step?.(data.step); else if (data.error) no(new Error(data.error)); else ok(data); }; worker.postMessage(m); }) };
+    return { worker, close() { worker.terminate(); URL.revokeObjectURL(url); }, ask: (m, step) => new Promise((ok, no) => { worker.onerror = (e) => no(new Error(e.message || _t("the worker stopped"))); worker.onmessage = ({ data }) => { if (data.step !== undefined) step?.(data.step); else if (data.error) no(new Error(data.error)); else ok(data); }; worker.postMessage(m); }) };
   },
   // A Bible whose words have no links to the Greek and Hebrew yet, but can get them here: a free one without them, or one's own.
   linkable(id) { const x = BIBLE.get(id); return !!x && !x.orig && !x.net && id !== "prime" && !LINKED.has(id) && !["el", "he"].includes(x.lang); },
@@ -194,13 +194,13 @@ Object.assign(Library.prototype, {
   // Why there is nothing behind a word yet, and when there will be.
   async wordsComing(id) {
     const x = BIBLE.get(id); if (!x || x.orig) return null;
-    if (!this.has("study")) return this.plugin.getting ? { text: "The Greek and Hebrew are still on their way.", then: this.plugin.studyHere } : null;
+    if (!this.has("study")) return this.plugin.getting ? { text: _t("The Greek and Hebrew are still on their way."), then: this.plugin.studyHere } : null;
     if (x.net || (await this.links(id))) return null;
-    const job = this.linkBible(id); return job && { text: `The words of the ${x.tag} are still being linked to the Greek and Hebrew. This happens once.`, then: job };
+    const job = this.linkBible(id); return job && { text: _t("The words of the {0} are still being linked to the Greek and Hebrew. This happens once.", x.tag), then: job };
   },
   sayLinking(text) { this.plugin.linking = text; for (const { view } of this.app.workspace.getLeavesOfType(VIEW)) view?.showStatus?.(); },
   async makeLinks(id) {
-    const { adapter } = this.app.vault, tag = BIBLE.get(id).tag, say = (part) => this.sayLinking(`Linking the ${tag} to the Greek and Hebrew, ${Math.round(part * 100)}%`), size = await this.sizeOf(id); say(0);
+    const { adapter } = this.app.vault, tag = BIBLE.get(id).tag, say = (part) => this.sayLinking(_t("Linking the {0} to the Greek and Hebrew, {1}%", tag, Math.round(part * 100))), size = await this.sizeOf(id); say(0);
     const links = await this.linksFor(await adapter.read(this.asset(`bibles/${id}.json`)), say);
     if (!BIBLE.has(id) || size !== (await this.sizeOf(id))) return; // taken away or changed meanwhile
     if (!(await adapter.exists(this.asset("links")))) await adapter.mkdir(this.asset("links"));

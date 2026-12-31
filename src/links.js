@@ -15,12 +15,12 @@ function ourLink(href) {
 }
 async function openPlace(plugin, q, how) {
   const place = placeOf(q);
-  if (!place) return void new Notice("That link doesn't lead to a book.");
+  if (!place) return void new Notice(_t("That link doesn't lead to a book."));
   try {
     const view = await plugin.show();
     if (onTouch()) { await nap(0); plugin.app.workspace.setActiveLeaf?.(view.leaf, { focus: true }); } // the tap itself brings the note back to the front
     await view.go(place, how);
-  } catch (e) { console.error("Library: link", e); new Notice("The library couldn't open that link."); }
+  } catch (e) { console.error("Library: link", e); new Notice(_t("The library couldn't open that link.")); }
 }
 
 // What Copilot's AI is told. It goes into the question for Explain and Ask, and into AGENTS.md when someone turns that on.
@@ -101,8 +101,8 @@ function setUpLinks(plugin) {
 function linkSettings(el, tab) {
   const { app } = tab.plugin;
   if (Copilot.has(app) !== 2) return;
-  new Setting(el).setName("Copilot's sources open here").setDesc("Copilot links each quotation from the library to its page in this plugin, and can find your sermon notes and add to them. This adds a few lines to the note AGENTS.md, which Copilot reads. Turned off, they are taken out again.").addToggle((t) => {
-    Sources.on(app).then((on) => { t.setValue(on); t.onChange(async (v) => { try { await Sources.set(app, v); } catch (e) { console.error("Library: AGENTS.md", e); new Notice("AGENTS.md couldn't be changed."); } }); }, () => {});
+  new Setting(el).setName(_t("Copilot's sources open here")).setDesc(_t("Copilot links each quotation from the library to its page in this plugin, and can find your sermon notes and add to them. This adds a few lines to the note AGENTS.md, which Copilot reads. Turned off, they are taken out again.")).addToggle((t) => {
+    Sources.on(app).then((on) => { t.setValue(on); t.onChange(async (v) => { try { await Sources.set(app, v); } catch (e) { console.error("Library: AGENTS.md", e); new Notice(_t("AGENTS.md couldn't be changed.")); } }); }, () => {});
   });
 }
 Object.assign(module.exports.test, { placeOf, ourLink, Sources });

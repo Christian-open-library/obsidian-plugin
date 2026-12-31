@@ -15,9 +15,9 @@ function sentencesOf(text) { // [{ at, s }]
 // A sermon note is a plain note in the sermons folder with the passage at its top. What is saved for it goes to the end of
 // one part of that note, and nothing else in the note is touched.
 
-const SAVED = "Saved for this sermon";
+const SAVED = _t("Saved for this sermon"), SAVED_EVER = bothWays("Saved for this sermon").join("|"); // a note may have been begun in the other language
 function savedPart(text) { // [first line under the heading, the line after its last] or null
-  const lines = text.split("\n"), at = lines.findIndex((l) => new RegExp(`^#{1,6}\\s+${SAVED}\\s*$`, "i").test(l));
+  const lines = text.split("\n"), at = lines.findIndex((l) => new RegExp(`^#{1,6}\\s+(?:${SAVED_EVER})\\s*$`, "i").test(l));
   if (at < 0) return null;
   const deep = /^#+/.exec(lines[at])[0].length, next = lines.findIndex((l, i) => i > at && new RegExp(`^#{1,${deep}}\\s`).test(l));
   return { lines, from: at + 1, to: next < 0 ? lines.length : next };
@@ -66,9 +66,9 @@ const SermonNote = {
       if (!md) return false;
       const file = this.find(app, ref) || app.vault.getAbstractFileByPath(await reader.newSermonNote(ref, id));
       await app.vault.process(file, (t) => (holds(savedIn(t), key) ? t : intoSaved(t, md)));
-      new Notice(`Saved to “${file.basename}”`);
+      new Notice(_t("Saved to “{0}”", file.basename));
       return true;
-    }).catch((e) => { console.error("Library: save for the sermon", e); new Notice("That couldn't be saved to the note."); return false; });
+    }).catch((e) => { console.error("Library: save for the sermon", e); new Notice(_t("That couldn't be saved to the note.")); return false; });
     this.line = job;
     return job;
   },

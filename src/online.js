@@ -15,7 +15,7 @@ const ONLINE = [{
   credit: "English Standard Version (ESV), © 2001 by Crossway",
   notice: "Scripture quotations marked “ESV” are from the ESV® Bible (The Holy Bible, English Standard Version®), © 2001 by Crossway, a publishing ministry of Good News Publishers. Used by permission. All rights reserved.",
   counts: { "63.1": 15 }, // its Third John ends a verse later
-  address: (b, c, a, z) => { const q = `${bookName(b)} ${a ? `${c}:${a}-${z}` : c}`; return `/v3/passage/html/?q=${encodeURIComponent(q)}&include-passage-references=false&include-short-copyright=false&include-audio-link=false&include-book-titles=false&include-crossrefs=false`; },
+  address: (b, c, a, z) => { const q = `${enName(b)} ${a ? `${c}:${a}-${z}` : c}`; return `/v3/passage/html/?q=${encodeURIComponent(q)}&include-passage-references=false&include-short-copyright=false&include-audio-link=false&include-book-titles=false&include-crossrefs=false`; },
   headers: (key) => ({ Authorization: `Token ${key}` }),
   read: (text, b, c) => chapterFromHtml((JSON.parse(text)?.passages || []).join("\n"), b, c),
 }];
@@ -106,18 +106,18 @@ class OnlineBible {
 
   async ask([b, c, a, z], key = this.key) {
     const { about } = this, now = Date.now();
-    if (!key && !about.free) throw new OnlineError("key", `The ${about.tag} needs your key on this ${device()}. Add it in the plugin's settings.`);
-    if (noNet()) throw new OnlineError("offline", `The ${about.tag} is read over the internet, and there is no connection now.`);
+    if (!key && !about.free) throw new OnlineError("key", _t("The {0} needs your key on this {1}. Add it in the plugin's settings.", about.tag, device()));
+    if (noNet()) throw new OnlineError("offline", _t("The {0} is read over the internet, and there is no connection now.", about.tag));
     this.asked = this.asked.filter((t) => now - t < 6e4);
-    if (this.asked.length >= 50) throw new OnlineError("rest", `That's a lot of chapters in one minute. Wait a moment, then try again.`);
+    if (this.asked.length >= 50) throw new OnlineError("rest", _t("That's a lot of chapters in one minute. Wait a moment, then try again."));
     this.asked.push(now);
-    let r; try { r = await Promise.race([requestUrl({ url: this.host + about.address(b, c, a, z, key), headers: about.headers(key), throw: false }), new Promise((_, no) => setTimeout(() => no(new Error("no answer")), 25000))]); } catch { throw new OnlineError("offline", `The ${about.tag} couldn't be reached. Check your internet connection.`); }
-    if (r.status === 401 || r.status === 403) throw new OnlineError("key", `${about.by} didn't accept your key. Check it in the plugin's settings.`);
-    if (r.status === 429) throw new OnlineError("rest", `Your key has reached ${about.by}'s limit for now. Try again later.`);
-    if (r.status === 404) throw new OnlineError("none", `The ${about.tag} doesn't have ${bookName(b)} ${c}.`);
-    if (r.status !== 200) throw new OnlineError("down", `The ${about.tag} couldn't be opened just now. Try again later.`);
+    let r; try { r = await Promise.race([requestUrl({ url: this.host + about.address(b, c, a, z, key), headers: about.headers(key), throw: false }), new Promise((_, no) => setTimeout(() => no(new Error(_t("no answer"))), 25000))]); } catch { throw new OnlineError("offline", _t("The {0} couldn't be reached. Check your internet connection.", about.tag)); }
+    if (r.status === 401 || r.status === 403) throw new OnlineError("key", _t("{0} didn't accept your key. Check it in the plugin's settings.", about.by));
+    if (r.status === 429) throw new OnlineError("rest", _t("Your key has reached {0}'s limit for now. Try again later.", about.by));
+    if (r.status === 404) throw new OnlineError("none", _t("The {0} doesn't have {1} {2}.", about.tag, bookName(b), c));
+    if (r.status !== 200) throw new OnlineError("down", _t("The {0} couldn't be opened just now. Try again later.", about.tag));
     let got = null; try { if (r.text.length < 3e6) got = await about.read(r.text, b, c, this.lib); } catch (e) { console.error("Library: online Bible not read", e); }
-    if (!got) throw new OnlineError("down", `The ${about.tag} sent something that couldn't be read.`);
+    if (!got) throw new OnlineError("down", _t("The {0} sent something that couldn't be read.", about.tag));
     return got;
   }
   // Gets the part of a chapter with this verse in it, unless it is held.
@@ -146,7 +146,7 @@ class OnlineBible {
   async passage({ lo, hi }) {
     const A = uncode(lo), Z = uncode(hi), b = A.book, out = []; let n = 0; out[b] = [];
     for (let c = A.chapter; c <= Z.chapter; c++) n += Math.min(c === Z.chapter ? Z.v : 999, this.versesIn(b, c)) - (c === A.chapter ? A.v : 1) + 1;
-    if (n > this.room(b)) { new Notice(this.about.half ? `${this.about.by} allows up to half of a book of the ${this.about.tag} at once. Choose a shorter passage.` : `Up to ${this.about.most} verses of the ${this.about.tag} can be copied at once. Choose a shorter passage.`, 8000); return []; }
+    if (n > this.room(b)) { new Notice(this.about.half ? _t("{0} allows up to half of a book of the {1} at once. Choose a shorter passage.", this.about.by, this.about.tag) : _t("Up to {0} verses of the {1} can be copied at once. Choose a shorter passage.", this.about.most, this.about.tag), 8000); return []; }
     for (let c = A.chapter; c <= Z.chapter; c++) for (const [a, z] of this.parts(b, c)) {
       const from = c === A.chapter ? A.v : 1, to = c === Z.chapter ? Z.v : 999; if (z < from || a > to) continue;
       const list = (out[b][c - 1] ??= []); for (const v of (await this.need(b, c, a)).verses) if (v.v >= from && v.v <= to) list[v.v - 1] = v.text;
@@ -187,7 +187,7 @@ const isNet = (id) => !!BIBLE.get(id)?.net;
     async section(b, c) {
       const nets = this.bibles.filter(isNet); if (!nets.length) return section.call(this, b, c);
       const p = this.place, v = (p?.book === b && p.chapter === c && (p.from || p.at)) || 1, wrong = new Map(), all = nets.map((id) => this.lib.online.get(id));
-      const get = () => Promise.all(all.map((o) => o.need(b, c, v).catch((e) => { if (!(e instanceof OnlineError)) console.error("Library: online Bible", e); wrong.set(o.id, e instanceof OnlineError ? e : new OnlineError("down", `The ${o.about.tag} couldn't be opened just now.`)); })));
+      const get = () => Promise.all(all.map((o) => o.need(b, c, v).catch((e) => { if (!(e instanceof OnlineError)) console.error("Library: online Bible", e); wrong.set(o.id, e instanceof OnlineError ? e : new OnlineError("down", _t("The {0} couldn't be opened just now.", o.about.tag))); })));
       await get();
       const sec = await section.call(this, b, c);
       if (isNet(this.bibles[0]) && this.bibles.length === 1) {
@@ -200,13 +200,13 @@ const isNet = (id) => !!BIBLE.get(id)?.net;
     netTrouble(e) {
       const other = BIBLES.find((x) => !x.orig && !x.net), again = () => this.go({ ...this.place }, { keep: true });
       return h("div.lib-net-no", null, h("p.lib-own-p", { text: e.message }), h("p.lib-live-acts", null,
-        e.kind === "key" ? h("button.lib-btn.lib-main", { type: "button", text: "Your key", onclick: () => keyModal(this.view.plugin, this.lib.online.get(this.bibles[0]), again).open() }) : h("button.lib-btn.lib-main", { type: "button", text: "Try again", onclick: again }),
-        other ? h("button.lib-btn", { type: "button", text: `Read it in the ${other.name}`, onclick: () => this.go({ ...this.place, bibles: [other.id] }, { keep: true }) }) : ""));
+        e.kind === "key" ? h("button.lib-btn.lib-main", { type: "button", text: _t("Your key"), onclick: () => keyModal(this.view.plugin, this.lib.online.get(this.bibles[0]), again).open() }) : h("button.lib-btn.lib-main", { type: "button", text: _t("Try again"), onclick: again }),
+        other ? h("button.lib-btn", { type: "button", text: _t("Read it in the {0}", other.name), onclick: () => this.go({ ...this.place, bibles: [other.id] }, { keep: true }) }) : ""));
     },
     // Where to read on, and whose words these are.
     netFoot(b, c, v, all, wrong) {
       const o = all.find((x) => !wrong.has(x.id) && x.parts(b, c).length > 1), to = (place, name) => h("button.lib-btn", { type: "button", text: name, onclick: () => this.go({ kind: "bible", from: 0, to: 0, ...place }, { keep: true }) }), rows = [];
-      if (o) for (const [a, z] of o.parts(b, c)) if (!(v >= a && v <= z)) rows.push(to({ book: b, chapter: c, at: a }, a === z ? `Verse ${a}` : `Verses ${a} to ${z}`));
+      if (o) for (const [a, z] of o.parts(b, c)) if (!(v >= a && v <= z)) rows.push(to({ book: b, chapter: c, at: a }, a === z ? _t("Verse {0}", a) : _t("Verses {0} to {1}", a, z)));
       const name = (x) => refText({ book: x.book, chapter: x.chapter, from: 0, to: 0 }), was = nextChapter(b, c, -1), next = nextChapter(b, c, 1);
       if (was) rows.push(to(was, name(was))); if (next) rows.push(to(next, name(next)));
       return h("footer.lib-net-foot", null, h("div.lib-net-on", null, rows), all.map(({ about, said }) => h("p", { title: about.notice }, `${(said || about.credit).replace(/[\s.]+$/, "")}. `, about.site ? h("a", { href: about.site, text: about.site.replace("https://", "") }) : "")));
@@ -219,32 +219,32 @@ const isNet = (id) => !!BIBLE.get(id)?.net;
 class OnlineModal extends (Modal || class {}) {
   constructor(plugin, bible, done) { super(plugin.app); this.plugin = plugin; this.bible = bible; this.done = done; }
   onOpen() {
-    const { bible, plugin, contentEl } = this, { about } = bible, said = h("p.lib-own-said", { role: "status" }), box = h("input.lib-ref-box", { type: "password", "aria-label": `Your ${about.tag} key`, placeholder: "Paste your key here", autocomplete: "off", spellcheck: "false" }), go = h("button.lib-btn.lib-main", { type: "button", text: `Add the ${about.tag}` });
+    const { bible, plugin, contentEl } = this, { about } = bible, said = h("p.lib-own-said", { role: "status" }), box = h("input.lib-ref-box", { type: "password", "aria-label": _t("Your {0} key", about.tag), placeholder: _t("Paste your key here"), autocomplete: "off", spellcheck: "false" }), go = h("button.lib-btn.lib-main", { type: "button", text: _t("Add the {0}", about.tag) });
     go.disabled = true; box.addEventListener("input", () => { go.disabled = !box.value.trim(); }); box.addEventListener("keydown", (e) => { if (e.key === "Enter" && !go.disabled) go.click(); });
     go.addEventListener("click", async () => {
-      const key = box.value.trim().replace(/^Token\s+/i, ""); go.disabled = true; said.textContent = "Checking your key…";
+      const key = box.value.trim().replace(/^Token\s+/i, ""); go.disabled = true; said.textContent = _t("Checking your key…");
       try {
         await bible.ask([42, 1, 1, 5], key);
-        bible.key = key; if (bible.key !== key) throw new OnlineError("keep", `Your key couldn't be kept on this ${device()}. Update Obsidian, then try again.`);
-        await plugin.findBibles(); this.close(); new Notice(`The ${about.tag} is ready.`); this.done?.(bible.id);
-      } catch (e) { if (!(e instanceof OnlineError)) console.error("Library: key", e); said.textContent = e.kind === "key" ? `${about.by} didn't accept that key. Copy it again and make sure all of it is there.` : e instanceof OnlineError ? e.message : "That didn't work. Try again."; go.disabled = false; }
+        bible.key = key; if (bible.key !== key) throw new OnlineError("keep", _t("Your key couldn't be kept on this {0}. Update Obsidian, then try again.", device()));
+        await plugin.findBibles(); this.close(); new Notice(_t("The {0} is ready.", about.tag)); this.done?.(bible.id);
+      } catch (e) { if (!(e instanceof OnlineError)) console.error("Library: key", e); said.textContent = e.kind === "key" ? _t("{0} didn't accept that key. Copy it again and make sure all of it is there.", about.by) : e instanceof OnlineError ? e.message : _t("That didn't work. Try again."); go.disabled = false; }
     });
     contentEl.classList.add("lib-root", "lib-copy", "lib-own");
-    contentEl.append(h("h2", { text: `Read the ${about.tag} here` }),
-      h("p.lib-own-p", { text: `${about.by} gives free keys for the ${about.tag} to people who read it for themselves. You need one of your own.` }),
-      h("ol.lib-net-steps", null, h("li", null, "Open ", h("a", { href: about.keys, text: `${about.by}'s page for keys` }), ". Make an account there if you have none."), h("li", { text: "Fill in the form. Say it's for your own Bible reading in Obsidian." }), h("li", { text: "Copy the key they give you and paste it here." })),
+    contentEl.append(h("h2", { text: _t("Read the {0} here", about.tag) }),
+      h("p.lib-own-p", { text: _t("{0} gives free keys for the {1} to people who read it for themselves. You need one of your own.", about.by, about.tag) }),
+      h("ol.lib-net-steps", null, h("li", null, _t("Open "), h("a", { href: about.keys, text: _t("{0}'s page for keys", about.by) }), _t(". Make an account there if you have none.")), h("li", { text: _t("Fill in the form. Say it's for your own Bible reading in Obsidian.") }), h("li", { text: _t("Copy the key they give you and paste it here.") })),
       box, said, h("div.lib-copy-acts", null, go),
-      h("p.lib-own-p", { text: `Your key stays on this ${device()}. The ${about.tag} comes a chapter at a time over the internet and isn't saved, so it needs a connection.` }));
+      h("p.lib-own-p", { text: _t("Your key stays on this {0}. The {1} comes a chapter at a time over the internet and isn't saved, so it needs a connection.", device(), about.tag) }));
   }
   onClose() { this.contentEl.replaceChildren(); }
 }
 function onlineSettings(el, tab) {
   const { plugin } = tab;
   for (const x of plugin.lib.online.values()) if (!x.about.service) {
-    const { about } = x, on = !!x.key, row = new Setting(el).setName(`${about.name}, read online`);
-    row.setDesc(on ? about.notice : `With a free key of your own from ${about.by}. It comes a chapter at a time and isn't saved on this ${device()}.`);
-    if (on) row.addButton((b) => b.setButtonText("Remove").onClick(async () => { x.forget(); await plugin.findBibles(); tab.display(); }));
-    row.addButton((b) => b.setButtonText(on ? "Change the key" : "Add").onClick(() => new OnlineModal(plugin, x, () => tab.display()).open()));
+    const { about } = x, on = !!x.key, row = new Setting(el).setName(_t("{0}, read online", about.name));
+    row.setDesc(on ? about.notice : _t("With a free key of your own from {0}. It comes a chapter at a time and isn't saved on this {1}.", about.by, device()));
+    if (on) row.addButton((b) => b.setButtonText(_t("Remove")).onClick(async () => { x.forget(); await plugin.findBibles(); tab.display(); }));
+    row.addButton((b) => b.setButtonText(on ? _t("Change the key") : _t("Add")).onClick(() => new OnlineModal(plugin, x, () => tab.display()).open()));
   }
   serviceSettings(el, tab);
 }

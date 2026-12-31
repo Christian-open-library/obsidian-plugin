@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- the vault's own folders, "go to", the interlinear and the commands
 
-const needStudy = (plugin) => { if (plugin.getting) return void new Notice("The Greek and Hebrew are still on their way. Try again in a minute."); new Notice("The Greek and Hebrew aren't here yet. Getting them now."); getStudy(plugin); };
+const needStudy = (plugin) => { if (plugin.getting) return void new Notice(_t("The Greek and Hebrew are still on their way. Try again in a minute.")); new Notice(_t("The Greek and Hebrew aren't here yet. Getting them now.")); getStudy(plugin); };
 const node = (name) => { if (onTouch()) return null; try { return require(name); } catch { return null; } };
 const lastName = (p) => p.split("/").filter(Boolean).pop() || p;
 
@@ -18,15 +18,15 @@ Object.assign(Library.prototype, {
 
   // A folder of this vault that isn't searched yet.
   async addFolder(folder) {
-    if (!folder || isPrivate(folder)) return folder ? "That folder is private. The Library never reads it." : "This whole vault can't be added at once. Choose folders in it.";
-    if (sourceOf(`${folder}/x.md`)) return `${folder} is already searched.`;
+    if (!folder || isPrivate(folder)) return folder ? _t("That folder is private. The Library never reads it.") : _t("This whole vault can't be added at once. Choose folders in it.");
+    if (sourceOf(`${folder}/x.md`)) return _t("{0} is already searched.", folder);
     const data = this.plugin.data;
     data.folders = [...(data.folders || []).filter((f) => !f.startsWith(`${folder}/`)), folder];
     data.leftOut = (data.leftOut || []).filter((f) => f !== folder);
     this.useFolders();
     this.plugin.keep();
     await this.refresh();
-    return `Added ${lastName(folder)}`;
+    return _t("Added {0}", lastName(folder));
   },
   async removeFolder(folder) {
     this.plugin.data.folders = (this.plugin.data.folders || []).filter((f) => f !== folder);
@@ -116,12 +116,12 @@ const workItem = (w) => ({ ic: w.src === "books" ? "book" : "file-text", title: 
 function quickItems(lib, raw, place, shown) {
   const cmp = typeof raw === "string" && /^\s*(?:compare|parallel)\s+(.+)$/i.exec(raw), q = typeof raw === "string" ? parseQuery(cmp && parseRef(cmp[1]) ? cmp[1] : raw) : raw;
   const out = [], here = place || HERE, first = q.q.split(/\s+/)[0].toLowerCase(), asked = /^(?:compare|parallel)$/.test(first) && (q.ref || q.tail);
-  if ((cmp && q.ref) || asked) { const r = q.ref || q.tail; return [{ ic: "arrow-left-right", title: `${refText(r)} compared`, note: names(compared(), r.book), run: openBible(r, compared()) }]; }
+  if ((cmp && q.ref) || asked) { const r = q.ref || q.tail; return [{ ic: "arrow-left-right", title: _t("{0} compared", refText(r)), note: names(compared(), r.book), run: openBible(r, compared()) }]; }
   const local = q.bibles, target = q.ref || here;
   if (local.length || (q.ref && !q.bibles.length)) out.push({ ic: "book-open", title: refText(target), note: names(local.length ? local : shown, target.book), run: openBible(target, local.length ? local : undefined) });
   if (q.ref && !q.ref.bare && !q.bibles.length) out.push(
-    ...(BIBLE.has("inter") ? [{ ic: "align-justify", title: `${refText(q.ref)} interlinear`, note: `${origName(q.ref.book)} word by word`, run: openBible(q.ref, ["inter"]), wide: true }] : []),
-    { ic: "arrow-left-right", title: `${refText(q.ref)} compared`, note: names(compared(), q.ref.book), run: openBible(q.ref, compared()), wide: true });
+    ...(BIBLE.has("inter") ? [{ ic: "align-justify", title: _t("{0} interlinear", refText(q.ref)), note: _t("{0} word by word", origName(q.ref.book)), run: openBible(q.ref, ["inter"]), wide: true }] : []),
+    { ic: "arrow-left-right", title: _t("{0} compared", refText(q.ref)), note: names(compared(), q.ref.book), run: openBible(q.ref, compared()), wide: true });
   if (q.bibles.length || (q.ref && !q.ref.bare) || /"/.test(q.q)) return out;
   const want = plain(q.q).split(" ");
   for (const b of BIBLES) {
@@ -133,7 +133,7 @@ function quickItems(lib, raw, place, shown) {
   // Then the open library's, but for those that stand in the vault.
   for (const x of lib.plugin.catalog?.find(q.q, 12).filter((x) => !lib.ownCopies(x).some((m) => m.named)).slice(0, 5) || []) out.push({ ic: "book", title: x.title, note: x.author, run: (view, mod) => { view.remember(); return view.openBook(x, null, { newTab: mod }); }, extra: { stack: true } });
   for (const l of lib.findLemmas(q.q, 4)) out.push({ ic: "languages", title: `${l.x[0]}  ${l.x[1]}`, note: l.x[2], run: (view, mod) => view.go({ kind: "word", id: l.id }, { newTab: mod }) });
-  for (const f of lib.findFiles(q.q, 4)) out.push({ ic: "file-text", title: f.basename, note: f.path.split("/").slice(0, -1).join("/") || "Vault", run: openFile(f.path), extra: { stack: true } });
+  for (const f of lib.findFiles(q.q, 4)) out.push({ ic: "file-text", title: f.basename, note: f.path.split("/").slice(0, -1).join("/") || _t("Vault"), run: openFile(f.path), extra: { stack: true } });
   return out;
 }
 
@@ -143,8 +143,8 @@ function startItems(lib, data, place, shown) {
   const often = Object.entries(data.opened).sort((a, b) => b[1] - a[1]).map(([k]) => k);
   return [
     { ic: "book-open", title: refText(strip(here)), note: names(shown, here.book), run: openBible(here) },
-    ...(BIBLE.has("inter") ? [{ ic: "align-justify", title: `${bookName(here.book)} ${here.chapter} interlinear`, note: `${origName(here.book)} word by word`, run: openBible(here, ["inter"]) }] : []),
-    { ic: "arrow-left-right", title: `${bookName(here.book)} ${here.chapter} compared`, note: names(compared(), here.book), run: openBible(here, compared()) },
+    ...(BIBLE.has("inter") ? [{ ic: "align-justify", title: _t("{0} {1} interlinear", bookName(here.book), here.chapter), note: _t("{0} word by word", origName(here.book)), run: openBible(here, ["inter"]) }] : []),
+    { ic: "arrow-left-right", title: _t("{0} {1} compared", bookName(here.book), here.chapter), note: names(compared(), here.book), run: openBible(here, compared()) },
     ...[...data.pins, ...often].filter((k) => works.has(k) && !seen.has(k) && seen.add(k)).slice(0, 12).map((k) => workItem(works.get(k))),
   ];
 }
@@ -154,8 +154,8 @@ class QuickOpen extends (SuggestModal || class {}) {
     super(plugin.app);
     this.plugin = plugin;
     this.limit = 40;
-    this.setPlaceholder("Passage, translation, book or file");
-    this.setInstructions?.([{ command: "john 3:16 greek", purpose: "a passage in a translation" }, { command: "↵", purpose: "open" }, { command: "⌘↵", purpose: "open in a new tab" }]);
+    this.setPlaceholder(_t("Passage, translation, book or file"));
+    this.setInstructions?.([{ command: "john 3:16 greek", purpose: _t("a passage in a translation") }, { command: "↵", purpose: "open" }, { command: "⌘↵", purpose: _t("open in a new tab") }]);
     this.scope?.register(["Mod"], "Enter", (e) => { this.selectActiveSuggestion?.(e); return false; });
     this.modalEl?.classList.add("lib-quick");
   }
@@ -167,7 +167,7 @@ class QuickOpen extends (SuggestModal || class {}) {
   renderSuggestion(x, el) { el.classList.add("lib-quick-row"); el.append(icon(x.ic), h("span.lib-quick-t", { text: x.title }), h("span.lib-quick-n", { text: x.note })); }
   onChooseSuggestion(x, e) {
     const mod = !!Keymap.isModEvent(e);
-    this.plugin.show().then(async (view) => { await x.run(view, mod); view.reader?.pageEl.focus({ preventScroll: true }); }).catch((err) => { console.error("Library: go to", err); new Notice("That couldn't be opened."); });
+    this.plugin.show().then(async (view) => { await x.run(view, mod); view.reader?.pageEl.focus({ preventScroll: true }); }).catch((err) => { console.error("Library: go to", err); new Notice(_t("That couldn't be opened.")); });
   }
 }
 
@@ -181,7 +181,7 @@ Object.assign(LibraryView.prototype, {
   async openInside(href, from, mod, words = "") {
     const cut = href.indexOf("#"), file = cut < 0 ? href : href.slice(0, cut), mark = cut < 0 ? "" : href.slice(cut + 1);
     const path = file ? await this.lib.findLinked(file, from) : from;
-    if (!path) return void new Notice("That link leads to a file that isn't on your shelves.");
+    if (!path) return void new Notice(_t("That link leads to a file that isn't on your shelves."));
     if (!mark) return this.go({ kind: "doc", path, at: 0 }, { newTab: mod });
     let name = mark;
     try { name = decodeURIComponent(mark); } catch { /* an unescaped % */ }
@@ -195,7 +195,7 @@ Object.assign(LibraryView.prototype, {
     }
     if (path[0] !== "/" && (file || mark[0] === "^")) return this.app.workspace.openLinkText(href, from, "tab");
     if (file) return this.go({ kind: "doc", path, at: 0 }, { newTab: mod });
-    new Notice("This book doesn't say where that link goes. Try Contents.");
+    new Notice(_t("This book doesn't say where that link goes. Try Contents."));
   },
   // The first forty books citing a passage are read at once. Any other is read when its row is drawn or opened.
   async readNow(d) {
@@ -226,8 +226,8 @@ const SHORT = { noun: "noun", feminine: "fem", masculine: "masc", neuter: "neut"
 const shortParse = (p) => p.replace(/definite article/, "art").replace(/ either gender/g, "").replace(/either gender /g, "").replace(/([123])(?:st|nd|rd)(?: singular)?(?: person)+/g, "$1").replace(/middle or passive/g, "mid/pass").replace(/conjunction\+/g, "conj ").replace(/[a-z]+/gi, (w) => SHORT[w] || w).replace(/,/g, "").replace(/\s+/g, " ").trim();
 // One word: as it stands, how it sounds, its dictionary form, what it means here, and its parsing.
 function interWord(i, form, gloss, parse, lex, he) {
-  return h("span.lib-iw", { "data-i": i, title: parse || null }, h("b", { text: form[0] }), h("i", { dir: "ltr", text: form[1] }),
-    h("em.lib-iw-l", { lang: he ? "he" : "el", text: lex?.[0] || "\u00a0" }), h("span", { dir: "ltr", text: gloss || "\u00a0" }), h("small.lib-iw-p", { dir: "ltr", text: shortParse(parse || "") || "\u00a0" }));
+  return h("span.lib-iw", { "data-i": i, title: _parse(parse) || null }, h("b", { text: form[0] }), h("i", { dir: "ltr", text: form[1] }),
+    h("em.lib-iw-l", { lang: he ? "he" : "el", text: lex?.[0] || "\u00a0" }), h("span", { dir: "ltr", text: gloss || "\u00a0" }), h("small.lib-iw-p", { dir: "ltr", text: _short(shortParse(parse || "")) || "\u00a0" }));
 }
 
 // ---------------------------------------------------------------- commands, menus and settings
@@ -245,23 +245,23 @@ function setUpShelves(plugin) {
     return leaf.view;
   };
   plugin.openPath = async (path) => {
-    if (/^(?:[/\\]{2}|\\)/.test(path)) return void new Notice("The Library doesn't open files on another computer.");
+    if (/^(?:[/\\]{2}|\\)/.test(path)) return void new Notice(_t("The Library doesn't open files on another computer."));
     if (lib.inVault(path)) path = path.slice(lib.vaultPath().length + 1);
-    if (isPrivate(path)) return void new Notice("That folder is private. The Library never opens it.");
-    if (!READABLE.test(path) && !lib.recs.has(path)) return void new Notice(PDF.test(path) ? "The words of this PDF aren't here yet, or it is a scan with no words in it." : "The Library reads Markdown and plain text files.");
+    if (isPrivate(path)) return void new Notice(_t("That folder is private. The Library never opens it."));
+    if (!READABLE.test(path) && !lib.recs.has(path)) return void new Notice(PDF.test(path) ? _t("The words of this PDF aren't here yet, or it is a scan with no words in it.") : _t("The Library reads Markdown and plain text files."));
     const view = await plugin.show();
     return view.go({ kind: "doc", path, at: 0 });
   };
   const bible = (bibles) => async () => {
     if (bibles[0] === "inter" && !BIBLE.has("inter")) return void needStudy(plugin); const view = await plugin.show(), lead = view.reader?.place?.kind === "bible" ? view.reader : view.leader(); return view.go({ kind: "bible", ...strip(lead?.place || plugin.data.last || HERE), bibles }); };
-  plugin.addCommand({ id: "go-to", name: "Go to a passage, translation, book or file", callback: () => new QuickOpen(plugin).open() });
-  plugin.addCommand({ id: "interlinear", name: "Open the Greek and Hebrew interlinear", callback: bible(["inter"]) });
-  plugin.addCommand({ id: "compare", name: "Compare translations", callback: () => bible(compared())() });
+  plugin.addCommand({ id: "go-to", name: _t("Go to a passage, translation, book or file"), callback: () => new QuickOpen(plugin).open() });
+  plugin.addCommand({ id: "interlinear", name: _t("Open the Greek and Hebrew interlinear"), callback: bible(["inter"]) });
+  plugin.addCommand({ id: "compare", name: _t("Compare translations"), callback: () => bible(compared())() });
   plugin.registerEvent(app.workspace.on("file-menu", (menu, file) => {
     if (!file?.path || file.path === "/" || isPrivate(file.path)) return;
-    if (file.children && EDITION.everywhere) { const f = file.path, no = (plugin.data.leftOut || []).includes(f), out = no || !sourceOf(`${f}/x.md`); menu.addItem((m) => m.setTitle(out ? "Search this folder in the library" : "Leave this folder out of the library").setIcon("library").onClick(async () => { if (out && !no) new Notice(await lib.addFolder(f)); else await lib.leaveOut(f, !out); })); }
-    else if (file.children) { if (!sourceOf(`${file.path}/x.md`)) menu.addItem((m) => m.setTitle("Search this folder in the Library").setIcon("library").onClick(async () => new Notice(await lib.addFolder(file.path)))); }
-    else if (READABLE.test(file.path) || (PDF.test(file.path) && lib.recs.has(file.path))) menu.addItem((m) => m.setTitle("Open in the Library").setIcon("library").onClick(() => plugin.openPath(file.path)));
+    if (file.children && EDITION.everywhere) { const f = file.path, no = (plugin.data.leftOut || []).includes(f), out = no || !sourceOf(`${f}/x.md`); menu.addItem((m) => m.setTitle(out ? _t("Search this folder in the library") : _t("Leave this folder out of the library")).setIcon("library").onClick(async () => { if (out && !no) new Notice(await lib.addFolder(f)); else await lib.leaveOut(f, !out); })); }
+    else if (file.children) { if (!sourceOf(`${file.path}/x.md`)) menu.addItem((m) => m.setTitle(_t("Search this folder in the Library")).setIcon("library").onClick(async () => new Notice(await lib.addFolder(file.path)))); }
+    else if (READABLE.test(file.path) || (PDF.test(file.path) && lib.recs.has(file.path))) menu.addItem((m) => m.setTitle(_t("Open in the Library")).setIcon("library").onClick(() => plugin.openPath(file.path)));
   }));
   for (const x of EDITION.parts) x.setUp(plugin);
 }
@@ -292,29 +292,29 @@ function catchCopilotLinks(plugin) {
     if (!ref) return;
     e.preventDefault();
     e.stopPropagation();
-    plugin.show().then((view) => view.go({ kind: "bible", ...ref, bibles: ["prime"] })).catch((err) => { console.error("Library: link from Copilot", err); new Notice("The Library couldn't open that passage."); });
+    plugin.show().then((view) => view.go({ kind: "bible", ...ref, bibles: ["prime"] })).catch((err) => { console.error("Library: link from Copilot", err); new Notice(_t("The Library couldn't open that passage.")); });
   };
   plugin.registerDomEvent(document, "click", onClick, true);
   plugin.registerEvent(app.workspace.on("window-open", (w) => plugin.registerDomEvent(w.doc, "click", onClick, true)));
 }
 
 class PickFolder extends (SuggestModal || class {}) {
-  constructor(tab, out) { super(tab.app); this.tab = tab; this.out = out; this.setPlaceholder("A folder in this vault"); }
+  constructor(tab, out) { super(tab.app); this.tab = tab; this.out = out; this.setPlaceholder(_t("A folder in this vault")); }
   getSuggestions(q) { const want = q.toLowerCase(); const { lib, app } = this.tab.plugin, all = this.out ? [...new Set(app.vault.getMarkdownFiles().filter((f) => sourceOf(f.path)).flatMap((f) => { const d = f.path.split("/").slice(0, -1); return d.map((_, i) => d.slice(0, i + 1).join("/")); }))].sort((a, b) => a.localeCompare(b)) : lib.freeFolders(); return all.filter((f) => f.toLowerCase().includes(want)); }
   renderSuggestion(f, el) { el.textContent = f; }
   async onChooseSuggestion(f) { if (this.out) await this.tab.plugin.lib.leaveOut(f); else new Notice(await this.tab.plugin.lib.addFolder(f)); this.tab.display(); }
 }
 
 function shelfSettings(el, tab) {
-  const { plugin } = tab, { lib } = plugin, gone = (b, what, f) => b.setIcon("x").setTooltip(`Remove ${what}`).onClick(async () => { await f(); tab.display(); });
+  const { plugin } = tab, { lib } = plugin, gone = (b, what, f) => b.setIcon("x").setTooltip(_t("Remove {0}", what)).onClick(async () => { await f(); tab.display(); });
   const mine = PRIVATE.filter((f) => plugin.app.vault.getAbstractFileByPath(f) || plugin.app.vault.getMarkdownFiles().some((x) => x.path.startsWith(`${f}/`)));
   if (EDITION.everywhere) {
-    new Setting(el).setName("Folders in this vault").setDesc(`Your whole vault is searched, and stays on this ${device()}. Folders with names like Private, Journal or Meetings are left out unless you add them, and you can leave out any other.`).addButton((b) => b.setButtonText("Add a folder").onClick(() => new PickFolder(tab).open())).addButton((b) => b.setButtonText("Leave one out").onClick(() => new PickFolder(tab, true).open()));
-    for (const f of plugin.data.folders || []) new Setting(el).setName(f).setDesc("Added").addExtraButton((b) => gone(b, f, () => lib.removeFolder(f)));
-    if (PRIVATE.length) new Setting(el).setName("Never read").setDesc(`${PRIVATE.join(" and ")}, wherever they are.`);
-    for (const f of plugin.data.leftOut || []) new Setting(el).setName(f).setDesc("Left out").addExtraButton((b) => gone(b, f, () => lib.leaveOut(f, false)));
-  } else new Setting(el).setName("Folders in this vault").setDesc(`Searched: ${[...FOLDER_SOURCE.keys()].filter((f) => f && lib.wanted().some((x) => x.path.startsWith(`${f}/`))).join(", ") || "none yet"}.${mine.length ? ` ${mine.join(" and ")} ${mine.length > 1 ? "are" : "is"} never read.` : ""}`)
-    .addButton((b) => b.setButtonText("Add a folder").onClick(() => new PickFolder(tab).open()));
+    new Setting(el).setName(_t("Folders in this vault")).setDesc(_t("Your whole vault is searched, and stays on this {0}. Folders with names like Private, Journal or Meetings are left out unless you add them, and you can leave out any other.", device())).addButton((b) => b.setButtonText(_t("Add a folder")).onClick(() => new PickFolder(tab).open())).addButton((b) => b.setButtonText(_t("Leave one out")).onClick(() => new PickFolder(tab, true).open()));
+    for (const f of plugin.data.folders || []) new Setting(el).setName(f).setDesc(_t("Added")).addExtraButton((b) => gone(b, f, () => lib.removeFolder(f)));
+    if (PRIVATE.length) new Setting(el).setName(_t("Never read")).setDesc(_t("{0}, wherever they are.", PRIVATE.join(_t(" and "))));
+    for (const f of plugin.data.leftOut || []) new Setting(el).setName(f).setDesc(_t("Left out")).addExtraButton((b) => gone(b, f, () => lib.leaveOut(f, false)));
+  } else new Setting(el).setName(_t("Folders in this vault")).setDesc(_t("Searched: {0}.{1}", [...FOLDER_SOURCE.keys()].filter((f) => f && lib.wanted().some((x) => x.path.startsWith(`${f}/`))).join(", ") || _t("none yet"), mine.length ? _t(" {0} {1} never read.", mine.join(_t(" and ")), mine.length > 1 ? "are" : "is") : ""))
+    .addButton((b) => b.setButtonText(_t("Add a folder")).onClick(() => new PickFolder(tab).open()));
   if (!EDITION.everywhere) for (const f of plugin.data.folders || []) new Setting(el).setName(f).addExtraButton((b) => gone(b, f, () => lib.removeFolder(f)));
   for (const x of EDITION.parts) x.settings(el, tab);
 

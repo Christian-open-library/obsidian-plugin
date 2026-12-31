@@ -564,6 +564,10 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-root .lib-setup-at button[data-done] { color: var(--text-normal); }
 .lib-root .lib-setup-at button[aria-current] { border-bottom-color: var(--accent); font-weight: 600; color: var(--text-normal); }
 @container lib (max-width: 400px) { .lib-setup-at { gap: 2px; } .lib-root .lib-setup-at button { padding-inline: 2px; font-size: 13px; } }
+.lib-setup-lang { float: right; display: flex; gap: 14px; margin: 6px 0 0 16px; }
+.lib-root .lib-setup-lang button { padding: 2px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; box-shadow: none; font: 400 14px/1.4 var(--font-interface); color: var(--text-muted); cursor: pointer; }
+.lib-root .lib-setup-lang button[aria-pressed="true"] { border-bottom-color: var(--accent); color: var(--text-normal); }
+.lib-root .lib-setup-lang button:hover { color: var(--text-normal); }
 .lib-setup .lib-own-p { margin-top: 8px; }
 .lib-root .lib-setup > .lib-more { margin: 8px 0 0; }
 .lib-setup-rows { margin: 18px -10px 14px; }
@@ -1054,7 +1058,7 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-phone-row > .lib-shown { display: contents; } /* so the size of the letters stands beside the last of the switches */
 .is-phone .lib-narrow { display: flex; flex: 2 1 0; min-width: 0; }
 .is-phone .lib-bar2:has(> .lib-pick) { flex-wrap: nowrap; gap: 0; }
-.is-phone .lib-root .lib-bar2 select.lib-pick { flex: 1 1 0; min-width: 0; max-width: 11em; height: 40px; padding: 0 18px 0 5px; }
+.is-phone .lib-root .lib-bar2 select.lib-pick { flex: 1 1 0; min-width: 0; max-width: 12.5em; height: 40px; padding: 0 18px 0 5px; }
 .is-phone .lib-narrow > select.lib-pick:first-child { flex-grow: 1.25 !important; }
 .is-phone .lib-root select.lib-pick { background: linear-gradient(45deg, transparent 50%, var(--text-muted) 50%) right 10px top 52% / 5px 5px no-repeat, linear-gradient(-45deg, transparent 50%, var(--text-muted) 50%) right 5px top 52% / 5px 5px no-repeat; } /* a phone draws no arrow of its own */
 .is-phone .lib-narrow[hidden] { display: none; }
@@ -1272,6 +1276,7 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 @container lib (max-width: 400px) {
 .lib-root .lib-setup-at button:is(.is-tablet.is-tablet *) { padding-inline: 2px; }
 }
+.lib-root .lib-setup-lang button:is(.is-tablet.is-tablet *) { padding: 2px 0; }
 .lib-root .lib-ink:is(.is-tablet.is-tablet *) { padding: 0; }
 .lib-m2 :is(.lib-m2-r, .lib-m2-i):is(.is-tablet.is-tablet *) { padding: 5px 10px; }
 .lib-root .lib-code .lib-more:is(.is-tablet.is-tablet *) { padding: 0; }

@@ -20,7 +20,7 @@ function helpEntries(path, raw) {
     const num = has(/^(?:strong'?s?(?:[_ -]?(?:number|num|no|id|code)\.?)?|number|num|no|id|code)$/i), word = has(/^(?:lemma|word|term|headword|title|name|greek|hebrew|unicode|lexeme|entry)/i), said = has(/^(?:trans?lit|xlit|pron)/i), body = Object.keys(o).filter((k) => k !== num && k !== word && typeof o[k] !== "object" && String(o[k] ?? "").trim() && (/def|mean|gloss|desc|entr|text|usage|deriv|kjv|content|note|kind|sense|short|long/i.test(k) || !/^(?:id|pos|morph|freq|count|sort)$/i.test(k)));
     const own = [num && o[num], id].filter(Boolean).map((x) => strongIn(String(x), langOf(`${path} ${o.language || o.lang || ""}`) || (/[\u0590-\u05ff]/.test(o[word] || "") ? "H" : /[\u0370-\u03ff]/.test(o[word] || "") ? "G" : ""))).find(Boolean);
     const defs = body.filter((k) => /def|mean|gloss|desc|entry|text|content|sense/i.test(k)), use = defs.length ? [...defs, ...body.filter((k) => !defs.includes(k) && k !== said)] : body;
-    add([...(own ? [own] : []), ...keysOf(String(o[word] ?? (own ? "" : id ?? "")), "")], [o[word], said && o[said]].filter(Boolean).map(textOf).join(" "), use.sort((a, b) => /kjv|usage/i.test(a) - /kjv|usage/i.test(b)).map((k) => `${/^kjv/i.test(k) ? "In the King James: " : ""}${textOf(o[k])}`).join("\n"));
+    add([...(own ? [own] : []), ...keysOf(String(o[word] ?? (own ? "" : id ?? "")), "")], [o[word], said && o[said]].filter(Boolean).map(textOf).join(" "), use.sort((a, b) => /kjv|usage/i.test(a) - /kjv|usage/i.test(b)).map((k) => `${/^kjv/i.test(k) ? _t("In the King James: ") : ""}${textOf(o[k])}`).join("\n"));
   };
   if (/\.json$/i.test(path)) {
     let j; try { j = JSON.parse(raw.replace(/^\uFEFF/, "").replace(/^[^[{]*?(?:var|const|let)\s+\w+\s*=\s*/, "").replace(/;?\s*(?:module\.exports.*)?$/s, "")); } catch { return out; }
@@ -98,18 +98,18 @@ const noHead = (lines, e) => (lines.length > 1 && plain(lines[0].replace(/<[^>]+
 async function ownShort(plugin, id, x, open) {
   return (await plugin.helps.on(id, x)).slice(0, 2).map((e) => {
     const lines = entryText(e).replace(/<\/?b>/g, "").split(/\n+/).map((l) => l.trim()).filter(Boolean);
-    return h("button.lib-card-o", { type: "button", title: `Open ${e.title}`, onclick: () => open(e.path, e.at) }, h("b", { text: e.title }), h("span", { dir: "auto", text: noHead(lines, e).join(" ").slice(0, 400) }));
+    return h("button.lib-card-o", { type: "button", title: _t("Open {0}", e.title), onclick: () => open(e.path, e.at) }, h("b", { text: e.title }), h("span", { dir: "auto", text: noHead(lines, e).join(" ").slice(0, 400) }));
   });
 }
 // The part of a page that shows them.
 function helpBox(list, open) {
-  const box = h("section.lib-helps", null, h("h3.lib-h", { text: "In your own books" }));
+  const box = h("section.lib-helps", null, h("h3.lib-h", { text: _t("In your own books") }));
   for (const e of list.slice(0, 12)) {
     const body = h("div.lib-def"), text = entryText(e);
     const lines = noHead(text.split(/\n+/).map((l) => l.trim()).filter(Boolean), e), short = lines.length > 6 || text.length > 900;
-    const fill = (all) => { let n = 0; body.replaceChildren(...(all ? lines : lines.filter((l, i) => i < 6 && (n += l.length) < 1200 || i === 0)).map((l) => { const p = h("p", { dir: "auto" }, rich(!all && l.length > 1200 ? `${l.slice(0, 1200)}…` : l)); linkRefs(p, true); return p; }), short && !all ? h("button.lib-more", { type: "button", text: "Show the whole entry", onclick: () => fill(true) }) : ""); };
+    const fill = (all) => { let n = 0; body.replaceChildren(...(all ? lines : lines.filter((l, i) => i < 6 && (n += l.length) < 1200 || i === 0)).map((l) => { const p = h("p", { dir: "auto" }, rich(!all && l.length > 1200 ? `${l.slice(0, 1200)}…` : l)); linkRefs(p, true); return p; }), short && !all ? h("button.lib-more", { type: "button", text: _t("Show the whole entry"), onclick: () => fill(true) }) : ""); };
     fill(false);
-    box.append(h("div.lib-help", null, h(e.at !== undefined ? "button.lib-help-t" : "div.lib-help-t", e.at !== undefined ? { type: "button", title: `Open ${e.title}`, onclick: () => open(e.path, e.at) } : null, h("b", { text: e.title }), e.head && plain(e.head) !== plain(e.title) ? h("span", { text: e.head }) : ""), body));
+    box.append(h("div.lib-help", null, h(e.at !== undefined ? "button.lib-help-t" : "div.lib-help-t", e.at !== undefined ? { type: "button", title: _t("Open {0}", e.title), onclick: () => open(e.path, e.at) } : null, h("b", { text: e.title }), e.head && plain(e.head) !== plain(e.title) ? h("span", { text: e.head }) : ""), body));
   }
   return box;
 }
@@ -117,7 +117,7 @@ async function ownHelps(plugin, id, x, open) {
   const list = await plugin.helps.on(id, x), lang = id[0], shelf = (await plugin.owned.load().catch(() => [])).filter((b) => /lexicon|\bbdag\b|\bbdb\b|\bhalot\b|\btdnt\b|\btwot\b|\bnidntte?\b|\bnidotte\b|thayer|gesenius|louw|word stud|expository dictionary/i.test(b.title) && ![/hebrew|\bbdb\b|halot|twot|nidotte|gesenius|old testament/i, /greek|bdag|tdnt|nidntt|thayer|louw|new testament/i][lang === "G" ? 0 : 1].test(b.title.replace(/old and new|old & new/i, "")));
   if (!list.length && !shelf.length) return null;
   const box = helpBox(list, open);
-  if (shelf.length) box.append(h("p.lib-help-s", { text: `You ${list.length ? "also " : ""}own ${andJoin(shelf.slice(0, 5).map((b) => `${b.title} (${b.app})`))}.` }));
+  if (shelf.length) box.append(h("p.lib-help-s", { text: _t("You {0}own {1}.", list.length ? _t("myhelps|also ") : "", andJoin(shelf.slice(0, 5).map((b) => `${b.title} (${b.app})`))) }));
   return box;
 }
 Object.assign(module.exports.test, { helpEntries, Helps });

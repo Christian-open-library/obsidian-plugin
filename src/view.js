@@ -3,7 +3,7 @@
 const GROUP = { bible: "bible", contents: "bible", doc: "doc", toc: "doc", find: "doc", word: "word", define: "word", library: "library", writers: "writers", open: "open", live: "live", livetoc: "live", livefind: "live", scan: "live", mine: "mine", guide: "guide" };
 const TAB_ICON = { bible: "book-open", doc: "book", word: "languages", library: "library", writers: "feather", open: "landmark", live: "scroll-text", mine: "book-copy", guide: "compass" };
 const isNT = (b) => b > 38;
-const origName = (b) => (isNT(b) ? "Greek" : "Hebrew");
+const origName = (b) => (isNT(b) ? _t("Greek") : _t("Hebrew"));
 const bare = (w) => w.replace(/[\s.,;·\u0387\u05be\u05c3]+$/, "");
 const tagOf = (id, b) => (id === "orig" ? origName(b) : BIBLE.get(id).tag);
 
@@ -116,16 +116,16 @@ class Reader {
     return this.titleOf(this.place || this.todo);
   }
   titleOf(p) {
-    if (!p) return "New tab";
+    if (!p) return _t("New tab");
     if (p.kind === "bible") return `${bookName(p.book)} ${p.chapter} ${this.bibles.map((b) => tagOf(b, p.book)).join(", ")}`;
-    if (p.kind === "contents") return "Bible";
-    if (p.kind === "word") { const x = this.lib.lex?.[p.id]; return x ? `${x[0]} ${x[1]}` : "Word study"; }
+    if (p.kind === "contents") return _t("Bible");
+    if (p.kind === "word") { const x = this.lib.lex?.[p.id]; return x ? `${x[0]} ${x[1]}` : _t("Word study"); }
     if (p.kind === "define") return `“${p.term}”`;
-    if (p.kind === "library" || p.kind === "open") return "Library";
-    if (p.kind === "mine") return "My books";
-    if (p.kind === "guide") return `${GUIDES[p.which]?.[1] || "Passage"}: ${refText({ book: p.book, chapter: p.chapter, from: p.from || 0, to: p.to || 0 })}`;
-    if (p.kind === "writers") return `Writers on ${refText({ book: p.book, chapter: p.chapter, from: p.from || 0, to: p.to || 0 })}`;
-    if (p.work) return this.liveName(p).title || "Book";
+    if (p.kind === "library" || p.kind === "open") return _t("view|Library");
+    if (p.kind === "mine") return _t("My books");
+    if (p.kind === "guide") return `${GUIDES[p.which]?.[1] || _t("Passage")}: ${refText({ book: p.book, chapter: p.chapter, from: p.from || 0, to: p.to || 0 })}`;
+    if (p.kind === "writers") return _t("Writers on {0}", refText({ book: p.book, chapter: p.chapter, from: p.from || 0, to: p.to || 0 }));
+    if (p.work) return this.liveName(p).title || _t("Book");
     return this.lib.describe(p.path).title;
   }
   saved() {
@@ -164,7 +164,7 @@ class Reader {
     const show = { bible: this.showBible, contents: this.showContents, doc: this.showDoc, toc: this.showToc, find: this.showFind, word: this.showWord, define: this.showDefine, library: this.showLibrary, writers: this.showWriters, live: this.showLive, livetoc: this.showLiveToc, livefind: this.showLiveFind, scan: this.showScan, mine: this.showMine, guide: this.showGuide }[place.kind];
     return (this.done = show.call(this, clean, live)
       .then(() => { if (live()) { this.view.paint(); if (place.kind === "bible" && !how.followed) this.view.moved(this, null, true); } })
-      .catch((e) => { console.error("Library reader", e); if (live()) this.pageEl.replaceChildren(h("p.lib-empty", { text: `This couldn't be opened: ${e.message}` })); }));
+      .catch((e) => { console.error("Library reader", e); if (live()) this.pageEl.replaceChildren(h("p.lib-empty", { text: _t("This couldn't be opened: {0}", e.message) })); }));
   }
   leaving() { this.owner?.unload(); this.owner = null; }
   back() { const p = this.past.pop(); if (p) { this.future.push(this.place); return this.go(p, { keep: true }); } }
@@ -173,24 +173,24 @@ class Reader {
   // ------------------------------------------------------------ toolbar
 
   nav() {
-    const b = iconButton("chevron-left", "Back", () => this.back()), f = iconButton("chevron-right", "Forward", () => this.forward());
+    const b = iconButton("chevron-left", _t("Back"), () => this.back()), f = iconButton("chevron-right", _t("Forward"), () => this.forward());
     b.disabled = !this.past.length; f.disabled = !this.future.length;
-    return h("div.lib-nav", null, iconButton(onPhone() ? "menu" : "list", "Menu", () => this.view.contentEl.classList.remove("lib-reading"), ".lib-only-narrow"), b, f);
+    return h("div.lib-nav", null, iconButton(onPhone() ? "menu" : "list", _t("Menu"), () => this.view.contentEl.classList.remove("lib-reading"), ".lib-only-narrow"), b, f);
   }
   // Everything that isn't needed on the page itself.
   moreTool(items = []) {
-    return iconButton("ellipsis-vertical", "More", (e) => {
+    return iconButton("ellipsis-vertical", _t("More"), (e) => {
       const list = (typeof items === "function" ? items() : items).filter((x) => x !== false);
       this.copying.menu(e, list.filter((x, i) => x || (i && list[i - 1] && i < list.length - 1)));
     }, ".lib-dots-btn");
   }
   nameOf(p) {
     if (p.kind === "bible") return refText({ book: p.book, chapter: p.chapter, from: p.from || (p.at > 1 ? p.at : 0), to: p.to || p.at || 0 });
-    if (p.kind === "contents") return "Books of the Bible";
-    if (p.kind === "toc") return `Contents of ${this.titleOf(p).split(" - ")[0]}`;
-    if (p.kind === "livetoc") return `Contents of ${this.titleOf(p)}`;
-    if (p.kind === "scan") return `${this.titleOf(p)}: printed page`;
-    if (p.kind === "find" || p.kind === "livefind") return `“${p.q}” in ${this.titleOf(p).split(" - ")[0]}`;
+    if (p.kind === "contents") return _t("Books of the Bible");
+    if (p.kind === "toc") return _t("Contents of {0}", this.titleOf(p).split(" - ")[0]);
+    if (p.kind === "livetoc") return _t("Contents of {0}", this.titleOf(p));
+    if (p.kind === "scan") return _t("{0}: printed page", this.titleOf(p));
+    if (p.kind === "find" || p.kind === "livefind") return _t("“{0}” in {1}", p.q, this.titleOf(p).split(" - ")[0]);
     return this.titleOf(p).split(" - ")[0] + (p.head ? `: ${p.head}` : "");
   }
   tool(ic, label, onclick, extra) { const b = h("button.lib-tool", { type: "button", onclick, ...extra }, icon(ic), h("span", { text: label })); b.row = [label, ic, onclick]; return b; }
@@ -202,7 +202,7 @@ class Reader {
       if (e.key === "Escape") { box.value = value; this.pageEl.focus(); e.stopPropagation(); }
       if (e.key !== "Enter") return;
       const q = parseQuery(box.value);
-      if (!q.ref) return void new Notice("Type a passage, such as John 3:16.");
+      if (!q.ref) return void new Notice(_t("Type a passage, such as John 3:16."));
       await onRef(q);
       this.pageEl.focus();
     });
@@ -211,7 +211,7 @@ class Reader {
   atPassage(text) { if (this.boxEl.matches("button")) this.boxEl.firstChild.textContent = text; else this.boxEl.value = text; }
   // The version being read. A press opens the list: one choice, or several side by side.
   versionTool(p) {
-    const on = this.bibles, name = h("summary.lib-ver", { "aria-label": "Bible version", text: on.map((b) => tagOf(b, p.book)).join(", ") }), list = h("div.lib-vers"), box = h("details.lib-look.lib-versions", null, name, list);
+    const on = this.bibles, name = h("summary.lib-ver", { "aria-label": _t("Bible version"), text: on.map((b) => tagOf(b, p.book)).join(", ") }), list = h("div.lib-vers"), box = h("details.lib-look.lib-versions", null, name, list);
     const fill = () => {
       const beside = this.beside || on.length > 1, many = h("input", { type: "checkbox", id: `lib-beside-${++uid}` });
       many.checked = beside;
@@ -223,12 +223,12 @@ class Reader {
         if (beside) this.verEl.open = true; // still choosing
       } }, h("span", { text: b.orig ? (b.id === "orig" ? origName(p.book) : b.name) : b.name.replace(/ \d{4}$/, "") }), icon(on.includes(b.id) ? "check" : "minus"));
       const spare = this.lib.toAdd(), keyed = onlineToAdd(this.view.plugin);
-      list.replaceChildren(h("label.lib-beside", { for: many.id }, many, "Side by side"),
-        beside && this.english().length > 1 && window.CSS?.highlights ? h("label.lib-diffs", null, (() => { const c = h("input", { type: "checkbox" }); c.checked = !!this.opts.diffs; c.addEventListener("change", () => { this.opts.diffs = c.checked; this.view.plugin.keep(); if (c.checked) for (const s of this.sections) markDiffs(s); this.view.paint(); }); return c; })(), "Underline the differences") : "",
+      list.replaceChildren(h("label.lib-beside", { for: many.id }, many, _t("Side by side")),
+        beside && this.english().length > 1 && window.CSS?.highlights ? h("label.lib-diffs", null, (() => { const c = h("input", { type: "checkbox" }); c.checked = !!this.opts.diffs; c.addEventListener("change", () => { this.opts.diffs = c.checked; this.view.plugin.keep(); if (c.checked) for (const s of this.sections) markDiffs(s); this.view.paint(); }); return c; })(), _t("Underline the differences")) : "",
         h("div.lib-vers-l", null, BIBLES.map(row)),
-        this.place?.kind === "bible" ? h("div.lib-vers-l", null, h("h3.lib-h", { text: `Add to this ${device()}` }), spare.map(([id, t]) => h("button.lib-chip", { type: "button", "data-add": id, onclick: async () => { box.open = false; if (await getPacks(this.view.plugin, [id]) && this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); } }, h("span", { text: t }), h("i", { text: megabytes([id]) }))),
-          keyed.map((x) => h("button.lib-chip", { type: "button", "data-add": x.id, onclick: () => { box.open = false; new OnlineModal(this.view.plugin, this.lib.online.get(x.id), (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: x.name }), h("i", { text: "needs a key" }))),
-          h("button.lib-chip", { type: "button", "data-add": "service", onclick: () => { box.open = false; new ServiceModal(this.view.plugin, (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: "Another Bible" }), h("i", { text: "from a service" }))) : "");
+        this.place?.kind === "bible" ? h("div.lib-vers-l", null, h("h3.lib-h", { text: _t("Add to this {0}", device()) }), spare.map(([id, t]) => h("button.lib-chip", { type: "button", "data-add": id, onclick: async () => { box.open = false; if (await getPacks(this.view.plugin, [id]) && this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); } }, h("span", { text: t }), h("i", { text: megabytes([id]) }))),
+          keyed.map((x) => h("button.lib-chip", { type: "button", "data-add": x.id, onclick: () => { box.open = false; new OnlineModal(this.view.plugin, this.lib.online.get(x.id), (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: x.name }), h("i", { text: _t("needs a key") }))),
+          h("button.lib-chip", { type: "button", "data-add": "service", onclick: () => { box.open = false; new ServiceModal(this.view.plugin, (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: _t("Another Bible") }), h("i", { text: _t("from a service") }))) : "");
     };
     box.addEventListener("toggle", () => { if (box.open) fill(); });
     fill();
@@ -244,7 +244,7 @@ class Reader {
   // ------------------------------------------------------------ Scripture
 
   async showContents(place) {
-    this.boxEl = this.refBox("", "Passage", onPhone() ? "Passage, such as John 3:16" : "Type a passage, or choose a book", (q) => this.go({ kind: "bible", ...strip(q.ref), bibles: q.bibles.length ? q.bibles : undefined }));
+    this.boxEl = this.refBox("", _t("Passage"), onPhone() ? _t("Passage, such as John 3:16") : _t("Type a passage, or choose a book"), (q) => this.go({ kind: "bible", ...strip(q.ref), bibles: q.bibles.length ? q.bibles : undefined }));
     this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), this.boxEl));
     const wrap = h("div.lib-contents");
     const openBook = place.book ?? -1;
@@ -254,7 +254,7 @@ class Reader {
         const nums = h("div.lib-chapters", { hidden: i !== openBook });
         const fill = () => { if (!nums.childElementCount) for (let c = 1; c <= BOOKS[i][2]; c++) nums.append(h("button", { type: "button", text: String(c), "aria-label": `${bookName(i)} ${c}`, onclick: () => this.go({ kind: "bible", book: i, chapter: c, from: 0, to: 0 }) })); };
         if (i === openBook) fill();
-        const btn = h("button.lib-book", { type: "button", "aria-expanded": String(i === openBook), text: bookName(i), onclick: () => {
+        const btn = h("button.lib-book", { type: "button", "aria-expanded": String(i === openBook), text: wholeBook(i), onclick: () => {
           if (oneChapter(i)) return this.go({ kind: "bible", book: i, chapter: 1, from: 0, to: 0 });
           const was = nums.hidden;
           wrap.querySelectorAll(".lib-chapters").forEach((x) => (x.hidden = true));
@@ -313,6 +313,8 @@ class Reader {
     if (this.opts.diffs && this.english().length > 1) { markDiffs(sec); this.view.paint(); }
     return sec;
   }
+  // The one whose words stand beside a reference.
+  nearby() { return spanishBible(this.bibles) || this.english()[0] || "prime"; }
   english() { return this.bibles.filter((b) => !BIBLE.get(b).orig && !BIBLE.get(b).net && !BIBLE.get(b).lang && b !== "vulgate"); }
   // Reading runs on into the next chapter, or back into the one before.
   async grow(d) {
@@ -400,7 +402,7 @@ class Reader {
         if (!buf) return;
         const to = holder();
         if (!numbered) {
-          to.append(vi === 0 && v.v < 3 ? h("b.lib-num", { "data-v": v.v, "aria-label": `Chapter ${chapter}`, text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: String(v.v) }), ...held);
+          to.append(vi === 0 && v.v < 3 ? h("b.lib-num", { "data-v": v.v, "aria-label": _t("Chapter {0}", chapter), text: String(chapter) }) : h("sup.lib-vn", { "data-v": v.v, text: String(v.v) }), ...held);
           numbered = true;
         }
         to.append(h(`span.lib-v${red ? ".lib-woc" : ""}${added ? ".lib-added" : ""}`, { "data-v": v.v, text: buf }));
@@ -457,7 +459,7 @@ class Reader {
     for (let v = 1; v <= max; v++) {
       if (heads) for (const x of heads.verses.find((d) => d.v === v)?.heads || []) if (!(titled && x.kind === "sub")) grid.append(h(x.kind === "head" ? "h3.lib-head" : `p.lib-${x.kind}`, { text: x.text }));
       grid.append(h("div.lib-row", { "data-v": v }, h("span.lib-vn", { "data-v": v, text: String(v) }),
-        texts.map((c) => (BIBLE.get(c.id).orig ? cell(c.id, W[v - 1]?.[0]) : h("p", { ...(c.verses.length ? tongue(BIBLE.get(c.id).lang) : null), "data-tag": n > 1 ? BIBLE.get(c.id).tag : null, text: c.verses[v - 1] || (v === 1 && !c.verses.length ? `This Bible doesn't have ${bookName(book)} ${chapter}.` : "") })))));
+        texts.map((c) => (BIBLE.get(c.id).orig ? cell(c.id, W[v - 1]?.[0]) : h("p", { ...(c.verses.length ? tongue(BIBLE.get(c.id).lang) : null), "data-tag": n > 1 ? BIBLE.get(c.id).tag : null, text: c.verses[v - 1] || (v === 1 && !c.verses.length ? _t("This Bible doesn't have {0} {1}.", bookName(book), chapter) : "") })))));
     }
     return grid;
   }
@@ -550,7 +552,7 @@ class Reader {
     const { sec } = s, r = { book: sec.book, chapter: sec.chapter, from: s.from, to: s.to }, lib = this.lib;
     const [prime, W, lex] = await Promise.all([lib.prime(), s.toks ? lib.words(sec.book) : null, s.toks ? lib.lexicon() : null]);
     if (this.sel !== s) return;
-    const read = this.english()[0], near = read && read !== "prime" ? await lib.bible(read).catch(() => prime) : prime; if (this.sel !== s) return;
+    const near = await lib.bible(this.nearby()).catch(() => prime); if (this.sel !== s) return;
     const lo = code(r.book, r.chapter, r.from), hi = code(r.book, r.chapter, r.to);
     const single = this.copying.codes.size <= r.to - r.from + 1; // one passage inside one chapter
     let cites = 0;
@@ -570,8 +572,8 @@ class Reader {
       return h("div.lib-card", null,
         h("p.lib-card-w", null, h("b", { lang: isNT(r.book) ? "el" : "he", text: bare(f[0]) }), h("i", { text: f[1] }), h("span", { text: g })),
         h("p.lib-card-m", { text: W.p[f[3]] || "" }),
-        h("p.lib-card-d", null, "From ", h("b", { lang: isNT(r.book) ? "el" : "he", text: x[0] }), h("i", { text: ` ${x[1]}` }), `, “${x[2]}”`, def && def.length < 240 && def !== x[2] ? `: ${def}` : ""), mine,
-        h("button.lib-btn", { type: "button", onclick: () => this.view.go({ kind: "word", id: f[2] }) }, uses > 1 ? `Word study: all ${nf.format(uses)} uses` : "Word study: used only here"));
+        h("p.lib-card-d", null, _t("From "), h("b", { lang: isNT(r.book) ? "el" : "he", text: x[0] }), h("i", { text: ` ${x[1]}` }), `, “${x[2]}”`, def && def.length < 240 && def !== x[2] ? `: ${def}` : ""), mine,
+        h("button.lib-btn", { type: "button", onclick: () => this.view.go({ kind: "word", id: f[2] }) }, uses > 1 ? _t("Word study: all {0} uses", nf.format(uses)) : _t("Word study: used only here")));
     });
     // The word pressed has nothing behind it yet. It is shown as soon as it does, if the same verse is still open.
     const soon = this.coming; this.coming = null;
@@ -581,13 +583,13 @@ class Reader {
     }
     if (helps.length) { await Promise.race([Promise.all(helps), new Promise((r) => setTimeout(r, 200))]); if (this.sel !== s) return; } // the owner's own dictionaries, there at once when they were read before
     this.trayEl.replaceChildren(
-      h("div.lib-tray-top", null, h("b", { text: r.from ? this.copying.label : `${bookName(r.book)} ${r.chapter}, title` }),
-        r.from ? h("button.lib-btn.lib-main", { type: "button", text: "Passage guide", onclick: () => this.view.guide("passage", this.guideRef()) }) : "",
-        r.from && single && cites ? h("button.lib-btn", { type: "button", onclick: () => { this.view.showSide(); this.view.setQuery(refText(r).replace("–", "-")); } }, `In ${EDITION.mine}: ${nf.format(cites)}`) : "",
-        r.from ? this.copying.trayButtons() : "", iconButton("x", "Close", () => this.closeTray())),
+      h("div.lib-tray-top", null, h("b", { text: r.from ? this.copying.label : _t("{0} {1}, title", bookName(r.book), r.chapter) }),
+        r.from ? h("button.lib-btn.lib-main", { type: "button", text: _t("Passage guide"), onclick: () => this.view.guide("passage", this.guideRef()) }) : "",
+        r.from && single && cites ? h("button.lib-btn", { type: "button", onclick: () => { this.view.showSide(); this.view.setQuery(refText(r).replace("–", "-")); } }, _t("In {0}: {1}", EDITION.mine, nf.format(cites))) : "",
+        r.from ? this.copying.trayButtons() : "", iconButton("x", _t("Close"), () => this.closeTray())),
       h("div.lib-tray-body", null, r.from ? this.commentators(r) : "", cards,
-        notes.length ? h("div.lib-notes", null, h("h3.lib-h", { text: notes.length > 1 ? "Footnotes" : "Footnote" }), notes.map((n) => h("p", null, noteText(n)))) : "",
-        r.from && refs.length ? h("div.lib-xrefs", null, h("h3.lib-h", { text: "Cross-references" }), refs.map((x) => this.view.refRow(x, near, prime))) : ""));
+        notes.length ? h("div.lib-notes", null, h("h3.lib-h", { text: notes.length > 1 ? _t("Footnotes") : _t("Footnote") }), notes.map((n) => h("p", null, noteText(n)))) : "",
+        r.from && refs.length ? h("div.lib-xrefs", null, h("h3.lib-h", { text: _t("Cross-references") }), refs.map((x) => this.view.refRow(x, near, prime))) : ""));
     this.trayEl.hidden = false; if (onTouch()) this.copying.hideBar(); // one thing at the foot at a time
     const chosen = [...sec.el.querySelectorAll(`.lib-sel[data-v="${s.at}"]`)], box = this.pageEl.getBoundingClientRect(), head = this.headOf(sec), top = box.top + head + 6;
     this.quiet = performance.now() + 300;
@@ -599,27 +601,27 @@ class Reader {
 
   // Who comments on the verse chosen, by name. Each opens the book there.
   commentators(ref) {
-    const seen = new Set(), short = (a) => a.replace(/ *\([^)]*\)/g, "").replace(/^Carl Friedrich Keil and Franz Delitzsch$/, "Keil and Delitzsch"), list = this.view.shelfOn(ref).filter((x) => x.shelf !== "Sermons" && !/^Anon/.test(x.author) && !seen.has(x.author) && seen.add(x.author));
+    const seen = new Set(), short = (a) => a.replace(/ *\([^)]*\)/g, "").replace(/^Carl Friedrich Keil and Franz Delitzsch$/, _t("Keil and Delitzsch")), list = this.view.shelfOn(ref).filter((x) => x.shelf !== "Sermons" && !/^Anon/.test(x.author) && !seen.has(x.author) && seen.add(x.author));
     if (!list.length) return "";
     const near = this.lib.onChapter(ref.book, ref.chapter), all = near.notes.length + near.books.length + this.view.shelfOn(ref).length; // what the page it opens lists, two books by one writer too
-    return h("div.lib-by", null, h("h3.lib-h", { text: "Commentaries" }), h("p", null, list.slice(0, 7).map((x) => h("button.lib-by-n", { type: "button", title: x.title, text: short(x.author), onclick: (e) => this.view.openBook(x, ref, { newTab: Keymap.isModEvent(e) }) })),
-      list.length > 7 ? h("button.lib-by-n.lib-by-all", { type: "button", text: `All ${nf.format(all)}`, onclick: (e) => this.view.go({ kind: "library", q: `${bookName(ref.book)} ${ref.chapter}` }, { newTab: Keymap.isModEvent(e) }) }) : ""));
+    return h("div.lib-by", null, h("h3.lib-h", { text: _t("Commentaries") }), h("p", null, list.slice(0, 7).map((x) => h("button.lib-by-n", { type: "button", title: x.title, text: short(x.author), onclick: (e) => this.view.openBook(x, ref, { newTab: Keymap.isModEvent(e) }) })),
+      list.length > 7 ? h("button.lib-by-n.lib-by-all", { type: "button", text: _t("All {0}", nf.format(all)), onclick: (e) => this.view.go({ kind: "library", q: `${bookName(ref.book)} ${ref.chapter}` }, { newTab: Keymap.isModEvent(e) }) }) : ""));
   }
 
   // What to show when the pointer rests on a cross-reference, a footnote or a passage in a book.
   async popFor(el) {
-    const prime = await this.lib.prime();
+    const read = spanishBible(this.bibles) || "prime", [near, prime] = await Promise.all([this.lib.bible(read), this.lib.prime()]);
     if (el.matches(".footnote-link")) {
       const x = noteOf(el)?.cloneNode(true);
       x?.querySelectorAll(".footnote-backref").forEach((y) => y.remove());
       x?.querySelectorAll("a, .lib-ref").forEach((y) => y.replaceWith(...y.childNodes));
       return x ? [...x.childNodes] : null;
     }
-    if (el.matches(".lib-ref")) { const r = refOf(el); return [h("b", { text: `${refText(r)}, ${HOME.tag}` }), h("p", { text: verseText(prime, r, 6) })]; }
+    if (el.matches(".lib-ref")) { const r = refOf(el); return [h("b", { text: `${refText(r)}, ${BIBLE.get(read)?.tag || HOME.tag}` }), h("p", { text: verseText(near, r, 6) })]; }
     const art = el.closest("[data-c]"), sec = this.sections.find((s) => s.el === art), v = sec?.page?.verses.find((x) => x.v === +el.dataset.v);
     if (!v) return null;
     if (el.matches(".lib-fn")) return [h("p", null, noteText(sec.page.notes.get(el.dataset.n) || ""))];
-    return joinRefs(v.xrefs.filter((x) => x.mark === el.dataset.x)).map((x) => this.view.refRow(x, prime));
+    return joinRefs(v.xrefs.filter((x) => x.mark === el.dataset.x)).map((x) => this.view.refRow(x, near, prime));
   }
 
   // Follows the passage open in the Bible.
@@ -641,36 +643,36 @@ class Reader {
     if (this.place?.kind === "live") return this.followLive(ref, asked);
     if (this.place?.kind !== "doc") return;
     const work = this.lib.workOf(this.place.path), hit = work && (await this.lib.placeIn(work, ref));
-    if (!hit) { if (this.sayEl) this.sayEl.textContent = `Nothing here on ${bookName(ref.book)} ${ref.chapter}`; return; }
+    if (!hit) { if (this.sayEl) this.sayEl.textContent = _t("Nothing here on {0} {1}", bookName(ref.book), ref.chapter); return; }
     if (hit.path === this.place.path && hit.at === this.place.at) return;
     await this.go({ kind: "doc", path: hit.path, at: hit.at }, { keep: true });
-    if (this.sayEl) this.sayEl.textContent = `At ${refText(hit.ref)}`;
+    if (this.sayEl) this.sayEl.textContent = _t("At {0}", refText(hit.ref));
   }
 
   // ------------------------------------------------------------ word study
 
   async showWord(p, live) {
     const lex = await this.lib.lexicon(), x = lex[p.id];
-    if (!x) throw new Error("this word isn't in the lexicon");
+    if (!x) throw new Error(_t("this word isn't in the lexicon"));
     if (!live()) return;
     const [word, translit, gloss, pos, def, id, n] = x, lang = id[0] === "G" ? "el" : "he";
     this.pane.drawStrip();
     let stepEl;
     this.atUse = this.stepUse = null;
-    this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), h("div.lib-doc-title", null, h("b", { text: "Word study" })), (stepEl = h("div.lib-steps"))));
-    const uses = h("div.lib-uses", null, h("p.lib-empty", { text: "Finding every use…" })), body = h("div.lib-def"), mine = h("div");
+    this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), h("div.lib-doc-title", null, h("b", { text: _t("Word study") })), (stepEl = h("div.lib-steps"))));
+    const uses = h("div.lib-uses", null, h("p.lib-empty", { text: _t("Finding every use…") })), body = h("div.lib-def"), mine = h("div");
     const lines = def.split("\n").filter(Boolean);
     let few = 0; for (let n = 0; few < lines.length && few < 7 && (n += lines[few].length) < 700; ) few++; // the first of a long entry: where the word stands should be in sight without scrolling
     few = Math.max(1, few);
-    const fill = (all) => body.replaceChildren(...(all ? lines : lines.slice(0, few)).map((l) => { const e = h("p", null, rich(l)); linkRefs(e, true); return e; }), !all && lines.length > few ? h("button.lib-more", { type: "button", text: "Show the whole entry", onclick: () => fill(true) }) : "");
+    const fill = (all) => body.replaceChildren(...(all ? lines : lines.slice(0, few)).map((l) => { const e = h("p", null, rich(l)); linkRefs(e, true); return e; }), !all && lines.length > few ? h("button.lib-more", { type: "button", text: _t("Show the whole entry"), onclick: () => fill(true) }) : "");
     fill(false);
     this.pageEl.replaceChildren(h("article.lib-word", null,
       h("h2", null, h("span", { lang, text: word }), h("i", { text: translit })),
       h("p.lib-word-g", { text: gloss }),
-      h("p.lib-word-m", { text: [pos, `Strong's ${id.replace(/([GH])0*/, "$1")}`, plural(n, "use")].filter(Boolean).join(" · ") }), body, mine, uses));
+      h("p.lib-word-m", { text: [_parse(pos), _t("Strong's {0}", id.replace(/([GH])0*/, "$1")), plural(n, _t("plural|use"))].filter(Boolean).join(" · ") }), body, mine, uses));
     this.pageEl.scrollTop = 0;
     ownHelps(this.view.plugin, id, x, (path, at) => this.view.go({ kind: "doc", path, at })).then((e) => { if (e && live()) mine.replaceWith(e); }).catch((e) => console.error("Library: own dictionaries", e));
-    const found = await this.lib.wordUses(id);
+    const read = spanishBible(this.bibles) || "prime", { tag } = BIBLE.get(read) || HOME, found = await this.lib.wordUses(id, read);
     if (!live()) return;
     const by = new Map();
     for (const u of found) by.set(u.as, (by.get(u.as) || 0) + 1);
@@ -683,19 +685,19 @@ class Reader {
         const last = hits[hits.length - 1];
         if (last && last.book === u.book && last.chapter === u.chapter && last.v === u.v) last.spans = [...last.spans, ...u.spans]; else hits.push({ ...u });
       }
-      const count = nf.format(used.length) + (hits.length < used.length ? ` in ${plural(hits.length, "verse")}` : "");
+      const count = nf.format(used.length) + (hits.length < used.length ? _t(" in {0}", plural(hits.length, _t("plural|verse"))) : "");
       bars.replaceChildren(...ways.slice(0, wide ? 200 : 8).map(([k, c]) => h("button.lib-way", { type: "button", "aria-pressed": String(pick === k), onclick: () => { pick = pick === k ? null : k; cap = 50; draw(); } }, h("span", { text: k }), h("i", { style: `width:${Math.max(2, (c / top) * 100).toFixed(1)}%` }), h("b", { text: nf.format(c) }))),
-        !wide && ways.length > 8 ? h("button.lib-more", { type: "button", text: `Show ${nf.format(ways.length - 8)} more`, onclick: () => { wide = true; draw(); } }) : "",
-        none ? h("p.lib-ways-none", { text: `${plural(none, "use")} not tied to a single ${HOME.tag} word` }) : "");
-      list.replaceChildren(h("h3.lib-h", { text: `${pick === null ? (inBook === null ? "Every use" : "Uses") : `Translated “${pick}”`}${inBook === null ? "" : ` in ${bookName(inBook)}`}: ${count}` }),
-        ...hits.slice(0, cap).map((u) => h("button.lib-use", { type: "button", "data-at": `${u.book} ${u.chapter} ${u.v}`, onclick: (e) => (Keymap.isModEvent(e) || !u.v || this.view.fronts().length < 2 ? this.view.go({ kind: "bible", book: u.book, chapter: u.chapter, from: u.v, to: u.v }, { newTab: Keymap.isModEvent(e) }) : this.view.goToUse(u)) }, h("b", { text: u.v ? refText({ ...u, from: u.v, to: u.v }) : `${bookName(u.book)} ${u.chapter}, title` }), h("span", null, boldAt(u.text, u.spans)))),
-        hits.length > cap ? h("button.lib-more", { type: "button", text: `Show ${nf.format(Math.min(200, hits.length - cap))} more`, onclick: () => { cap += 200; draw(); } }) : "");
+        !wide && ways.length > 8 ? h("button.lib-more", { type: "button", text: _t("Show {0} more", nf.format(ways.length - 8)), onclick: () => { wide = true; draw(); } }) : "",
+        none ? h("p.lib-ways-none", { text: _t("{0} not tied to a single {1} word", plural(none, _t("plural|use")), tag) }) : "");
+      list.replaceChildren(h("h3.lib-h", { text: `${pick === null ? (inBook === null ? _t("Every use") : _t("Uses")) : _t("Translated “{0}”", pick)}${inBook === null ? "" : _t(" in {0}", wholeBook(inBook))}: ${count}` }),
+        ...hits.slice(0, cap).map((u) => h("button.lib-use", { type: "button", "data-at": `${u.book} ${u.chapter} ${u.v}`, onclick: (e) => (Keymap.isModEvent(e) || !u.v || this.view.fronts().length < 2 ? this.view.go({ kind: "bible", book: u.book, chapter: u.chapter, from: u.v, to: u.v }, { newTab: Keymap.isModEvent(e) }) : this.view.goToUse(u)) }, h("b", { text: u.v ? refText({ ...u, from: u.v, to: u.v }) : _t("{0} {1}, title", bookName(u.book), u.chapter) }), h("span", null, boldAt(u.text, u.spans)))),
+        hits.length > cap ? h("button.lib-more", { type: "button", text: _t("Show {0} more", nf.format(Math.min(200, hits.length - cap))), onclick: () => { cap += 200; draw(); } }) : "");
       this.atUse?.();
     };
     draw();
     stepEl.replaceWith(this.useSteps(found, () => list));
     const chart = this.useChart(found, id, (b) => { inBook = b; cap = 50; draw(); });
-    uses.replaceChildren(chart, ...(ways.length ? [h("h3.lib-h", { text: `How the ${HOME.tag} translates it` }), bars] : []), list);
+    uses.replaceChildren(chart, ...(ways.length ? [h("h3.lib-h", { text: _t("How the {0} translates it", tag) }), bars] : []), list);
   }
 
   // ------------------------------------------------------------ books and notes
@@ -703,9 +705,9 @@ class Reader {
   docBar(p, ...second) {
     const d = this.lib.describe(p.path), work = this.workHere(p);
     this.sayEl = h("span.lib-say", { "aria-live": "polite" });
-    this.crumbEl = h("button.lib-crumb", { type: "button", title: "Contents", onclick: () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }) });
+    this.crumbEl = h("button.lib-crumb", { type: "button", title: _t("Contents"), onclick: () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }) });
     // One box: a passage goes to where the book treats it; any other words are searched for.
-    const box = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": "Find a passage or words in this book", placeholder: "Passage or words" });
+    const box = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": _t("Find a passage or words in this book"), placeholder: _t("Passage or words") });
     box.value = p.kind === "find" ? p.q : "";
     box.addEventListener("focus", () => box.select());
     box.addEventListener("keydown", async (e) => {
@@ -715,26 +717,26 @@ class Reader {
       const { ref } = parseQuery(q);
       if (ref && !ref.bare) {
         const hit = await this.lib.placeIn(work, ref);
-        if (!hit) return void new Notice(`This book doesn't cite ${bookName(ref.book)} ${ref.chapter}.`);
+        if (!hit) return void new Notice(_t("This book doesn't cite {0} {1}.", bookName(ref.book), ref.chapter));
         await this.go({ kind: "doc", path: hit.path, at: hit.at });
-        this.sayEl.textContent = `At ${refText(hit.ref)}`;
+        this.sayEl.textContent = _t("At {0}", refText(hit.ref));
       } else await this.go({ kind: "find", path: this.place.path, q });
       this.pageEl.focus();
     });
     const kept = () => this.opts.pins.includes(d.work), pin = () => { this.opts.pins = kept() ? this.opts.pins.filter((x) => x !== d.work) : [...this.opts.pins, d.work]; this.view.plugin.keep(); this.view.refreshStart(); };
-    const place = p.path.startsWith("/") ? false : PDF.test(p.path) ? ["Open the PDF at this page", "file-text", async () => this.view.openNote(`${p.path}#page=${Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : ["Open the note in Obsidian", "file-symlink", () => this.view.openNote(p.path)];
-    const theirs = p.live ? ["The Christian Open Library's copy", "landmark", () => this.go({ kind: "live", ref: p.live.ref, work: p.live.work, first: /00000$/.test(p.live.ref) })] : false;
+    const place = p.path.startsWith("/") ? false : PDF.test(p.path) ? [_t("Open the PDF at this page"), "file-text", async () => this.view.openNote(`${p.path}#page=${Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
+    const theirs = p.live ? [_t("The Christian Open Library's copy"), "landmark", () => this.go({ kind: "live", ref: p.live.ref, work: p.live.work, first: /00000$/.test(p.live.ref) })] : false;
     if (p.kind !== "doc") this.crumbEl = null;
     this.frame({
       lead: [cover(this), box], trail: this.bookTrail(d.title, [d.author, d.date, d.flag].filter(Boolean).join(", ")),
       parts: {
-        Read: [...second, this.stepTool("Section", "Previous heading", "Next heading", (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", "Contents", () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
-          this.infoTool(() => [h("b", { text: d.title }), h("p", { text: [d.author, d.date].filter(Boolean).join(", ") || "No writer given" }), h("p", { text: p.path.startsWith("/") ? "Your own copy, in a folder outside this vault." : "Your own copy, in this vault." }), h("p.lib-info-p", { text: p.path }), place && h("button.lib-more", { type: "button", text: place[0], onclick: place[2] }), theirs && h("button.lib-more", { type: "button", text: theirs[0], onclick: theirs[2] })])],
-        Search: this.searchTools("Words in this book", "Words in this book", (q) => this.go({ kind: "find", path: this.place.path, q })),
+        Read: [...second, this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
+          this.infoTool(() => [h("b", { text: d.title }), h("p", { text: [d.author, d.date].filter(Boolean).join(", ") || _t("No writer given") }), h("p", { text: p.path.startsWith("/") ? _t("Your own copy, in a folder outside this vault.") : _t("Your own copy, in this vault.") }), h("p.lib-info-p", { text: p.path }), place && h("button.lib-more", { type: "button", text: place[0], onclick: place[2] }), theirs && h("button.lib-more", { type: "button", text: theirs[0], onclick: theirs[2] })])],
+        Search: this.searchTools(_t("Words in this book"), _t("Words in this book"), (q) => this.go({ kind: "find", path: this.place.path, q })),
         Display: this.displayTools(),
       },
       where: () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }),
-      more: () => [["Copy quote with its source", "quote", () => this.copying.copyQuote()], [kept() ? "Take out of the sidebar" : "Keep in the sidebar", "pin", pin], theirs, place],
+      more: () => [[_t("Copy quote with its source"), "quote", () => this.copying.copyQuote()], [kept() ? _t("Take out of the sidebar") : _t("Keep in the sidebar"), "pin", pin], theirs, place],
     });
     this.heads = null;
     const id = this.showing;
@@ -776,7 +778,7 @@ class Reader {
     for (let k = n, level = 9; k >= 0 && level > 1 && trail.length < 3; k--) if (this.heads[k].level < level) { trail.unshift(this.heads[k].text); level = this.heads[k].level; }
     const title = `${plain(this.lib.describe(this.place.path).title)} `, words = trail.filter((x) => !title.startsWith(`${plain(x)} `)); // the title is above already
     this.place.head = words[words.length - 1] || "";
-    this.crumbEl.textContent = [parts.length > 1 ? `Part ${i + 1} of ${parts.length}` : "", ...words].filter(Boolean).join(" › ");
+    this.crumbEl.textContent = [parts.length > 1 ? _t("Part {0} of {1}", i + 1, parts.length) : "", ...words].filter(Boolean).join(" › ");
     this.crumbEl.hidden = !this.crumbEl.textContent;
   }
   async stepHeading(d) {
@@ -796,7 +798,7 @@ class Reader {
     const least = Math.min(9, ...heads.map((x) => x.level));
     this.heads = heads;
     const now = p.from === undefined ? -1 : this.headingAt(p.from);
-    this.pageEl.replaceChildren(h("div.lib-toc", null, heads.length ? heads.map((x, i) => h("button", { type: "button", style: `--in:${Math.min(3, x.level - least)}`, "aria-current": i === now ? "true" : null, text: x.text, onclick: () => this.go({ kind: "doc", path: x.path, at: x.at }) })) : h("p.lib-empty", { text: "This one has no headings." })));
+    this.pageEl.replaceChildren(h("div.lib-toc", null, heads.length ? heads.map((x, i) => h("button", { type: "button", style: `--in:${Math.min(3, x.level - least)}`, "aria-current": i === now ? "true" : null, text: x.text, onclick: () => this.go({ kind: "doc", path: x.path, at: x.at }) })) : h("p.lib-empty", { text: _t("This one has no headings.") })));
     this.pageEl.scrollTop = 0;
     this.pageEl.querySelector('[aria-current="true"]')?.scrollIntoView({ block: "center" });
   }
@@ -805,18 +807,18 @@ class Reader {
   async showFind(p, live) {
     this.docBar(p);
     let terms = parseTerms(p.q);
-    this.pageEl.replaceChildren(h("p.lib-empty", { text: "Searching this book…" }));
+    this.pageEl.replaceChildren(h("p.lib-empty", { text: _t("Searching this book…") }));
     const work = this.workHere(p);
     let hits = terms.length ? await this.lib.searchIn(work, terms) : [];
     if (!hits.length && terms.length) { terms = openEnded(terms); hits = await this.lib.searchIn(work, terms); }
     const heads = await this.lib.headingsOf(work);
     if (!live()) return;
-    const under = (x) => heads.findLast((y) => y.path === x.path && y.at <= x.at)?.text || (x.part ? `Part ${x.part}` : "");
+    const under = (x) => heads.findLast((y) => y.path === x.path && y.at <= x.at)?.text || (x.part ? _t("Part {0}", x.part) : "");
     let cap = 100;
     const list = h("div.lib-found-list");
-    const draw = () => list.replaceChildren(h("h3.lib-h", { text: hits.length ? `“${p.q}”: ${plural(hits.length, "place")}${hits.length >= 2000 ? " or more" : ""}` : `“${p.q}” isn't in this book.` }),
+    const draw = () => list.replaceChildren(h("h3.lib-h", { text: hits.length ? `“${p.q}”: ${plural(hits.length, _t("plural|place"))}${hits.length >= 2000 ? _t(" or more") : ""}` : _t("“{0}” isn't in this book.", p.q) }),
       ...hits.slice(0, cap).map((x) => h("button.lib-r", { type: "button", onclick: () => this.go({ kind: "doc", path: x.path, at: x.at, hits: hits.filter((y) => y.path === x.path), terms }) }, h("span.lib-r-m", { text: under(x) }), h("p", null, marked(x.snippet, terms)))),
-      hits.length > cap ? h("button.lib-more", { type: "button", text: `Show ${nf.format(Math.min(200, hits.length - cap))} more`, onclick: () => { cap += 200; draw(); } }) : "");
+      hits.length > cap ? h("button.lib-more", { type: "button", text: _t("Show {0} more", nf.format(Math.min(200, hits.length - cap))), onclick: () => { cap += 200; draw(); } }) : "");
     draw();
     this.pageEl.replaceChildren(list);
     this.pageEl.scrollTop = 0;
@@ -833,7 +835,7 @@ class Reader {
     }
     const count = h("span.lib-count");
     const step = (n) => { cur = (cur + n + hits.length) % hits.length; return showAt(hits[cur].at); };
-    const d = this.docBar(p, hits.length > 1 ? h("div.lib-steps", null, iconButton("chevron-up", "Previous match", () => step(-1)), count, iconButton("chevron-down", "Next match", () => step(1))) : "");
+    const d = this.docBar(p, hits.length > 1 ? h("div.lib-steps", null, iconButton("chevron-up", _t("Previous match"), () => step(-1)), count, iconButton("chevron-down", _t("Next match"), () => step(1))) : "");
     if (this.counted !== d.work) { this.counted = d.work; this.opts.opened[d.work] = (this.opts.opened[d.work] || 0) + 1; } // once, not each time the page is drawn anew
 
     this.owner?.unload(); const owner = (this.owner = Component ? new Component() : null); owner?.load(); // what other plugins put on this page stops when the page is left
@@ -860,14 +862,14 @@ class Reader {
     };
     let lo = 0, hi = 0, more = false;
     const paint = () => { this.ranges = findRanges(page, terms, p.ref); this.view.paint(); return this.ranges; };
-    const earlier = h("button.lib-more", { type: "button", text: "Show earlier pages" });
+    const earlier = h("button.lib-more", { type: "button", text: _t("Show earlier pages") });
     earlier.addEventListener("click", async () => { if (more) return; more = true; try { const a = cutBack(Math.max(from, lo - CHUNK)), el = await render(a, lo), was = this.pageEl.scrollHeight; lo = a; this.docFrom = Math.min(this.docFrom, lo); earlier.after(el); this.pageEl.scrollTop += this.pageEl.scrollHeight - was; earlier.hidden = lo <= from; paint(); } finally { more = false; } });
     // The rest of the book arrives as you read down to it.
     const extend = async () => {
       if (hi >= text.length || more || !live()) return;
       more = true;
       const a = hi, b = cutOn(hi + CHUNK); let el;
-      try { el = await render(a, b); } catch (e) { console.error("Library: part of a book not drawn", e); el = h("p.lib-empty", { text: "This part couldn't be shown." }); }
+      try { el = await render(a, b); } catch (e) { console.error("Library: part of a book not drawn", e); el = h("p.lib-empty", { text: _t("This part couldn't be shown.") }); }
       more = false;
       if (!live() || hi !== a) return;
       hi = b;
@@ -877,13 +879,13 @@ class Reader {
     };
     // At the end of one part of a long book, the next is one click away.
     const parts = this.workHere(p).parts, after = parts[parts.findIndex((x) => x.path === p.path) + 1];
-    const onward = h("button.lib-more", { type: "button", hidden: true, text: after ? `Go on to part ${after.part}` : "", onclick: () => this.go({ kind: "doc", path: after.path, at: 0 }) });
+    const onward = h("button.lib-more", { type: "button", hidden: true, text: after ? _t("Go on to part {0}", after.part) : "", onclick: () => this.go({ kind: "doc", path: after.path, at: 0 }) });
     const near = () => this.pageEl.clientHeight > 0 && this.pageEl.scrollHeight - this.pageEl.scrollTop - this.pageEl.clientHeight < 1500;
     this.pageEl.onscroll = () => { if (live() && this.place.kind === "doc" && near()) extend(); };
     let asked = 0;
     const showAt = async (at) => {
       const id = ++asked;
-      if (hits.length > 1) count.textContent = `${cur + 1} of ${nf.format(hits.length)}`;
+      if (hits.length > 1) count.textContent = _t("{0} of {1}", cur + 1, nf.format(hits.length));
       const note = notes.holding(at), mid = cutBack(note ? notes.markOf(note) : at);
       lo = cutBack(Math.max(from, mid - 2500)); hi = cutOn(mid + CHUNK);
       const before = mid > lo ? await render(lo, mid) : null, here = await render(mid, hi, ".lib-here");
@@ -961,7 +963,7 @@ class Pane {
     const v = this.view, last = v.panes[v.panes.length - 1] === this;
     this.strip.replaceChildren(
       ...this.readers.map((r) => {
-        const el = h("div.lib-t", { role: "tab", tabindex: "0", draggable: String(!onPhone()), "aria-selected": String(r === this.cur), title: r.title }, cover(r), h("span", { text: r.title }), r.isLinked() ? h("i.lib-set", { title: "Moves together with your Bible" }, icon("link")) : "", iconButton("x", `Close ${r.title}`, (e) => { e.stopPropagation(); this.close(r); }));
+        const el = h("div.lib-t", { role: "tab", tabindex: "0", draggable: String(!onPhone()), "aria-selected": String(r === this.cur), title: r.title }, cover(r), h("span", { text: r.title }), r.isLinked() ? h("i.lib-set", { title: _t("Moves together with your Bible") }, icon("link")) : "", iconButton("x", _t("Close {0}", r.title), (e) => { e.stopPropagation(); this.close(r); }));
         el.reader = r;
         el.addEventListener("click", () => this.show(r));
         el.addEventListener("keydown", (e) => { if (e.target === el && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); this.show(r); } });
@@ -970,8 +972,8 @@ class Pane {
         el.addEventListener("dragend", () => { v.dragged = null; });
         return el;
       }),
-      iconButton("plus", "New tab", () => { this.show(this.add({ place: { kind: "contents" } })); }, ".lib-plus"),
-      last ? iconButton("columns-2", v.panes.length > 1 ? "Back to one page" : "Two pages side by side", () => v.split(v.panes.length < 2), ".lib-split") : "");
+      iconButton("plus", _t("New tab"), () => { this.show(this.add({ place: { kind: "contents" } })); }, ".lib-plus"),
+      last ? iconButton("columns-2", v.panes.length > 1 ? _t("Back to one page") : _t("Two pages side by side"), () => v.split(v.panes.length < 2), ".lib-split") : "");
   }
 }
 
@@ -1007,14 +1009,14 @@ class LibraryView extends ItemView {
     const root = this.contentEl;
     root.empty ? root.empty() : (root.textContent = "");
     root.classList.add("lib-root");
-    this.input = h("input.lib-q", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": "Search the library", placeholder: "Passage, words or book" });
-    this.clearBtn = iconButton("x", "Clear search", () => { this.setQuery(""); this.input.focus(); }, ".lib-clear");
+    this.input = h("input.lib-q", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": _t("Search the library"), placeholder: _t("Passage, words or book") });
+    this.clearBtn = iconButton("x", _t("Clear search"), () => { this.setQuery(""); this.input.focus(); }, ".lib-clear");
     this.tabsEl = h("div.lib-tabs", { role: "tablist" });
     this.listEl = h("div.lib-list", { role: "listbox" });
     this.statusEl = h("div.lib-status", { "aria-live": "polite" });
-    const box = h("label.lib-box", { title: "Passage, words or book", onclick: () => { if (this.opts.hideSide) { this.toggleSide(); this.input.focus(); } } }, h("i.lib-badge", null, icon("search")), h("span.lib-box-in", null, this.input, this.clearBtn));
+    const box = h("label.lib-box", { title: _t("Passage, words or book"), onclick: () => { if (this.opts.hideSide) { this.toggleSide(); this.input.focus(); } } }, h("i.lib-badge", null, icon("search")), h("span.lib-box-in", null, this.input, this.clearBtn));
     this.sideEl = h("aside.lib-side", null, onPhone() ? box : h("div.lib-side-top", null, box, (this.sideBtn = iconButton("chevrons-left", "", () => this.toggleSide(), ".lib-side-btn"))), this.tabsEl, this.listEl, this.statusEl, onPhone() ? "" : this.footEl());
-    if (onPhone()) this.sideEl.prepend(iconButton("x", "Close the menu", () => root.classList.add("lib-reading"), ".lib-side-x"));
+    if (onPhone()) this.sideEl.prepend(iconButton("x", _t("Close the menu"), () => root.classList.add("lib-reading"), ".lib-side-x"));
     this.panesEl = h("main.lib-panes");
     this.popEl = h("div.lib-pop", { hidden: true, role: "tooltip" });
     root.append(this.sideEl, this.divider((x, box) => this.dragSide(x - box.left, box.width), ".lib-grip-side"), this.panesEl, this.popEl);
@@ -1134,7 +1136,7 @@ class LibraryView extends ItemView {
     const lead = this.reader?.place?.kind === "bible" ? this.reader : this.leader(), ref = lead && spotOf(lead.place);
     const hit = ref && w.on?.has(ref.book) ? await this.lib.placeIn(w, ref) : null, left = this.opts.left[w.key], was = !hit && left && w.parts.some((x) => x.path === left[0]);
     await this.go({ kind: "doc", path: hit?.path || (was ? left[0] : w.parts[0].path), at: hit?.at || (was ? left[1] : 0) }, { newTab: mod });
-    if (hit && this.reader.sayEl) this.reader.sayEl.textContent = `At ${refText(hit.ref)}`;
+    if (hit && this.reader.sayEl) this.reader.sayEl.textContent = _t("At {0}", refText(hit.ref));
   }
   back() { return this.reader.back(); }
   again() { for (const r of this.readers()) r.bibles = (r.wished || r.bibles).filter((b) => BIBLE.has(b)); for (const r of this.readers()) if (!r.bibles.length) r.bibles = ["prime"]; for (const r of this.readers()) if (r.place) { const p = r.saved()?.place || r.place; if (r.el.hidden) { r.showing++; r.todo = p; r.pageEl.onscroll = null; } else r.go(r.place, { keep: true }); } this.refreshStart(); } // a tab behind another waits until it is shown
@@ -1181,7 +1183,7 @@ class LibraryView extends ItemView {
     if (room > 960) this.opts.side = Math.round(Math.max(240, Math.min(room * 0.5, w)));
     else this.opts.sideIn = Math.round(Math.max(190, Math.min(room * 0.5, w))); // in a narrow window it has a width of its own
   }
-  nameSide() { this.sideBtn?.setAttribute("aria-label", this.smallSide() ? "Show the names" : "Show only the icons"); }
+  nameSide() { this.sideBtn?.setAttribute("aria-label", this.smallSide() ? _t("Show the names") : _t("Show only the icons")); }
   showSide() { this.contentEl.classList.remove("lib-reading"); if (this.opts.hideSide) this.toggleSide(); }
   resize(d) { this.opts.size = Math.max(14, Math.min(28, this.opts.size + d)); this.plugin.keep(); this.applyLook(); }
   smallSide() { return !!this.opts.hideSide && !onPhone(); } // the menu as a row of pictures
@@ -1243,15 +1245,15 @@ class LibraryView extends ItemView {
   }
 
   showStatus() {
-    const p = this.lib.progress || this.plugin.pdfs?.progress, what = this.lib.progress ? EDITION.mine.replace("my", "your") : "your PDFs", { getting, missed, linking } = this.plugin;
+    const p = this.lib.progress || this.plugin.pdfs?.progress, what = this.lib.progress ? yours(EDITION.mine) : _t("your PDFs"), { getting, missed, linking } = this.plugin;
     this.statusEl.replaceChildren(getting ? h("div.lib-busy", { text: getting })
-      : missed ? h("span", null, "The Greek and Hebrew didn't arrive. ", h("button.lib-more", { type: "button", text: "Try again", onclick: missed }))
+      : missed ? h("span", null, _t("The Greek and Hebrew didn't arrive. "), h("button.lib-more", { type: "button", text: _t("Try again"), onclick: missed }))
       : p
-      ? h("div.lib-progress", null, h("span", { text: `Reading ${what}: ${nf.format(p.done)} of ${nf.format(p.of)}` }), h("i", { style: `width:${((p.done / p.of) * 100).toFixed(1)}%` }))
+      ? h("div.lib-progress", null, h("span", { text: _t("Reading {0}: {1} of {2}", what, nf.format(p.done), nf.format(p.of)) }), h("i", { style: `width:${((p.done / p.of) * 100).toFixed(1)}%` }))
       : linking ? h("div.lib-busy", { text: linking })
       : !EDITION.vaultFirst || this.lib.recs.size ? "" // nothing to report
-      : this.lib.busy !== false ? h("span", { text: "Getting ready" })
-      : h("span", null, "Nothing to search yet. ", h("button.lib-more", { type: "button", text: "Add a folder", onclick: () => pick(this.plugin, true) })));
+      : this.lib.busy !== false ? h("span", { text: _t("Getting ready") })
+      : h("span", null, _t("Nothing to search yet. "), h("button.lib-more", { type: "button", text: _t("Add a folder"), onclick: () => pick(this.plugin, true) })));
   }
 
   // ------------------------------------------------------------ keyboard and results list
@@ -1291,7 +1293,9 @@ class LibraryView extends ItemView {
   }
 
   search() {
-    const raw = this.input.value.trim(), id = ++this.run, live = () => id === this.run;
+    const raw = this.input.value.trim(), speak = LANGUAGE_ASKED.exec(raw);
+    if (speak) { this.input.value = ""; languageLink(this.plugin, { to: speak[1].toLowerCase() }); return this.search(); }
+    const id = ++this.run, live = () => id === this.run;
     this.shown = raw;
     this.clearBtn.hidden = !raw;
     this.groups = new Map();
@@ -1330,7 +1334,7 @@ class LibraryView extends ItemView {
       this.wantsMeaning = this.lib.miyo() && q.terms.length > 0 && !q.tail;
       this.draw();
       if (this.meaningNext && this.wantsMeaning) this.meaning();
-    })().catch((e) => { this.waiting = false; console.error("Library search failed", e); if (live()) this.listEl.append(h("p.lib-empty", { text: "The search stopped with an error. Try it again, or rebuild the index in the plugin's settings." })); });
+    })().catch((e) => { this.waiting = false; console.error("Library search failed", e); if (live()) this.listEl.append(h("p.lib-empty", { text: _t("The search stopped with an error. Try it again, or rebuild the index in the plugin's settings.") })); });
     return { first, done };
   }
 
@@ -1341,7 +1345,7 @@ class LibraryView extends ItemView {
   goRows(q) {
     const lead = this.reader?.place?.kind === "bible" ? this.reader : this.leader();
     return quickItems(this.lib, q, lead?.place, this.localBibles()).filter((x) => !x.wide).map((x) => this.goRow(x.ic, x.title, x.note, (mod) => x.run(this, mod), x.extra))
-      .concat(q.ref && !q.terms.length && !q.ref.bare ? [this.goRow("compass", "Passage guide", "", (mod) => this.guide("passage", q.ref, mod), { leaves: true }), this.goRow("feather", "Old writers", "", (mod) => this.writers(q.ref, mod), { leaves: true })] : []);
+      .concat(q.ref && !q.terms.length && !q.ref.bare ? [this.goRow("compass", _t("Passage guide"), "", (mod) => this.guide("passage", q.ref, mod), { leaves: true }), this.goRow("feather", _t("Old writers"), "", (mod) => this.writers(q.ref, mod), { leaves: true })] : []);
   }
   goRow(ic, title, note, open, extra) {
     const el = h(`div.lib-go${extra?.stack && note ? ".lib-go2" : ""}`, { title }, icon(ic), h("span.lib-go-t", { text: title }), h("span.lib-go-n", { text: note }));
@@ -1359,17 +1363,17 @@ class LibraryView extends ItemView {
   }
   drawNow() {
     const keep = this.rows?.[this.at]?.key, top = this.listEl.scrollTop, g = this.groups, terms = this.query.terms;
-    const tabs = [["all", "All", null]], defs = [], on = this.query.ref && !this.query.ref.bare ? this.query.ref : this.query.tail, books = on ? this.shelfOn(on) : [];
+    const tabs = [["all", _t("view|All"), null]], defs = [], on = this.query.ref && !this.query.ref.bare ? this.query.ref : this.query.tail, books = on ? this.shelfOn(on) : [];
     const bible = g.get("bible");
-    if (bible) defs.push(["bible", "Scripture", bible]);
+    if (bible) defs.push(["bible", _t("Scripture"), bible]);
     for (const s of this.lib.groups()) if (g.has(s.id)) defs.push([s.id, s.label, g.get(s.id), s.short]);
-    if (g.has("meaning")) defs.push(["meaning", "Similar in meaning: my notes", g.get("meaning"), "Similar notes"]);
-    if (g.has("meaningBooks")) defs.push(["meaningBooks", "Similar in meaning: books", g.get("meaningBooks"), "Similar books"]);
+    if (g.has("meaning")) defs.push(["meaning", _t("Similar in meaning: my notes"), g.get("meaning"), _t("Similar notes")]);
+    if (g.has("meaningBooks")) defs.push(["meaningBooks", _t("Similar in meaning: books"), g.get("meaningBooks"), _t("Similar books")]);
     for (const [id, label, x, short] of defs) if (x.total || id === this.tab) tabs.push([id, short || label, x.total, x.capped]);
-    const said = tabs.map(([, label, n, capped]) => `${n === null ? "Everything" : label}${n === null ? "" : ` (${nf.format(n || 0)}${capped ? "+" : ""})`}`), was = this.tabsEl.firstChild;
+    const said = tabs.map(([, label, n, capped]) => `${n === null ? _t("Everything") : label}${n === null ? "" : ` (${nf.format(n || 0)}${capped ? "+" : ""})`}`), was = this.tabsEl.firstChild;
     if (tabs.length < 2) this.tabsEl.replaceChildren();
     else if (!was || was.dataset.said !== said.join()) { // left alone while it says the same, so an open list stays open
-      const s = h("select.lib-pick", { "aria-label": "What to show", "data-said": said.join() }, tabs.map(([id], i) => h("option", { value: id, text: said[i] })));
+      const s = h("select.lib-pick", { "aria-label": _t("What to show"), "data-said": said.join() }, tabs.map(([id], i) => h("option", { value: id, text: said[i] })));
       s.addEventListener("change", () => { this.tab = s.value; this.at = -1; this.listEl.scrollTop = 0; this.drawNow(); });
       this.tabsEl.replaceChildren(s);
     }
@@ -1380,8 +1384,8 @@ class LibraryView extends ItemView {
     if (this.tab === "all") (g.get("go")?.rows || []).forEach((r, i) => out.push(add(r, `go${i}`)));
     if (this.tab === "all" && books.length) {
       const all = this.more.has("shelf");
-      out.push(h("h3.lib-h", { text: `Commentary on ${bookName(on.book)} ${on.chapter}` }), ...books.slice(0, all ? 400 : 4).map((x, i) => add(this.bookRow(x, on), `shelf${i}`)));
-      if (books.length > 4 && !all) out.push(h("button.lib-more", { type: "button", text: `Show ${books.length - 4} more`, onclick: () => { this.more.add("shelf"); this.drawNow(); } }));
+      out.push(h("h3.lib-h", { text: _t("Commentary on {0} {1}", bookName(on.book), on.chapter) }), ...books.slice(0, all ? 400 : 4).map((x, i) => add(this.bookRow(x, on), `shelf${i}`)));
+      if (books.length > 4 && !all) out.push(h("button.lib-more", { type: "button", text: _t("Show {0} more", books.length - 4), onclick: () => { this.more.add("shelf"); this.drawNow(); } }));
     }
     let found = this.rows.length;
     for (const [id, label, x] of defs) {
@@ -1394,15 +1398,15 @@ class LibraryView extends ItemView {
       if (id === "bible" && this.tab === id && x.all.length > 1) out.push(this.withinPick(x));
       const show = this.tab === "all" && id !== "bible" && !this.more.has(id) ? varied(x.hits, cap) : x.hits.slice(0, cap);
       show.forEach((hit) => out.push(add(id === "bible" ? this.verseRow(hit, terms, x.bible) : this.docRow(hit), `${id}|${hit.path || refText(hit)}`)));
-      if (x.hits.length > cap) out.push(h("button.lib-more", { type: "button", text: `Show ${nf.format(Math.min(400, x.hits.length) - cap)} more`, onclick: () => { this.more.add(id); this.drawNow(); } }));
+      if (x.hits.length > cap) out.push(h("button.lib-more", { type: "button", text: _t("Show {0} more", nf.format(Math.min(400, x.hits.length) - cap)), onclick: () => { this.more.add(id); this.drawNow(); } }));
     }
     if (this.tab === "all" && !on && this.query.terms.length && !this.waiting) { // more by that name than the few above
       const n = this.plugin.catalog.count(this.shown);
-      if (n > 5) out.push(h("button.lib-more", { type: "button", text: `All ${nf.format(n)} books by that name`, onclick: () => this.go({ kind: "library", q: this.shown }) }));
+      if (n > 5) out.push(h("button.lib-more", { type: "button", text: _t("All {0} books by that name", nf.format(n)), onclick: () => this.go({ kind: "library", q: this.shown }) }));
     }
-    if (this.wantsMeaning && this.tab === "all") out.push(h("button.lib-meaning", { type: "button", onclick: () => this.meaning() }, icon("sparkles"), h("span", null, h("b", { text: "Search by meaning" }), " for half-remembered quotes")));
-    if (!found && !this.waiting) out.unshift(h("p.lib-empty", { text: this.query.tail || this.query.ref ? `Nothing in ${EDITION.mine.replace("my", "your")} cites this passage.` : !this.query.terms.length ? "Nothing found." : `No passage has these words close together. Try fewer words${this.lib.miyo() ? ", or search by meaning" : ""}.` }));
-    else if (this.waiting && ![...g.values()].some((x) => x.busy)) out.push(h("p.lib-empty", { text: "Searching…" }));
+    if (this.wantsMeaning && this.tab === "all") out.push(h("button.lib-meaning", { type: "button", onclick: () => this.meaning() }, icon("sparkles"), h("span", null, h("b", { text: _t("Search by meaning") }), _t(" for half-remembered quotes"))));
+    if (!found && !this.waiting) out.unshift(h("p.lib-empty", { text: this.query.tail || this.query.ref ? _t("Nothing in {0} cites this passage.", yours(EDITION.mine)) : !this.query.terms.length ? _t("Nothing found.") : _t("No passage has these words close together. Try fewer words{0}.", this.lib.miyo() ? _t(", or search by meaning") : "") }));
+    else if (this.waiting && ![...g.values()].some((x) => x.busy)) out.push(h("p.lib-empty", { text: _t("Searching…") }));
     this.listEl.replaceChildren(...out);
     this.listEl.scrollTop = top;
     const i = keep ? this.rows.findIndex((r) => r.key === keep) : -1;
@@ -1413,8 +1417,8 @@ class LibraryView extends ItemView {
   withinPick(x) {
     const by = new Map(), nt = x.all.filter((y) => isNT(y.book)).length, opt = (value, text, n) => h("option", { value, text: `${text} (${nf.format(n)})` });
     for (const y of x.all) by.set(y.book, (by.get(y.book) || 0) + 1);
-    const s = h("select.lib-pick.lib-within", { "aria-label": "Where to look" }, opt("", "Whole Bible", x.all.length), nt && nt < x.all.length ? [opt("ot", "Old Testament", x.all.length - nt), opt("nt", "New Testament", nt)] : "",
-      by.size > 1 ? h("optgroup", { label: "Books" }, [...by].map(([b, n]) => opt(String(b), bookName(b), n))) : "");
+    const s = h("select.lib-pick.lib-within", { "aria-label": _t("Where to look") }, opt("", _t("Whole Bible"), x.all.length), nt && nt < x.all.length ? [opt("ot", _t("Old Testament"), x.all.length - nt), opt("nt", _t("New Testament"), nt)] : "",
+      by.size > 1 ? h("optgroup", { label: _t("view|Books") }, [...by].map(([b, n]) => opt(String(b), wholeBook(b), n))) : "");
     s.value = this.within;
     s.addEventListener("change", () => {
       const w = (this.within = s.value);
@@ -1428,7 +1432,7 @@ class LibraryView extends ItemView {
       (mod) => { this.remember(); this.go({ kind: "bible", book: hit.book, chapter: hit.chapter, from: hit.from, to: hit.to }, { newTab: mod }); });
   }
   docRow(d) {
-    const meta = [d.author, d.part ? `Part ${d.part}` : "", dayText(d.date)].filter(Boolean).join(" · ");
+    const meta = [d.author, d.part ? _t("Part {0}", d.part) : "", dayText(d.date)].filter(Boolean).join(" · ");
     const terms = d.terms, line = h("p", null, marked(d.snippet, terms));
     if (d.unread) this.readLater(d, line);
     return this.row(h("div.lib-r", null, h("div.lib-r-t", null, h("b", { text: d.title })), meta || d.flag ? h("div.lib-r-m", null, meta, d.flag ? h("em", { text: d.flag }) : null) : null, line),
@@ -1442,7 +1446,7 @@ class LibraryView extends ItemView {
   }
   refreshStart() { if (!this.shown && this.listEl) this.drawStart(); }
   passageRow(ic, x, here) {
-    return this.goRow(ic, x.title, [x.author, x.part ? `Part ${x.part}` : "", dayText(x.date)].filter(Boolean).join(" · "), async (mod) => {
+    return this.goRow(ic, x.title, [x.author, x.part ? _t("Part {0}", x.part) : "", dayText(x.date)].filter(Boolean).join(" · "), async (mod) => {
       const w = this.lib.workOf(x.path), hit = w && (await this.lib.placeIn({ ...w, parts: w.parts.filter((p) => p.path === x.path) }, { book: here.book, chapter: here.chapter, from: 0, to: 0 }));
       return this.go({ kind: "doc", path: x.path, at: hit ? hit.at : 0 }, { newTab: mod });
     }, { stack: true });
@@ -1450,7 +1454,7 @@ class LibraryView extends ItemView {
 }
 
 let uid = 0;
-const dayText = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || "") ? new Date(`${d}T12:00`).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }) : d || "");
+const dayText = (d) => (/^\d{4}-\d\d-\d\d$/.test(d || "") ? new Date(`${d}T12:00`).toLocaleDateString(LANG === "es" ? "es" : [], { year: "numeric", month: "short", day: "numeric" }) : d || "");
 const noteOf = (a) => a.closest(".lib-chunk")?.querySelector(`[id="${CSS.escape(a.getAttribute("href").slice(1))}"]`); // from a mark to its note, and back
 const spotOf = (p) => { const v = p.from || p.at || 1; return { book: p.book, chapter: p.chapter, from: v, to: v }; };
 const refOf = (el) => { const [book, chapter, from, to] = el.dataset.r.split(" ").map(Number); return { book, chapter, from, to }; };
@@ -1557,8 +1561,8 @@ class LibraryPlugin extends Plugin {
     this.lib = new Library(this);
     oneBsb();
     this.registerView(VIEW, (leaf) => new LibraryView(leaf, this));
-    this.addRibbonIcon("library", "Open Library", () => this.open());
-    this.addCommand({ id: "open", name: "Open", callback: () => this.open() });
+    this.addRibbonIcon("library", _t("Open Library"), () => this.open());
+    this.addCommand({ id: "open", name: _t("Open"), callback: () => this.open() });
     addCopyCommand(this);
     this.addSettingTab(new LibrarySettings(this.app, this));
     setUpMyBibles(this); setUpPdfs(this);
@@ -1571,8 +1575,8 @@ class LibraryPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("quit", (tasks) => tasks.add(() => Promise.resolve(this.keepLast()))));
     this.saved = JSON.parse(JSON.stringify(this.data)); // with what the parts above filled in, which nobody chose here
     this.app.workspace.onLayoutReady(() => { // Obsidian has listed the vault's files by now, not before
-      this.findBibles().then(() => { const t = setTimeout(() => this.highlights.first(), 15000); this.register(() => clearTimeout(t)); return meetBibles(this); }).catch((e) => console.error("Library: Bibles not checked", e));
-      this.lib.start().catch((e) => { console.error("Library: indexing failed", e); new Notice("Library couldn't finish reading your notes. Try Rebuild in its settings."); });
+      this.findBibles().then(() => { const t = setTimeout(() => this.highlights.first(), 15000); this.register(() => clearTimeout(t)); if (LANG === "es" && this.lib.has("study")) getStudy(this); return meetBibles(this); }).catch((e) => console.error("Library: Bibles not checked", e));
+      this.lib.start().catch((e) => { console.error("Library: indexing failed", e); new Notice(_t("Library couldn't finish reading your notes. Try Rebuild in its settings.")); });
       const soon = (f, was) => { if (!f || !(sourceOf(f.path) || (typeof was === "string" && sourceOf(was)))) return; clearTimeout(this.soon); this.soon = setTimeout(() => this.lib.refresh(), 3000); };
       for (const ev of ["create", "modify", "delete"]) this.registerEvent(this.app.vault.on(ev, soon));
       this.registerEvent(this.app.vault.on("rename", (f, was) => { this.moved(was, f.path); soon(f, was); }));
@@ -1583,7 +1587,7 @@ class LibraryPlugin extends Plugin {
     const there = async (name) => (await this.app.vault.adapter.exists(this.lib.asset(name)).catch(() => false)), gone = [];
     const bibles = new Set();
     for (const b of ALL_BIBLES) if (!b.orig && b !== HOME && (await there(`bibles/${b.id}.json`))) bibles.add(b.id);
-    const study = await there("words/lexicon.json");
+    const study = await there("words/lexicon.json"); this.lib.spanishHere = await there("spanish/lexicon.json");
     // Someone's own Bibles stand before the Greek and Hebrew.
     for (let i = ALL_BIBLES.length - 1; i >= 0; i--) if (ALL_BIBLES[i].own) ALL_BIBLES.splice(i, 1);
     const mine = []; for (const x of this.data.myBibles || []) if (await there(`bibles/${x.id}.json`)) mine.push({ id: x.id, name: x.name, tag: x.tag, own: true, lang: x.lang || "" });
@@ -1647,7 +1651,8 @@ class LibrarySettings extends PluginSettingTab {
   display() {
     const el = this.containerEl, lib = this.plugin.lib;
     el.empty();
-    new Setting(el).setName("Setup guide").setDesc("Your Bible, the library, your own books and how it opens, one step at a time.").addButton((b) => b.setButtonText("Open").onClick(() => openGuide(this.plugin)));
+    new Setting(el).setName(_t("Setup guide")).setDesc(_t("Your Bible, the library, your own books and how it opens, one step at a time.")).addButton((b) => b.setButtonText(_t("Open")).onClick(() => openGuide(this.plugin)));
+    languageSetting(el, this.plugin);
     liveSettings(el, this);
     bibleSettings(el, this);
     myBibleSettings(el, this);
@@ -1657,10 +1662,10 @@ class LibrarySettings extends PluginSettingTab {
     notesSettings(el, this);
     linkSettings(el, this);
     shelfSettings(el, this);
-    new Setting(el).setName("Index").setDesc(`${nf.format(lib.recs.size)} files. It updates by itself; rebuild it only if a search seems to miss something.`)
-      .addButton((b) => b.setButtonText("Rebuild").onClick(async () => { b.setDisabled(true); await lib.rebuild(); this.display(); }));
-    new Setting(el).setName("Credits").setDesc(EDITION.credits);
-    new Setting(el).setName("Recent searches").addButton((b) => b.setButtonText("Clear").onClick(() => { this.plugin.data.recent = []; this.plugin.keep(); new Notice("Recent searches cleared"); }));
+    new Setting(el).setName(_t("Index")).setDesc(_t("{0} files. It updates by itself; rebuild it only if a search seems to miss something.", nf.format(lib.recs.size)))
+      .addButton((b) => b.setButtonText(_t("Rebuild")).onClick(async () => { b.setDisabled(true); await lib.rebuild(); this.display(); }));
+    new Setting(el).setName(_t("Credits")).setDesc(EDITION.credits);
+    new Setting(el).setName(_t("Recent searches")).addButton((b) => b.setButtonText(_t("Clear")).onClick(() => { this.plugin.data.recent = []; this.plugin.keep(); new Notice(_t("Recent searches cleared")); }));
   }
 }
 

@@ -50,6 +50,6 @@ def words(f):
     print('Hebrew words', sum(k[0] == 'H' for k in d), 'with a definition from Strong', sum(k[0] == 'H' and bool(x[4]) for k, x in d.items()))
     return json.dumps(d, ensure_ascii=False, separators=(',', ':')).encode()
 P['study'] = pack('study', [(f'words/{f}', words(f)) for f in sorted(os.listdir(WORDS + '/out'))] + [('xrefs.json', json.dumps(X, separators=(',', ':')).encode())])
-if 'const PACKS' in open(JS).read(): P.update({k: v for k, v in json.loads(open(JS).read()[len(HEAD):].rstrip().rstrip(';')).items() if k == 'photo'})
+if 'const PACKS' in open(JS).read(): P.update({k: v for k, v in json.loads(open(JS).read()[len(HEAD):].rstrip().rstrip(';')).items() if k in ('photo', 'spanish')})
 keep(P, JS)
 print({k: round(v['size'] / 1e6, 2) for k, v in P.items()})

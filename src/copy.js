@@ -5,8 +5,8 @@
 const { Menu, Modal } = require("obsidian");
 const winNow = () => (typeof activeWindow !== "undefined" && activeWindow) || window; // a tab can stand in a window of its own
 
-const COPY_LAYOUTS = [["run", "Running text"], ["lines", "One verse per line"], ["printed", "As printed"]];
-const COPY_REFS = [["after", "After"], ["before", "Before"], ["none", "None"]];
+const COPY_LAYOUTS = [["run", _t("Running text")], ["lines", _t("One verse per line")], ["printed", _t("As printed")]];
+const COPY_REFS = [["after", _t("After")], ["before", _t("Before")], ["none", _t("None")]];
 const COPY_DEFAULTS = { layout: "run", ref: "after", numbers: true, heads: false, notes: false };
 const copyOpts = (data) => ({ ...COPY_DEFAULTS, ...data.copy });
 const uncode = (x) => ({ book: Math.floor(x / 1e6), chapter: Math.floor(x / 1000) % 1000, v: x % 1000 });
@@ -15,7 +15,7 @@ const escHtml = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;",
 const escMd = (s) => String(s ?? "").replace(/[\\*_[\]<>`~$]/g, "\\$&").replace(/<%/g, "<\\%").replace(/%%/g, "\\%\\%").replace(/==/g, "\\=\\=").replace(/^([ \t]*)([-+=|#])/gm, "$1\\$2").replace(/^([ \t]*\d{1,9})([.)])(?=\s|$)/gm, "$1\\$2").replace(/(\s)#(?=[\p{L}\p{N}_/-])/gu, "$1\\#");
 const yamlText = (s) => JSON.stringify(String(s ?? "")).replace(/<%/g, "<\\u0025"); // a value at the top of a note
 const safeUrl = (u) => (/^https:\/\/[^\s<>"'`\\]+$/.test(u || "") ? u.replace(/[()[\]]/g, (c) => `%${c.charCodeAt(0).toString(16)}`) : "");
-const copyTag = (id, b) => (BIBLE.get(id).orig ? (b > 38 ? "Greek" : "Hebrew") : BIBLE.get(id).tag);
+const copyTag = (id, b) => (BIBLE.get(id).orig ? (b > 38 ? _t("Greek") : _t("Hebrew")) : BIBLE.get(id).tag);
 
 // Every verse from one to another, across chapters and books.
 function versesBetween(prime, a, z) {
@@ -184,7 +184,7 @@ function writeRun(blocks, run, id, how, notes) {
       const first = how.numbers && !one ? 1 : 0;
       html.push(`<table><tbody>${rows.map((r) => `<tr>${r.map((s, i) => `<td${i === first ? attr : ""}>${escHtml(s)}</td>`).join("")}</tr>`).join("")}</tbody></table>`);
       text.push(rows.map((r) => r.join("\t")).join("\n"));
-      const names = [...(first ? ["Verse"] : []), a.book > 38 ? "Greek" : "Hebrew", "Sounds like", "Meaning", "Form"], row = (r) => `| ${r.map((s) => s.replace(/\|/g, "\\|")).join(" | ")} |`;
+      const names = [...(first ? [_t("Verse")] : []), a.book > 38 ? _t("Greek") : _t("Hebrew"), _t("Sounds like"), _t("Meaning"), _t("Form")], row = (r) => `| ${r.map((s) => s.replace(/\|/g, "\\|")).join(" | ")} |`;
       md.push([row(names), row(names.map(() => "---")), ...rows.map(row)].join("\n"));
       continue;
     }
@@ -233,17 +233,17 @@ const asQuote = (md) => md.split("\n").map((l) => (l ? `> ${l}` : ">")).join("\n
 async function putOnClipboard(out, kind, what) {
   if (onTouch() && kind !== "add") return handOver(out, kind, what);
   out = await out;
-  if (!out) return void new Notice("There is nothing here to copy.");
+  if (!out) return void new Notice(_t("There is nothing here to copy."));
   if (kind === "add") return OpenNote.add(out.note);
   try {
     if (kind === "rich") await navigator.clipboard.write([new ClipboardItem({ "text/html": new Blob([out.html], { type: "text/html" }), "text/plain": new Blob([out.text], { type: "text/plain" }) })]);
     else await navigator.clipboard.writeText(out[kind]);
-    new Notice(`Copied ${what}${{ rich: "", text: " as plain text", note: " for a note" }[kind]}`);
-  } catch (e) { console.error("Library: copy", e); new Notice("Couldn't copy. Click the page and try again."); }
+    new Notice(_t("Copied {0}{1}", what, { rich: "", text: _t(" as plain text"), note: _t(" for a note") }[kind]));
+  } catch (e) { console.error("Library: copy", e); new Notice(_t("Couldn't copy. Click the page and try again.")); }
 }
 
 // Only a quote's length of a library book goes into a note, a canvas or a question.
-const tooLong = (x) => x.live && x.text.split(/\s+/).length > LIVE_MAX.words && (new Notice(`That's longer than a quote. Choose up to ${LIVE_MAX.words} words.`), true);
+const tooLong = (x) => x.live && x.text.split(/\s+/).length > LIVE_MAX.words && (new Notice(_t("That's longer than a quote. Choose up to {0} words.", LIVE_MAX.words)), true);
 
 // ------------------------------------------------------------ choosing and copying in one tab
 
@@ -307,7 +307,7 @@ class Copying {
   }
   tag() { const x = this.runs[0]; return x ? copyTag(this.version(), uncode(x.lo).book) : ""; }
   async copyVerses(kind, id = this.version(), runs = this.runs) {
-    if (!runs.length) return void new Notice("Choose a verse first.");
+    if (!runs.length) return void new Notice(_t("Choose a verse first."));
     await putOnClipboard(compose(this.lib, [id], runs, this.how), kind, `${runsText(runs)}, ${copyTag(id, uncode(runs[0].lo).book)}`);
   }
   options(runs = this.runs, id = this.version()) { new CopyModal(this.reader.app, this.reader.view.plugin, { runs, ids: [id] }).open(); }
@@ -316,12 +316,12 @@ class Copying {
   addButton(kind) {
     const file = OpenNote.file();
     if (!file) return "";
-    return h("button.lib-btn.lib-add", { type: "button", title: `Put this at the end of ${file.basename}`, onclick: () => { this.hideBar(); kind(); } }, "Add to ", h("span", { text: `“${file.basename}”` }));
+    return h("button.lib-btn.lib-add", { type: "button", title: _t("Put this at the end of {0}", file.basename), onclick: () => { this.hideBar(); kind(); } }, _t("Add to "), h("span", { text: `“${file.basename}”` }));
   }
   trayButtons() {
     const b = (text, title, onclick) => h("button.lib-btn", { type: "button", text, title, onclick });
-    return [b(this.reader.bibles.length > 1 ? `Copy ${this.tag()}` : "Copy", "Formatted text (Cmd+C)", () => this.copyVerses("rich")), EDITION.plain ? b("Copy plain", "Unformatted text", () => this.copyVerses("text")) : "", this.addButton(() => this.copyVerses("add")),
-      iconButton("ellipsis", "More ways to copy", (e) => this.verseMenu(e))];
+    return [b(this.reader.bibles.length > 1 ? _t("Copy {0}", this.tag()) : _t("Copy"), _t("Formatted text (Cmd+C)"), () => this.copyVerses("rich")), EDITION.plain ? b(_t("Copy plain"), _t("Unformatted text"), () => this.copyVerses("text")) : "", this.addButton(() => this.copyVerses("add")),
+      iconButton("ellipsis", _t("More ways to copy"), (e) => this.verseMenu(e))];
   }
 
   // ---- words dragged over
@@ -373,7 +373,7 @@ class Copying {
   chosenOut(c, withRef = !c.few) { return compose(this.lib, [c.id], c.runs, withRef ? this.how : { ...this.how, ref: "none", notes: false, heads: false }, c.cut); }
   async copyChosen(kind, c = this.chosen(), withRef = !c?.few) {
     if (!c) return;
-    await putOnClipboard(this.chosenOut(c, withRef), kind, c.few ? "your selection" : `${runsText(c.runs)}, ${copyTag(c.id, uncode(c.runs[0].lo).book)}`);
+    await putOnClipboard(this.chosenOut(c, withRef), kind, c.few ? _t("your selection") : `${runsText(c.runs)}, ${copyTag(c.id, uncode(c.runs[0].lo).book)}`);
   }
 
   // ---- books and notes
@@ -398,17 +398,17 @@ class Copying {
   quoteOut(bareWords = false) {
     const { reader } = this, b = reader.place?.kind === "live" ? reader.quoteFrom() : null, d = reader.place?.path ? reader.lib.describe(reader.place.path) : null, mine = this.chosenQuote(!bareWords);
     const q = mine || (reader.spot ? this.cleaned(reader.spot.cloneNode(true)) : null);
-    if (!q?.text) return void new Notice("Select the words you want first.");
+    if (!q?.text) return void new Notice(_t("Select the words you want first."));
     if (!/^<(p|h\d|ul|ol|blockquote|div|table)\b/i.test(q.html)) q.html = `<p>${q.html}</p>`;
     let out = { html: q.html, text: q.text, note: asQuote(escMd(q.text)) };
     if (d && !bareWords) {
-      const part = d.part ? `, part ${d.part}` : "", by = [d.author, d.title].filter(Boolean).join(", ") + part;
+      const part = d.part ? _t(", part {0}", d.part) : "", by = [d.author, d.title].filter(Boolean).join(", ") + part;
       const { app } = reader, f = d.path.startsWith("/") ? null : app.vault.getAbstractFileByPath(d.path), link = f ? ` ([[${app.metadataCache.fileToLinktext?.(f, "", true) || d.path.split("/").pop().replace(/\.md$/, "")}]])` : "";
       out = { html: `${out.html}<p>— ${d.author ? `${escHtml(d.author)}, ` : ""}<i>${escHtml(d.title)}</i>${part}</p>`, text: `${out.text}\n\n— ${by}`, note: `${out.note}\n>\n> — ${escMd(by)}${link}` };
     }
-    if (b && !bareWords) out = { html: `${out.html}<p>— ${escHtml(reader.quoteBy(b))}${b.scan ? `, <a href="${escHtml(b.scan)}">printed page</a>` : ""}</p>`, text: `${out.text}\n\n— ${reader.quoteBy(b)}`, note: reader.quoteNote(q.text, b) };
+    if (b && !bareWords) out = { html: `${out.html}<p>— ${escHtml(reader.quoteBy(b))}${b.scan ? _t(", <a href=\"{0}\">printed page</a>", escHtml(b.scan)) : ""}</p>`, text: `${out.text}\n\n— ${reader.quoteBy(b)}`, note: reader.quoteNote(q.text, b) };
     const by = b ? reader.quoteBy(b) : d ? [d.author, d.title].filter(Boolean).join(", ") : "";
-    return { out, text: q.text, by, live: !!b, said: `${mine ? "your selection" : "the paragraph"}${(d || b) && !bareWords ? " with its source" : ""}` };
+    return { out, text: q.text, by, live: !!b, said: `${mine ? _t("your selection") : _t("the paragraph")}${(d || b) && !bareWords ? _t(" with its source") : ""}` };
   }
   async copyQuote(kind = "rich", bareWords = false) {
     const x = this.quoteOut(bareWords);
@@ -555,10 +555,10 @@ class CopyModal extends Modal {
   onOpen() {
     const el = this.contentEl;
     this.modalEl?.classList.add("lib-copy-modal");
-    this.titleEl?.setText?.("Copy Bible verses");
+    this.titleEl?.setText?.(_t("Copy Bible verses"));
     el.classList.add("lib-root", "lib-copy");
     const how = () => copyOpts(this.plugin.data), set = (k, v) => { this.plugin.data.copy = { ...how(), [k]: v }; this.plugin.keep(); draw(); };
-    this.box = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": "Passage", placeholder: "Romans 8:28-39" });
+    this.box = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": _t("Passage"), placeholder: _t("Romans 8:28-39") });
     this.box.value = runsText(this.runs);
     this.box.addEventListener("input", () => { clearTimeout(this.typing); this.typing = setTimeout(() => { this.typing = null; this.read(); }, 200); });
     this.box.addEventListener("keydown", async (e) => { if (e.key !== "Enter") return; e.preventDefault(); await this.ready(); this.take("rich"); });
@@ -566,16 +566,16 @@ class CopyModal extends Modal {
     const chip = (text, on, onclick) => h("button.lib-chip", { type: "button", "aria-pressed": String(on), text, onclick });
     const draw = () => {
       const o = how();
-      versions.replaceChildren(...BIBLES.map((b) => chip(b.id === "orig" ? "Greek/Hebrew" : b.tag, this.ids.includes(b.id), () => { const next = this.ids.includes(b.id) ? this.ids.filter((x) => x !== b.id) : [...this.ids, b.id]; if (next.length) this.ids = next; draw(); })));
+      versions.replaceChildren(...BIBLES.map((b) => chip(b.id === "orig" ? _t("Greek/Hebrew") : b.tag, this.ids.includes(b.id), () => { const next = this.ids.includes(b.id) ? this.ids.filter((x) => x !== b.id) : [...this.ids, b.id]; if (next.length) this.ids = next; draw(); })));
       layouts.replaceChildren(...COPY_LAYOUTS.map(([k, t]) => chip(t, o.layout === k, () => set("layout", k))));
       refs.replaceChildren(...COPY_REFS.map(([k, t]) => chip(t, o.ref === k, () => set("ref", k))));
-      checks.replaceChildren(...[["numbers", "Verse numbers"], ["heads", "Headings"], ["notes", "Footnotes"]].map(([k, t]) => chip(t, o[k], () => set(k, !o[k]))));
+      checks.replaceChildren(...[["numbers", _t("Verse numbers")], ["heads", _t("Headings")], ["notes", _t("Footnotes")]].map(([k, t]) => chip(t, o[k], () => set(k, !o[k]))));
       return (this.drawn = this.preview());
     };
     this.view = h("div.lib-copy-view", { "aria-live": "polite", tabindex: "0" });
     const go = (text, kind, main) => h(`button.lib-btn${main ? ".lib-main" : ""}`, { type: "button", text, onclick: () => this.take(kind) });
-    this.acts = h("div.lib-copy-acts", null, this.editor ? go("Insert in note", "insert") : "", go("Copy for a note", "note"), go("Copy plain", "text"), go("Copy", "rich", true));
-    el.replaceChildren(this.box, h("div.lib-copy-grid", null, h("span", { text: "Version" }), versions, h("span", { text: "Layout" }), layouts, h("span", { text: "Reference" }), refs, h("span", { text: "Include" }), checks), this.view, this.acts);
+    this.acts = h("div.lib-copy-acts", null, this.editor ? go(_t("Insert in note"), "insert") : "", go(_t("Copy for a note"), "note"), go(_t("Copy plain"), "text"), go(_t("Copy"), "rich", true));
+    el.replaceChildren(this.box, h("div.lib-copy-grid", null, h("span", { text: _t("Version") }), versions, h("span", { text: _t("Layout") }), layouts, h("span", { text: _t("copy|Reference") }), refs, h("span", { text: _t("Include") }), checks), this.view, this.acts);
     draw();
     if (!onTouch()) setTimeout(() => { this.box.focus(); this.box.select(); }, 30); // a keyboard on the screen would cover the preview
   }
@@ -598,7 +598,7 @@ class CopyModal extends Modal {
     this.out = out;
     this.acts.querySelectorAll("button").forEach((b) => { b.disabled = !out; });
     if (out) this.view.innerHTML = out.html; // our own markup, with every word escaped
-    else this.view.replaceChildren(h("p.lib-empty", { text: this.box.value.trim() ? "Type a passage, such as Romans 8:28-39 or Romans 8:28, 31-32; 9:1." : "Type a passage to see it here." }));
+    else this.view.replaceChildren(h("p.lib-empty", { text: this.box.value.trim() ? _t("Type a passage, such as Romans 8:28-39 or Romans 8:28, 31-32; 9:1.") : _t("Type a passage to see it here.") }));
   }
   // What stands in the window once everything typed and pressed in it has been answered.
   async ready() {
@@ -607,7 +607,7 @@ class CopyModal extends Modal {
     return this.out;
   }
   async take(kind) {
-    const what = () => `${runsText(this.runs)}, ${this.ids.map((i) => copyTag(i, uncode(this.runs[0].lo).book)).join(" and ")}`;
+    const what = () => `${runsText(this.runs)}, ${this.ids.map((i) => copyTag(i, uncode(this.runs[0].lo).book)).join(_t(" and "))}`;
     if (onTouch() && kind !== "insert") { await putOnClipboard(this.ready(), kind, what); return this.close(); } // asked for while the press is being answered
     if (!(await this.ready())) return;
     if (kind === "insert") { this.editor.replaceSelection(this.out.note); this.close(); return; }
@@ -620,7 +620,7 @@ class CopyModal extends Modal {
 const openRuns = (p) => [{ lo: code(p.book, p.chapter, p.from || p.at || 1), hi: code(p.book, p.chapter, p.to || p.at || 1) }];
 // Works from anywhere in Obsidian, with the Library open or not. Give it a hotkey in Obsidian's settings.
 function addCopyCommand(plugin) {
-  plugin.addCommand({ id: "copy-verses", name: "Copy Bible verses", callback: () => {
+  plugin.addCommand({ id: "copy-verses", name: _t("Copy Bible verses"), callback: () => {
     const view = plugin.app.workspace.getLeavesOfType(VIEW)[0]?.view, c = view?.reader?.copying, bible = view?.leader && (view.reader?.place?.kind === "bible" ? view.reader : view.leader()), editor = plugin.app.workspace.activeEditor?.editor;
     new CopyModal(plugin.app, plugin, { runs: c?.codes.size ? c.runs : bible ? openRuns(bible.place) : [], ids: [c?.codes.size ? c.version() : bible?.bibles[0] || "prime"], editor }).open();
   } });

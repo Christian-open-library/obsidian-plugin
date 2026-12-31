@@ -26,8 +26,8 @@ function sourceOf(path) {
 }
 // The whole vault is read but for what the reader leaves out, and a folder's name tells what is in it.
 const LEFT = new Set();
-const PRIVATE_NAME = /(?:^|\/)(?:[^/]*[^/a-z])?(?:privates?|confidentials?|journals?|journaling|diary|diaries|meetings?|counsell?ing|pastoral[ _-]*care)(?![a-z])[^/]*\//i; // what is likely to be private is left out until it is added
-const privateName = (path) => /(?:^|\/)(?:_?templates?|\.trash)\//i.test(path) || PRIVATE_NAME.test(path.replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ")); // MeetingNotes too
+const PRIVATE_NAME = /(?:^|\/)(?:[^/]*[^/a-z])?(?:privates?|confidentials?|journals?|journaling|diary|diaries|meetings?|counsell?ing|pastoral[ _-]*care|privad[oa]s?|confidencial(?:es)?|reuni[oó]n(?:es)?|consejer[ií]a|(?:cuidado|atenci[oó]n)[ _-]*pastoral)(?![a-z])[^/]*\/|(?:^|\/)(?:mis?[ _-]+)?diarios?(?![a-z])[^/]*\//i; // what is likely to be private is left out until it is added
+const privateName = (path) => /(?:^|\/)(?:_?templates?|_?plantillas?|\.trash)\//i.test(path) || PRIVATE_NAME.test(path.replace(/(\p{Ll})(?=\p{Lu})/gu, "$1 ")); // MeetingNotes too
 const privateInside = (path) => { const i = path.indexOf("/"); return i > 0 && (privateName(path.slice(i + 1)) || isPrivate(path)); }; // in a folder somebody chose, apart from that folder's own name
 // The nearest folder with a choice of its own decides: added or left out. Below an added one, the names count again.
 const leftOut = (path) => {
@@ -39,7 +39,7 @@ const leftOut = (path) => {
 const KIND = new Map();
 function kindOf(path) {
   const dir = path.slice(0, path.lastIndexOf("/") + 1);
-  if (!KIND.has(dir)) KIND.set(dir, /sermon|preach|homil|teaching|devotional/i.test(dir) ? "sermons" : /quot|illustration/i.test(dir) ? "quotes" : /bible stud|study notes|class|lecture|course|seminar/i.test(dir) ? "study" : /book|commentar|librar|theolog|patrist|church father|puritan|resource|reference|creed|confession|catechis/i.test(dir) ? "books" : "other");
+  if (!KIND.has(dir)) KIND.set(dir, /sermon|preach|homil|teaching|devotional|pr[eé]dica|ense[ñn]anza|devocional/i.test(dir) ? "sermons" : /quot|illustration|ilustraci|(?:^|[ /_-])citas?(?![a-z])/i.test(dir) ? "quotes" : /bible stud|study notes|class|lecture|course|seminar|estudios? b[ií]blic|apuntes|(?:clases?|cursos?)(?![a-z])/i.test(dir) ? "study" : /book|commentar|librar|theolog|patrist|church father|puritan|resource|reference|creed|confession|catechis|libros?(?![a-z])|comentari|bibliotec|teolog|patr[ií]stic|padres de la iglesia|recursos|referencia|credos?(?![a-z])|confesi[oó]n|catecismo/i.test(dir) ? "books" : "other");
   return KIND.get(dir);
 }
 
@@ -57,9 +57,9 @@ const BIBLES = [
   { id: "darby", name: "Darby Bible 1889", tag: "Darby" },
   { id: "douay", name: "Douay-Rheims Bible", tag: "Douay" },
   { id: "valera", name: "Reina-Valera 1909", tag: "RV1909", lang: "es" },
-  { id: "vulgate", name: "Latin Vulgate", tag: "Vulgate" },
-  { id: "orig", name: "Greek and Hebrew", tag: "Greek", orig: true },
-  { id: "inter", name: "Interlinear", tag: "Interlinear", orig: true },
+  { id: "vulgate", name: _t("Latin Vulgate"), tag: _t("library|Vulgate") },
+  { id: "orig", name: _t("Greek and Hebrew"), tag: _t("Greek"), orig: true },
+  { id: "inter", name: _t("Interlinear"), tag: _t("Interlinear"), orig: true },
 ];
 const ALL_BIBLES = [...BIBLES], BIBLE = new Map(), BIBLE_ALIAS = new Map();
 const SET = new Set(["bsb", "kjv", "asv"]); // the free Bibles that come with their paragraphs and headings
@@ -76,12 +76,14 @@ function oneBsb() {
   BIBLE_ALIAS.delete("prime");
 }
 // Every version on the list again, before the ones that aren't here are taken off.
+// For someone who reads the plugin in Spanish, the words beside a reference come from a Bible in Spanish, when one is here.
+const spanishBible = (first = []) => (LANG === "es" && [...first, ...BIBLES.map((b) => b.id)].find((id) => BIBLE.get(id)?.lang === "es" && !BIBLE.get(id).net)) || "";
 function allBibles() {
   BIBLES.splice(0, BIBLES.length, ...ALL_BIBLES);
   Object.assign(HOME, { name: HOME_NAME, tag: HOME_TAG, file: "" });
   BIBLE.clear(); BIBLE_ALIAS.clear();
   for (const b of ALL_BIBLES) { BIBLE.set(b.id, b); BIBLE_ALIAS.set(b.id, b.id); }
-  for (const [k, v] of [["gnv", "geneva"], ["berean", "bsb"], ["greek", "orig"], ["hebrew", "orig"], ["interlinear", "inter"], ["dra", "douay"], ["dr", "douay"], ["rheims", "douay"], ["latin", "vulgate"], ["dby", "darby"], ["rv1909", "valera"], ["rvr1909", "valera"], ["reina-valera", "valera"], ["spanish", "valera"]]) BIBLE_ALIAS.set(k, v);
+  for (const [k, v] of [["gnv", "geneva"], ["berean", "bsb"], ["greek", "orig"], ["hebrew", "orig"], ["interlinear", "inter"], ["dra", "douay"], ["dr", "douay"], ["rheims", "douay"], ["latin", "vulgate"], ["latina", "vulgate"], ["vulgata", "vulgate"], ["ginebra", "geneva"], ["griego", "orig"], ["hebreo", "orig"], ["interlineal", "inter"], ["dby", "darby"], ["rv1909", "valera"], ["rvr1909", "valera"], ["reina-valera", "valera"], ["spanish", "valera"]]) BIBLE_ALIAS.set(k, v);
 }
 allBibles();
 // Takes a version off every list when its text isn't on this computer.
@@ -114,10 +116,11 @@ const BOOKS = [
   ["2 John", "2jn 2jo", 1], ["3 John", "3jn 3jo", 1], ["Jude", "jud jd", 1], ["Revelation", "rev re rv revelations", 22],
 ];
 const SECTIONS = [
-  ["Law", 0, 4], ["History", 5, 16], ["Wisdom and poetry", 17, 21], ["Prophets", 22, 38],
-  ["Gospels and Acts", 39, 43], ["Letters of Paul", 44, 56], ["Other letters", 57, 64], ["Prophecy", 65, 65],
+  [_t("Law"), 0, 4], [_t("History"), 5, 16], [_t("Wisdom and poetry"), 17, 21], [_t("Prophets"), 22, 38],
+  [_t("Gospels and Acts"), 39, 43], [_t("Letters of Paul"), 44, 56], [_t("Other letters"), 57, 64], [_t("Prophecy"), 65, 65],
 ];
-const bookName = (b) => BOOKS[b][0];
+const bookName = (b) => (LANG === "es" ? ES_BOOKS[b] : BOOKS[b][0]), enName = (b) => BOOKS[b][0]; // enName is for what other programs read, and the library
+const wholeBook = (b) => (LANG === "es" && b === 18 ? "Salmos" : bookName(b)); // one of them is a Salmo, the book is Salmos
 const oneChapter = (b) => BOOKS[b][2] === 1;
 
 const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -165,14 +168,14 @@ function parseRef(q) {
   const book = findBook(m[1]);
   if (book < 0) return null;
   // A bare word is a reference only when it is the book's whole name.
-  if (!m[2]) return squash(m[1]) === squash(bookName(book)) || /^psalms$/i.test(m[1].trim()) || SPANISH_NAME.has(spanishKey(m[1])) ? { book, chapter: 1, from: 0, to: 0, bare: true } : null;
+  if (!m[2]) return squash(m[1]) === squash(enName(book)) || /^psalms$/i.test(m[1].trim()) || SPANISH_NAME.has(spanishKey(m[1])) ? { book, chapter: 1, from: 0, to: 0, bare: true } : null;
   let chapter = +m[2], from = m[3] ? +m[3] : 0, to = m[4] ? +m[4] : from;
   if (!from && oneChapter(book) && chapter > 1) { from = to = chapter; chapter = 1; }
   if (chapter < 1 || chapter > BOOKS[book][2]) return null;
   return { book, chapter, from, to: Math.max(from, to) };
 }
 
-const refText = (r) => `${bookName(r.book)} ${r.chapter}${r.from ? `:${r.from}${r.to > r.from ? `–${r.to}` : ""}` : ""}`;
+const refText = (r, name = bookName) => `${name(r.book)} ${r.chapter}${r.from ? `:${r.from}${r.to > r.from ? `–${r.to}` : ""}` : ""}`;
 
 // ---------------------------------------------------------------- word index
 
@@ -218,8 +221,15 @@ const BOOK_WORDS = new Map();
       else put(a, 0, i);
     }
   });
+  // In Spanish, notes name the books in Spanish too. A short form that is already another's stays with that one.
+  if (LANG === "es") for (const [a, i] of SPANISH) {
+    const m = /^([1-3])([a-z]+)$/.exec(a), e = (w) => BOOK_WORDS.get(hashWord(w));
+    if (m && !(e(m[2])?.num[m[1]] >= 0)) put(m[2], +m[1], i);
+    if (!(e(a)?.plain >= 0)) put(a, 0, i);
+  }
 }
-const ORDINAL = { 1: 1, 2: 2, 3: 3, i: 1, ii: 2, iii: 3, first: 1, second: 2, third: 3 };
+const ORDINAL = { 1: 1, 2: 2, 3: 3, i: 1, ii: 2, iii: 3, first: 1, second: 2, third: 3, ...(LANG === "es" ? { primera: 1, segunda: 2, tercera: 3 } : null) };
+const ES_BEFORE = /(primera|segunda|tercera)\s+(?:(?:carta|ep[ií]stola)\s+)?(?:de|a)\s+(?:(?:san\s+)?(?:pablo|pedro|juan)\s+a\s+)?(?:los\s+|san\s+)?$/i; // "Primera de Corintios 13"
 const ROMAN = { i: 1, v: 5, x: 10, l: 50, c: 100 };
 function roman(s) {
   let n = 0;
@@ -235,6 +245,7 @@ function readRef(hit, text, s, e, ps, pe, inName) {
   if (s - pe <= 2 && pe > 0) {
     const n = ORDINAL[text.slice(ps, pe).toLowerCase()];
     if (n && hit.num[n] >= 0) book = hit.num[n];
+    else if (LANG === "es" && hit.num.some((x) => x >= 0)) { const m = ES_BEFORE.exec(text.slice(Math.max(0, s - 50), s)), k = m && ORDINAL[m[1].toLowerCase()]; if (k && hit.num[k] >= 0) book = hit.num[k]; }
   }
   if (book < 0) return null;
   const re = inName ? CV_FILE : CV;
@@ -300,6 +311,14 @@ const TITLES = BOOKS.map(([name]) => {
   if (name === "Song of Solomon") return /\bSong of (?:Solomon|Songs)\b|\bCantic/;
   return new RegExp(`\\b${name}\\b(?! [A-Z][a-z])`);
 });
+// The same for a title in Spanish: "Comentario a la Primera Carta a los Corintios".
+const ES_NTH = { 1: "1|I|Primera", 2: "2|II|Segunda", 3: "3|III|Tercera" };
+const ES_TITLES = ES_BOOKS.map((name) => {
+  const bare = unaccented(name), m = /^([1-3]) (.+)$/.exec(bare);
+  if (m) return new RegExp(`\\b(?:${ES_NTH[m[1]]})\\b(?:,? (?:y )?(?:2|II|Segunda))?[^\\d:;]{0,45}?\\b${m[2]}\\b`, "i");
+  return name === "Salmo" ? /\bSalmos?\b|\bSalterio\b/i : name === "Cantares" ? /\bCantar(?:es)?\b/ : new RegExp(`\\b${bare}\\b(?! [A-Z][a-z])`);
+});
+const ES_PEOPLE = /^(?:Números|Josué|Jueces|Rut|Esdras|Nehemías|Ester|Job|Isaías|Jeremías|Ezequiel|Daniel|Oseas|Joel|Amós|Jonás|Miqueas|Zacarías|Malaquías|Mateo|Marcos|Lucas|Juan|Hechos|Romanos|Tito|Santiago|Judas)$/, ES_ABOUT = /evangelio|epistola|carta|comentario|exposicion|sermon|estudio|libro de|mensaje de|profeta/i;
 const ABOUT = /gospel|epistle|commentary|exposit|homilet|sermons? (?:up)?on|lectures|studies|book of|message of/i;
 const VOLUME = /\b((?:[1-3] )?[A-Z][a-z]+) ?(?:to|through|[-–—]) ?((?:[1-3] )?[A-Z][a-z]+)\b/g; // "Volume 3 (Matthew to John)"
 const bookNamed = (s) => BOOKS.findIndex(([name]) => name === s || (name === "Psalm" && s === "Psalms"));
@@ -308,7 +327,8 @@ function titleBooks(title) {
   title = title.replace(/\b(?:vol(?:ume|s?\.)?|part|book|no\.) ?\d+/gi, "");
   for (const m of title.matchAll(VOLUME)) { const a = bookNamed(m[1]), b = bookNamed(m[2]); if (a >= 0) for (let i = a; i <= b; i++) out.add(i); }
   BOOKS.forEach(([name], b) => { if (TITLES[b].test(title) && (!NAMESAKES.has(name) || ABOUT.test(title) || new RegExp(`${name} \\d`).test(title))) out.add(b); });
-  for (const b of [61, 62, 63]) if (out.has(b) && !/gospel/i.test(title)) out.delete(42); // "First John" is not John
+  if (LANG === "es") { const t = unaccented(title); ES_TITLES.forEach((re, b) => { if (re.test(t) && (!ES_PEOPLE.test(ES_BOOKS[b]) || ES_ABOUT.test(t) || new RegExp(`${unaccented(ES_BOOKS[b])} \\d`, "i").test(t))) out.add(b); }); }
+  for (const b of [61, 62, 63]) if (out.has(b) && !/gospel|evangelio/i.test(title)) out.delete(42); // "First John" is not John
   return out;
 }
 
@@ -344,8 +364,8 @@ function subjectOf(name, fm, rec) {
 const COMMENTS = /\bcommentar(?:y|ies)\b|\bcomentarios?\b|\bexposit(?:ion|ions|ory)\b|\bexpound\w*|\bexpositor'?s?\b|\bexegetical handbook\b|\bgnomon\b|\bannotations?\b|\bverse[- ]by[- ]verse\b|\bhomilies\b|\b(?:notes|lectures|sermons) (?:up)?on\b/i, ON_ALL = /\b(?:whole|holy|entire|complete|study) bible\b|\bbible (?:commentary|notes)\b|\b(?:commentary|notes) on the bible\b|\b(?:old|new) testaments?\b/i;
 const REVIEW = /\breviews?\b|\breseña\b/i, PAPERS = /\b(?:articles?|papers?|essays?|journals?|magazines?|clippings?|reviews?|blogs?|posts?|web ?clips?|read ?later|art[ií]culos?)\b/i; // a folder of these holds no books
 // "Romans", "Notes on the Gospel of John" or "Romans, week 3" has nothing in its name but the book of the Bible. "The Word in the Gospel of John" has.
-const PLAIN_NAME = /\b(?:the|a|an|my|our|on|in|of|to|for|by|from|and|book|books|gospel|epistles?|letters?|according|saint|st|apostle|paul|bible|study|studies|notes?|class|lectures?|lessons?|week|part|vol|volume|chapters?|overview|outline|introduction|intro|message|reading|commentary|exposition|prophet|prophecy|psalms?|first|second|third|i{1,3}|\d+)\b/g;
-const onlyNames = (title, b) => !plain(title).replace(new RegExp(`\\b${plain(bookName(b)).replace(/^\d /, "")}\\b`, "g"), " ").replace(PLAIN_NAME, " ").trim();
+const PLAIN_NAME = /\b(?:the|a|an|my|our|on|in|of|to|for|by|from|and|book|books|gospel|epistles?|letters?|according|saint|st|apostle|paul|bible|study|studies|notes?|class|lectures?|lessons?|week|part|vol|volume|chapters?|overview|outline|introduction|intro|message|reading|commentary|exposition|prophet|prophecy|psalms?|first|second|third|i{1,3}|el|la|los|las|de|del|al|en|sobre|para|por|mis?|libros?|evangelio|cartas?|epistolas?|segun|san|santiago|apostol|pablo|biblia|estudios?|notas?|clases?|lecciones|leccion|semana|parte|tomo|volumen|capitulos?|introduccion|bosquejo|mensaje|lectura|comentario|profeta|salmos?|primera?|segunda?|tercera?|\d+)\b/g;
+const onlyNames = (title, b) => ![enName(b), ES_BOOKS[b]].reduce((t, n) => t.replace(new RegExp(`\\b${plain(n).replace(/^\d /, "")}\\b`, "g"), " "), plain(title)).replace(PLAIN_NAME, " ").trim();
 
 // The chapters a text goes through, one passage after another, as a commentary does: headings that name their passage, or
 // numbered chapters and verses. Three headings in one book of the Bible are enough. Lines without a heading's mark, which may
@@ -373,7 +393,7 @@ const WHOLE = /^(?:(?:the )?(?:whole |holy )?bible|(?:the )?(?:old|new) testamen
 function booksIn(title, text) {
   const m = /^bible:[ \t]*(.*(?:\r?\n[ \t]*-[ \t].*)*)/m.exec(text.slice(0, bodyStart(text)));
   const said = m ? m[1].split(/[\n,[\]]/).map((x) => x.replace(/^\s*-\s|["']/g, "").trim()).filter((x) => x && !WHOLE.test(x)) : [];
-  const out = new Set(said.map((x) => ALIAS.get(squash(x)) ?? -1).filter((x) => x >= 0));
+  const out = new Set(said.map((x) => ALIAS.get(squash(x)) ?? (LANG === "es" ? findBook(x) : -1)).filter((x) => x >= 0));
   return out.size ? out : titleBooks(title);
 }
 
@@ -390,12 +410,12 @@ const ENDS = /[\dIVXLC][a-d]?[\s*_)\].,;:]*$/;
 const PASSAGE = /(?:(chap(?:ters?|s?\.)|psalms?)\s*)?(\d{1,3}|[IVXLC]{1,7}(?=[.:,\s]|$))(?:\s?([:.,])\s?(\d{1,3})[a-d]?)?(?:\s?[-–—]+\s?(?:chap(?:ters?|s?\.)\s*)?(?:(\d{1,3})\s?[:.]\s?)?(\d{1,3})[a-d]?)?((?:, ?\d{1,3}[a-d]?(?:[-–]\d{1,3})?)*)$/i;
 const FIRST = { i: 1, ii: 2, iii: 3, first: 1, second: 2, third: 3 };
 function endsInBook(s) {
-  const w = s.replace(/[\s:.,]+$/, "").split(/[\s([—–]+/);
+  const w = (LANG === "es" ? unaccented(s) : s).replace(/[\s:.,]+$/, "").split(/[\s([—–]+/);
   for (const k of [3, 2, 1]) {
     const x = w.slice(-k);
     if (x.length < k || !/^[A-Z1-3]/.test(x[0]) || !x.every((y) => /^[\w.]+$/.test(y))) continue;
     if (k > 1 && FIRST[x[0].toLowerCase()]) x[0] = String(FIRST[x[0].toLowerCase()]);
-    const key = squash(x.join("")), b = key.length > 2 ? ALIAS.get(key) : undefined;
+    const key = squash(x.join("")), b = key.length > 2 ? ALIAS.get(key) ?? (LANG === "es" ? SPANISH.get(key) : undefined) : undefined;
     if (b !== undefined) return { book: b, alone: w.filter(Boolean).length === k };
   }
   return null;
@@ -482,7 +502,7 @@ function inBits(m, x) {
   return true;
 }
 
-const READ = 6; // goes up when files need reading again
+const READ = LANG === "es" ? 6.5 : 6; // goes up when files need reading again. In Spanish more names of books are found, so the notes are read once more
 // far: a file outside the vault. There can be a gigabyte of them, so their words are kept as bits.
 function indexFile(name, text, far, on = booksIn(ownTitle(name), text)) {
   const words = new Set(), refs = new Set(), main = new Set();
@@ -510,7 +530,7 @@ const hasRange = (arr, lo, hi) => { const i = lowerBound(arr, lo); return i < ar
 
 const NO_MARKS = new RegExp(`[${DOTS}]`, "g"), NO_WORD = new RegExp(`[^a-z0-9${OTHERS}]+`, "g");
 const plain = (s) => s.normalize("NFD").replace(NO_MARKS, "").toLowerCase().replace(/ς/g, "σ").replace(NO_WORD, " ").trim();
-const STOP = new Set("a an and are as at be but by for from has have he her him his i in is it its me my not of on or our she so that the their them they this to was we were what when which who will with you your".split(" "));
+const STOP = new Set("a an and are as at be but by for from has have he her him his i in is it its me my not of on or our she so that the their them they this to was we were what when which who will with you your".split(" ").concat(LANG === "es" ? "el la los las un una unos unas de del y e o u que en al con por para su sus se lo le les es son fue mi tu no si como".split(" ") : []));
 
 function parseTerms(q) {
   const terms = [];
@@ -528,7 +548,7 @@ const NOT_HERE = /^(?:ESV|NIV|NASB|CSB|NLT|NKJV|NRSV|RSV|LSB|NET|MSG|AMP)$/i; //
 function parseQuery(raw) {
   const q = raw.trim();
   // "john 3:16 in greek" is "john 3:16 greek".
-  let words = q.replace(/\s+in\s+(?:the\s+)?([a-z]+)$/i, (m, w) => (BIBLE_ALIAS.has(w.toLowerCase()) ? ` ${w}` : m)).split(/\s+/).filter(Boolean);
+  let words = q.replace(/\s+(?:in|en)\s+(?:the\s+|el\s+|la\s+)?([a-z]+)$/i, (m, w) => (BIBLE_ALIAS.has(w.toLowerCase()) ? ` ${w}` : m)).split(/\s+/).filter(Boolean);
   const bibles = [];
   while (words.length && BIBLE_ALIAS.has(words[0].toLowerCase())) bibles.push(BIBLE_ALIAS.get(words.shift().toLowerCase()));
   while (words.length && BIBLE_ALIAS.has(words[words.length - 1].toLowerCase())) bibles.push(BIBLE_ALIAS.get(words.pop().toLowerCase()));
@@ -659,7 +679,7 @@ class Store {
   put(recs) { return this.run("readwrite", (s) => { recs.forEach((r) => s.put(r)); }); }
   drop(paths) { return this.run("readwrite", (s) => { paths.forEach((p) => s.delete(p)); }); }
   clear() { return this.run("readwrite", (s) => s.clear()); }
-  async remove() { const db = await this.db?.catch(() => null); this.open = () => Promise.reject(new Error("the index was cleared")); db?.close(); indexedDB.deleteDatabase(this.name); }
+  async remove() { const db = await this.db?.catch(() => null); this.open = () => Promise.reject(new Error(_t("the index was cleared"))); db?.close(); indexedDB.deleteDatabase(this.name); }
 }
 
 const pause = () => new Promise((r) => setTimeout(r, 0));
@@ -814,11 +834,11 @@ class Library {
     return { ...n, path, src, flag, date: fm && fm.date ? String(fm.date).replace(/^(\d{4}-\d\d-\d\d).*$/s, "$1") : "", about: fm && fm.description ? String(fm.description) : "", keys: fm && Array.isArray(fm.keywords) ? fm.keywords.join(" ") : "" };
   }
   async read(path) {
-    if (isPrivate(path)) throw new Error("this folder is private and the Library never opens it");
+    if (isPrivate(path)) throw new Error(_t("this folder is private and the Library never opens it"));
     if (path.startsWith("/")) return require("fs").promises.readFile(path, "utf8");
     if (NAMED.test(path) && !READABLE.test(path)) return this.plugin.pdfs.read(path);
     const f = this.app.vault.getAbstractFileByPath(path);
-    if (!f) throw new Error(`${path} is no longer in the vault`);
+    if (!f) throw new Error(_t("{0} is no longer in the vault", path));
     return this.app.vault.cachedRead(f);
   }
 
@@ -881,10 +901,24 @@ class Library {
   words(b) {
     const m = (this._words ??= new Map());
     let w = m.get(b);
-    if (w) m.delete(b); else w = this.app.vault.adapter.read(this.asset(`words/${String(b + 1).padStart(2, "0")}.json`)).then(JSON.parse);
+    if (w) m.delete(b); else w = this.app.vault.adapter.read(this.asset(`words/${String(b + 1).padStart(2, "0")}.json`)).then(JSON.parse).then((W) => this.wordsInSpanish(b, W));
     m.set(b, w);
     if (m.size > 6) m.delete(m.keys().next().value);
     return w;
+  }
+  // In Spanish the meanings of the words are laid over the English ones. A word that has none there keeps its English one.
+  async inSpanish(name) { return LANG === "es" && this.spanishHere !== false ? this.app.vault.adapter.read(this.asset(`spanish/${name}.json`)).then(JSON.parse).catch(() => null) : null; }
+  async wordsInSpanish(b, W) {
+    const S = await this.inSpanish(String(b + 1).padStart(2, "0")); if (!S) return W;
+    const g = [...S.g], kept = new Map(), english = (i) => { if (!kept.has(i)) kept.set(i, g.push(W.g[i]) - 1); return kept.get(i); };
+    const lay = (toks, s) => { const fits = s?.length === toks.length / 2; for (let i = 0; i < toks.length; i += 2) toks[i + 1] = fits && s[i / 2] >= 0 ? s[i / 2] : english(toks[i + 1]); };
+    W.c.forEach((vs, c) => vs.forEach((x, v) => lay(x[0], S.c[c]?.[v]))); for (const c in W.z || {}) lay(W.z[c], S.z?.[c]);
+    W.g = g; return W;
+  }
+  async lexiconInSpanish(L) {
+    const S = await this.inSpanish("lexicon"); if (!S) return L;
+    for (const [id, x] of Object.entries(L)) { const [means, entry] = S[id] || []; if (means) x[2] = means; x[4] = [entry, x[4] && _t("<i>In English:</i> {0}", x[4])].filter(Boolean).join("\n"); }
+    return L;
   }
   // Which original word stands behind each English one, for the Bibles that have that: chapters of verses, [word, original word, …].
   links(id) {
@@ -914,7 +948,7 @@ class Library {
     return out;
   }
   // id -> [word, spelling in English letters, meaning, part of speech, entry, shared id, uses]
-  lexicon() { return (this._lex ??= this.app.vault.adapter.read(this.asset("words/lexicon.json")).then((t) => (this.lex = JSON.parse(t)))); }
+  lexicon() { return (this._lex ??= this.app.vault.adapter.read(this.asset("words/lexicon.json")).then((t) => this.lexiconInSpanish(JSON.parse(t))).then((L) => (this.lex = L))); }
 
   // Greek or Hebrew words for what was typed: G5485, χάρις, charis, chesed, or an English meaning.
   findLemmas(q, max) {
@@ -925,7 +959,7 @@ class Library {
       for (const [id, x] of Object.entries(this.lex)) {
         if (seen.has(x[5])) continue;
         seen.add(x[5]);
-        this.lemmas.push({ id, x, orig: x[0].normalize("NFD").replace(/[^\u0370-\u03ff\u05d0-\u05ea]/g, "").toLowerCase(), say: spoken(x[1], id[0] === "H"), means: plain(x[2].replace(/^to /, "")) });
+        this.lemmas.push({ id, x, orig: x[0].normalize("NFD").replace(/[^\u0370-\u03ff\u05d0-\u05ea]/g, "").toLowerCase(), say: spoken(x[1], id[0] === "H"), means: (LANG === "es" ? x[2].split(", ") : [x[2].replace(/^to /, "")]).map(plain) });
       }
     }
     const num = /^([gh])0*(\d{1,4})[a-z]?$/i.exec(q), script = q.normalize("NFD").replace(/[^\u0370-\u03ff\u05d0-\u05ea]/g, "").toLowerCase();
@@ -936,7 +970,7 @@ class Library {
     else if (!want || want.includes(" ") && want.length > 24) return [];
     else {
       const h1 = spoken(want, true), g1 = spoken(want, false), said = this.lemmas.filter((l) => l.say === (l.id[0] === "H" ? h1 : g1));
-      const means = this.lemmas.filter((l) => l.means === want && l.x[3] !== "name").sort((a, b) => b.x[6] - a.x[6]);
+      const means = this.lemmas.filter((l) => l.means.includes(want) && l.x[3] !== "name").sort((a, b) => b.x[6] - a.x[6]);
       hits = [...said.sort((a, b) => b.x[6] - a.x[6]).slice(0, 2), ...means.filter((l) => l.id[0] === "G").slice(0, 1), ...means.filter((l) => l.id[0] === "H").slice(0, 1)];
     }
     return [...new Set(hits)].slice(0, max);
@@ -956,13 +990,13 @@ class Library {
       return map;
     })());
   }
-  async wordUses(id) {
-    const at = (await this.useIndex()).get(id) || [], prime = await this.prime(), home = await this.links("prime"), out = [], forms = new Map();
+  async wordUses(id, read = "prime") {
+    const at = (await this.useIndex()).get(id) || [], prime = await this.bible(read), home = await this.links(read), out = [], forms = new Map();
     let W, book = -1;
     for (let i = 0; i < at.length; i += 2) {
       const b = Math.floor(at[i] / 1e6), chapter = Math.floor(at[i] / 1000) % 1000, v = at[i] % 1000;
       if (b !== book) { W = await this.words(b); book = b; }
-      const text = (v && prime[b][chapter - 1]?.[v - 1]) || "", links = (v && (HOME.file ? home?.[b]?.[chapter - 1]?.[v - 1] : W.c[chapter - 1][v - 1][1])) || [], spans = [];
+      const text = (v && prime[b][chapter - 1]?.[v - 1]) || "", links = (v && (HOME.file || read !== "prime" ? home?.[b]?.[chapter - 1]?.[v - 1] : W.c[chapter - 1][v - 1][1])) || [], spans = [];
       const ks = new Set(links.filter((x, j) => j % 2 === 0 && links[j + 1] === at[i + 1]));
       if (ks.size) for (const w of letterWords(text)) if (ks.has(w.k)) { const last = spans[spans.length - 1]; if (last && !/[^\s’'-]/.test(text.slice(last[1], w.s))) last[1] = w.e; else spans.push([w.s, w.e]); }
       const said = spans.map(([s, e]) => text.slice(s, e).replace(/[’']s$/, "")).join(" … "), as = said.toLowerCase();
@@ -1066,7 +1100,7 @@ class Library {
     if (n > 3 && [...name.matchAll(/\b((?:[1-3] )?[A-Z][a-z]+)\.? (\d{1,3}) ?[-–—] ?(\d{1,3})(?![\d:])/g)].some((m) => findBook(m[1]) === b && c >= +m[2] && c <= +m[3])) return 2;
     if (s.chapters.length) return through ? 2 : 0;
     const title = `${ownTitle(name)} ${rec.n?.title || ""}`, on = new Set(rec.on?.length ? rec.on : s.books), books = dir.split("/").slice(-3).join("/");
-    const said = !REVIEW.test(title) && (COMMENTS.test(title) || /commentar/i.test(dir) || /^commentar/i.test(fm?.type || ""));
+    const said = !REVIEW.test(title) && (COMMENTS.test(title) || /comm?entar/i.test(dir) || /^comm?entar/i.test(fm?.type || ""));
     if (on.has(b)) {
       if (through) return 2;
       const i = lowerBound(gone, code(b, 0, 0)), l = lowerBound(gone, code(b + 1, 0, 0));
@@ -1235,5 +1269,5 @@ function marked(text, terms) {
   return el;
 }
 const nf = new Intl.NumberFormat("en-US");
-const plural = (n, one, many = `${one}s`) => `${nf.format(n)} ${n === 1 ? one : many}`;
+const plural = (n, one, many = severalOf(one)) => `${nf.format(n)} ${n === 1 ? one : many}`;
 

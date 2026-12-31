@@ -8,14 +8,17 @@ const module_ = (name) => { try { return require(name); } catch { return null; }
 
 // Books as people write them, each with a capital. Short forms that are also plain words (Is, Am) are left out.
 const NOTE_BOOKS = (() => {
-  const out = new Set(["Psalms", "Song of Songs"]), skip = new Set(["is", "am", "re", "so", "act", "pp", "eve"]);
+  const out = new Set([_t("Psalms"), "Song of Songs"]), skip = new Set(["is", "am", "re", "so", "act", "pp", "eve"]);
   for (const [name, short] of BOOKS) {
     out.add(name.replace(/^\d /, ""));
     for (const a of short.split(" ")) { const w = a.replace(/^\d/, ""); if (w.length > 1 && !skip.has(w)) out.add(w[0].toUpperCase() + w.slice(1)); }
   }
+  if (LANG === "es") for (const name of [...ES_BOOKS.map((x) => x.replace(/^\d /, "")), "Salmos", "Cantar de los Cantares", "Hechos de los Apóstoles", ..."Gn Ex Éx Lv Dt Jos Jue Rt Esd Neh Est Sal Ecl Cnt Jer Lm Ez Dn Os Jl Abd Jon Miq Nah Hab Sof Hag Zac Mal Mr Mc Lc Hch Ro Gá Ef Fil Flp Stg Ap Co Cor Ts Ti Tes".split(" ")]) out.add(name).add(unaccented(name));
   return [...out].sort((a, b) => b.length - a.length).map((x) => x.replace(/ /g, "\\s"));
 })();
-const NOTE_REF = new RegExp(`(?:([1-3]|I{1,3})\\s?)?(${NOTE_BOOKS.join("|")})(?!\\p{L})\\.?\\s?(\\d{1,3})(?:(?::\\s?|\\.(?=\\d))(\\d{1,3})(?:\\s?[-–—]\\s?(\\d{1,3})(?![\\d:.]\\d|\\d))?)?(?![\\p{N}]|:\\d)`, "gu");
+// The whole name of a book, in either language.
+const wholeName = (b, said) => [enName(b), ...(LANG === "es" ? [ES_BOOKS[b], "Salmos", "Cantar de los Cantares"] : [])].some((n) => squash(unaccented(n)).replace(/^\d/, "") === squash(unaccented(said)));
+const NOTE_REF = new RegExp(`(?:([1-3]|I{1,3})(?:\\.?[ªº])?\\s?)?(${NOTE_BOOKS.join("|")})(?!\\p{L})\\.?\\s?(\\d{1,3})(?:(?::\\s?|\\.(?=\\d))(\\d{1,3})(?:\\s?[-–—]\\s?(\\d{1,3})(?![\\d:.]\\d|\\d))?)?(?![\\p{N}]|:\\d)`, "gu");
 // The references in a piece of text: where each begins and ends, and what it is.
 function noteRefs(text) {
   const out = [];
@@ -26,7 +29,7 @@ function noteRefs(text) {
     if (!ref && num) { ref = parseRef(`${m[2]} ${tail}`); at = m.index + m[0].indexOf(m[2]); }
     if (!ref || ref.bare) continue;
     // With no verse, only the whole name of a book counts, and not one that is also a common word.
-    if (!m[4] && !oneChapter(ref.book) && (squash(bookName(ref.book)).replace(/^\d/, "") !== squash(m[2]) && !/^psalm/i.test(m[2]) || /^(Mark|Numbers)$/.test(m[2]))) continue;
+    if (!m[4] && !oneChapter(ref.book) && (!wholeName(ref.book, m[2]) && !/^psalm/i.test(m[2]) || /^(Mark|Numbers|Marcos|N[uú]meros)$/.test(m[2]))) continue;
     out.push({ at, end: m.index + m[0].length, ref });
   }
   return out;
@@ -48,18 +51,18 @@ class VersePeek {
   async show(el) {
     const { plugin } = this, ref = noteRefOf(el), doc = el.ownerDocument, turn = (this.turn = (this.turn || 0) + 1);
     if (plugin.bare) return;
-    const vs = (await plugin.lib.bible("prime"))[ref.book]?.[ref.chapter - 1] || [];
+    const vs = (await plugin.lib.bible(spanishBible() || "prime"))[ref.book]?.[ref.chapter - 1] || [];
     if (turn !== this.turn || !el.isConnected) return;
     const a = ref.from || 1, z = Math.min(ref.from ? ref.to : vs.length, vs.length, a + 9), more = Math.min(ref.from ? ref.to : vs.length, vs.length) > z;
     if (a > vs.length) return;
     this.hide();
     this.el = el;
-    const text = h("p.lib-peek-t"), go = (f) => (e) => { this.hide(); f(e).catch((err) => { console.error("Library: open from note", err); new Notice("That couldn't be opened."); }); };
+    const text = h("p.lib-peek-t"), go = (f) => (e) => { this.hide(); f(e).catch((err) => { console.error("Library: open from note", err); new Notice(_t("That couldn't be opened.")); }); };
     for (let v = a; v <= z; v++) if (vs[v - 1]) text.append(z > a ? h("sup", { text: `${v} ` }) : "", `${vs[v - 1]} `);
     if (more) text.append("…");
     this.card = h("div.lib-root.lib-peek", { onmouseenter: () => clearTimeout(this.hiding), onmouseleave: () => this.out() },
       h("p.lib-peek-r", null, h("b", { text: refText(ref) }), h("span", { text: BIBLE.get("prime").tag })), text,
-      h("p.lib-peek-a", null, h("button.lib-btn", { type: "button", text: "Open", onclick: go((e) => plugin.openRef(ref, Keymap.isModEvent(e))) }), h("button.lib-btn", { type: "button", text: "Old writers on this", onclick: go(async () => (await plugin.show()).writers(ref)) })));
+      h("p.lib-peek-a", null, h("button.lib-btn", { type: "button", text: _t("Open"), onclick: go((e) => plugin.openRef(ref, Keymap.isModEvent(e))) }), h("button.lib-btn", { type: "button", text: _t("Old writers on this"), onclick: go(async () => (await plugin.show()).writers(ref)) })));
     doc.body.append(this.card);
     const r = [...el.getClientRects()].pop() || el.getBoundingClientRect(), box = this.card.getBoundingClientRect(), win = doc.defaultView;
     this.card.style.left = `${Math.max(8, Math.min(r.left, win.innerWidth - box.width - 8))}px`;
@@ -102,7 +105,7 @@ function noteEditor(plugin) {
 }
 
 // --rom 8:28 in a note offers the verse in each Bible that is here, or only the reference.
-const NOTE_ASK = /(?:^|[\s(])--((?:[1-3]|i{1,3}\s)?\s?[a-z][a-z .]*?\.?\s?\d{1,3}(?::\d{1,3}(?:[-–]\d{0,3})?)?)$/i;
+const NOTE_ASK = /(?:^|[\s(])--((?:[1-3]|i{1,3}\s)?\s?[a-zà-ÿ][a-zà-ÿ .]*?\.?\s?\d{1,3}(?::\d{1,3}(?:[-–]\d{0,3})?)?)$/i;
 // The plugin "Bible Reference" answers to the same two hyphens. Where it is on, it keeps them, unless ours is asked for.
 const otherVerses = (app) => !!app.plugins?.enabledPlugins?.has?.("obsidian-bible-reference");
 const offersVerses = (plugin) => plugin.data.notes.type && (!otherVerses(plugin.app) || !!plugin.data.notes.both);
@@ -121,7 +124,7 @@ class VerseSuggest extends (EditorSuggest || class {}) {
       const vs = (await this.plugin.lib.bible(b.id).catch(() => []))[ref.book]?.[ref.chapter - 1] || [];
       if (vs[(ref.from || 1) - 1]) out.push({ ref, id: b.id, title: `${refText(ref)}, ${b.tag}`, text: vs[(ref.from || 1) - 1] });
     }
-    if (out.length) out.push({ ref, id: "", title: refText(ref), text: "Only the reference" });
+    if (out.length) out.push({ ref, id: "", title: refText(ref), text: _t("Only the reference") });
     return out;
   }
   renderSuggestion(x, el) { el.classList.add("lib-ask"); el.append(h("b", { text: x.title }), h("span", { text: x.text.length > 110 ? `${x.text.slice(0, 108)}…` : x.text })); }
@@ -152,8 +155,8 @@ const OpenNote = {
   },
   async add(md) {
     const file = this.file();
-    if (!file) return void new Notice("Open a note first, then add to it.");
-    try { await this.app.vault.process(file, (t) => (SermonNote.on(this.app, file) || savedPart(t) ? intoSaved(t, md) : `${t.trimEnd()}${t.trim() ? "\n\n" : ""}${md.trim()}\n`)); new Notice(`Added to ${file.basename}`); } catch (e) { console.error("Library: add to note", e); new Notice("That couldn't be added to the note."); }
+    if (!file) return void new Notice(_t("Open a note first, then add to it."));
+    try { await this.app.vault.process(file, (t) => (SermonNote.on(this.app, file) || savedPart(t) ? intoSaved(t, md) : `${t.trimEnd()}${t.trim() ? "\n\n" : ""}${md.trim()}\n`)); new Notice(_t("Added to {0}", file.basename)); } catch (e) { console.error("Library: add to note", e); new Notice(_t("That couldn't be added to the note.")); }
   },
 };
 
@@ -173,7 +176,7 @@ function setUpNotes(plugin) {
     plugin.registerDomEvent(doc, "mouseover", (e) => { const el = at(e); if (el) peek.over(el); });
     plugin.registerDomEvent(doc, "mouseout", (e) => { const el = at(e); if (el && !el.contains(e.relatedTarget)) peek.out(); });
     // In the editor a plain click puts the cursor there, as it should. With Cmd or Ctrl it opens.
-    const open = (e, el) => { e.preventDefault(); e.stopPropagation(); peek.hide(); plugin.openRef(noteRefOf(el)).catch((err) => { console.error("Library: open from note", err); new Notice("That couldn't be opened."); }); };
+    const open = (e, el) => { e.preventDefault(); e.stopPropagation(); peek.hide(); plugin.openRef(noteRefOf(el)).catch((err) => { console.error("Library: open from note", err); new Notice(_t("That couldn't be opened.")); }); };
     plugin.registerDomEvent(doc, "click", (e) => { const el = at(e); if (el && (!el.closest(".cm-editor") || Keymap.isModEvent(e))) open(e, el); }, true);
     plugin.registerDomEvent(doc, "keydown", (e) => { if (e.key === "Escape") peek.hide(); const el = e.key === "Enter" && at(e); if (el && !el.closest(".cm-editor")) open(e, el); });
     plugin.registerDomEvent(doc, "scroll", (e) => { if (peek.card && !peek.card.contains(e.target)) peek.hide(); }, true);
@@ -183,8 +186,8 @@ function setUpNotes(plugin) {
 }
 function notesSettings(el, tab) {
   const { plugin } = tab, set = (k) => (t) => t.setValue(plugin.data.notes[k]).onChange((v) => { plugin.data.notes[k] = v; plugin.keep(); });
-  new Setting(el).setName("Verses in your notes").setDesc("Point at a reference such as Romans 8:28 in any note to read it. Notes already open change when you open them again.").addToggle(set("show"));
-  new Setting(el).setName("Type a verse into a note").setDesc(`Type two hyphens and a reference, like --rom 8:28, and choose the verse from the list.${otherVerses(plugin.app) ? " This is off by itself while your Bible Reference plugin is on, because that one uses the two hyphens too." : ""}`)
+  new Setting(el).setName(_t("Verses in your notes")).setDesc(_t("Point at a reference such as Romans 8:28 in any note to read it. Notes already open change when you open them again.")).addToggle(set("show"));
+  new Setting(el).setName(_t("Type a verse into a note")).setDesc(_t("Type two hyphens and a reference, like --rom 8:28, and choose the verse from the list.{0}", otherVerses(plugin.app) ? _t(" This is off by itself while your Bible Reference plugin is on, because that one uses the two hyphens too.") : ""))
     .addToggle((t) => t.setValue(offersVerses(plugin)).onChange((v) => { plugin.data.notes.type = v; if (v && otherVerses(plugin.app)) plugin.data.notes.both = true; else delete plugin.data.notes.both; plugin.keep(); }));
 }
 

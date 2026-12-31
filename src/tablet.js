@@ -59,11 +59,11 @@ const TIGHT = 900, PAGE_LEAST = 290;
 
     // Which word to look up, asked first: the dictionaries are thousands of pages.
     askWord(book) {
-      const m = new Modal(this.app), box = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": "A word or a name", placeholder: "A word or a name" });
+      const m = new Modal(this.app), box = h("input.lib-ref-box", { type: "text", spellcheck: "false", autocomplete: "off", "aria-label": _t("A word or a name"), placeholder: _t("A word or a name") });
       const look = () => { const term = box.value.trim(); if (!term) return box.focus(); m.close(); this.go({ kind: "define", term }); };
       box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); look(); } });
       m.contentEl.classList.add("lib-root", "lib-copy");
-      m.contentEl.append(h("h2", { text: "Look in the Bible dictionaries" }), box, h("div.lib-ask-acts", null, h("button.lib-btn.lib-main", { type: "button", text: "Look it up", onclick: look }), h("button.lib-more", { type: "button", text: "Open Easton's Bible Dictionary", onclick: () => { m.close(); this.openBook(book, null, {}); } })));
+      m.contentEl.append(h("h2", { text: _t("Look in the Bible dictionaries") }), box, h("div.lib-ask-acts", null, h("button.lib-btn.lib-main", { type: "button", text: _t("Look it up"), onclick: look }), h("button.lib-more", { type: "button", text: _t("Open Easton's Bible Dictionary"), onclick: () => { m.close(); this.openBook(book, null, {}); } })));
       m.open(); box.focus();
     },
   });
@@ -72,19 +72,19 @@ const TIGHT = 900, PAGE_LEAST = 290;
 Object.assign(Reader.prototype, {
   tabletFrame({ lead, parts, more, trail, where, extra }) {
     const bible = !where, kind = this.place?.kind, finds = ["find", "livefind"].includes(kind), read = parts.Read || [];
-    const close = () => { find.hidden = true; search.setAttribute("aria-pressed", "false"); }, search = iconButton("search", bible ? "Search the Bible" : "Search this book", () => { if (!find.hidden) return close(); find.hidden = false; search.setAttribute("aria-pressed", "true"); box.focus(); });
-    const find = h("div.lib-bar2.lib-find-row", { role: "group", "aria-label": "Search", hidden: !finds }, parts.Search, read.filter((x) => x?.classList?.contains("lib-steps")), iconButton("x", "Close", close, ".lib-row-x")), box = find.querySelector("input");
+    const close = () => { find.hidden = true; search.setAttribute("aria-pressed", "false"); }, search = iconButton("search", bible ? _t("Search the Bible") : _t("Search this book"), () => { if (!find.hidden) return close(); find.hidden = false; search.setAttribute("aria-pressed", "true"); box.focus(); });
+    const find = h("div.lib-bar2.lib-find-row", { role: "group", "aria-label": _t("tool|Search"), hidden: !finds }, parts.Search, read.filter((x) => x?.classList?.contains("lib-steps")), iconButton("x", _t("Close"), close, ".lib-row-x")), box = find.querySelector("input");
     if (finds) box.value = this.place.q || "";
     search.setAttribute("aria-pressed", String(finds));
-    const look = h("details.lib-look.lib-aa", null, h("summary", { "aria-label": "Text size and display", title: "Text size and display" }, icon("a-large-small")), h("div", null, parts.Display));
-    look.querySelector(".lib-size").prepend(h("span", { text: "Text size" }));
+    const look = h("details.lib-look.lib-aa", null, h("summary", { "aria-label": _t("Text size and display"), title: _t("Text size and display") }, icon("a-large-small")), h("div", null, parts.Display));
+    look.querySelector(".lib-size").prepend(h("span", { text: _t("Text size") }));
     look.querySelectorAll("label[title]").forEach((l) => { l.lastChild.textContent = l.title; }); // there is room for the whole name
     const steps = read.flatMap((x) => x?.steps || []);
-    const list = () => [...steps, null, ...toolRows(read).map((x) => (bible && x[0] === "Contents" ? ["Books and chapters", ...x.slice(1)] : x)), null, ...toolRows(parts.Guides), null,
-      this.future.length ? ["Forward", "chevron-right", () => this.forward()] : false, ...(typeof more === "function" ? more() : more)].filter((x) => x !== false);
+    const list = () => [...steps, null, ...toolRows(read).map((x) => (bible && x[0] === _t("Contents") ? [_t("Books and chapters"), ...x.slice(1)] : x)), null, ...toolRows(parts.Guides), null,
+      this.future.length ? [_t("Forward"), "chevron-right", () => this.forward()] : false, ...(typeof more === "function" ? more() : more)].filter((x) => x !== false);
     if (!bible) { // the title of the book, and under it where in the book this is
       const go = () => (["toc", "livetoc"].includes(this.place?.kind) && this.past.length ? this.back() : where());
-      lead = h("div.lib-where.lib-where-book", { role: "button", tabindex: "0", title: "Contents", onclick: go, onkeydown: (e) => { if (e.key === "Enter") go(); } }, h("i.lib-follows", { title: "Follows your Bible" }, icon("link")), trail);
+      lead = h("div.lib-where.lib-where-book", { role: "button", tabindex: "0", title: _t("Contents"), onclick: go, onkeydown: (e) => { if (e.key === "Enter") go(); } }, h("i.lib-follows", { title: _t("Follows your Bible") }, icon("link")), trail);
     }
     this.barEl.classList.toggle("lib-linked", !!this.isLinked());
     this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), lead, h("div.lib-acts", null, extra || "", search, look, this.moreTool(list))), find);
@@ -94,7 +94,7 @@ Object.assign(Reader.prototype, {
     if (!onTablet()) return;
     const [bar, row] = this.barEl.children, { tradition, period } = this.opts.live;
     const show = () => { row.classList.toggle("lib-tucked", !this.narrowing); b.setAttribute("aria-expanded", String(!!this.narrowing)); };
-    const b = iconButton("sliders-horizontal", "Only some traditions or years", () => { this.narrowing = !this.narrowing; show(); }, `.lib-tuck${tradition || period ? ".lib-on-now" : ""}`);
+    const b = iconButton("sliders-horizontal", _t("Only some traditions or years"), () => { this.narrowing = !this.narrowing; show(); }, `.lib-tuck${tradition || period ? ".lib-on-now" : ""}`);
     bar.insertBefore(b, bar.querySelector(".lib-dots-btn")); show();
   },
 });

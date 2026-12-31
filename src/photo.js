@@ -33,9 +33,9 @@ function photoWorker() {
       if (heif.lib.ready) await heif.lib.ready;
     }
     const all = new heif.lib.HeifDecoder().decode(bytes);
-    if (!all.length) throw new Error("no picture in it");
+    if (!all.length) throw new Error(_t("no picture in it"));
     const im = all.find((x) => x.is_primary?.()) || all[0], w = im.get_width(), h = im.get_height(), to = new ImageData(w, h);
-    await new Promise((ok, no) => im.display(to, (r) => (r ? ok() : no(new Error("the photo couldn't be opened")))));
+    await new Promise((ok, no) => im.display(to, (r) => (r ? ok() : no(new Error(_t("the photo couldn't be opened"))))));
     for (const x of all) x.free?.();
     return createImageBitmap(to);
   }

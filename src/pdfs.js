@@ -51,7 +51,7 @@ class Pdfs {
     const { adapter } = this.plugin.app.vault; this.kept = new Map();
     if (await adapter.exists(this.dir)) for (const p of (await adapter.list?.(this.dir))?.files || []) { const m = /([^/]+?)(\.none)?\.txt$/.exec(p); if (m) this.kept.set(m[1], !m[2]); }
   }
-  async read(path) { const f = this.plugin.app.vault.getAbstractFileByPath(path); if (!f) throw new Error(`${path} is no longer in the vault`); if (!this.kept) await this.start(); return this.plugin.app.vault.adapter.read(`${this.dir}/${this.nameOf(f)}.txt`); }
+  async read(path) { const f = this.plugin.app.vault.getAbstractFileByPath(path); if (!f) throw new Error(_t("{0} is no longer in the vault", path)); if (!this.kept) await this.start(); return this.plugin.app.vault.adapter.read(`${this.dir}/${this.nameOf(f)}.txt`); }
   // Which page of the PDF a place in its words is on.
   static page(text, at) { let n = 1; for (const m of text.matchAll(/^###### Page (\d+)$/gm)) { if (m.index > at + 5) break; n = +m[1]; } return n; }
   // Works through the new ones, small ones first, resting between them. Safe to stop at any time.
@@ -108,7 +108,7 @@ EDITION.parts.push({
   setUp() {},
   async settings(el, { plugin }) {
     if (!loadPdfJs || onTouch()) return; // too heavy for a phone: what a computer has read can be searched here too
-    new Setting(el).setName("Search the words in PDFs").setDesc("The words of the PDFs in your vault are read on this computer and kept in the plugin's own folder. Turned off, they are taken away again. A picture of a page has no words to read.")
+    new Setting(el).setName(_t("Search the words in PDFs")).setDesc(_t("The words of the PDFs in your vault are read on this computer and kept in the plugin's own folder. Turned off, they are taken away again. A picture of a page has no words to read."))
       .addToggle((t) => t.setValue(!plugin.data.noPdfs).onChange((on) => { plugin.data.noPdfs = !on; plugin.keep(); plugin.pdfs.run(); }));
   },
 });

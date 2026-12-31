@@ -10,7 +10,7 @@ const shortPath = (p) => (home() && p.startsWith(`${home()}/`) ? `~${p.slice(hom
 function miyo(args, timeout) {
   return new Promise((ok, no) => {
     const cp = node("child_process"), bin = `${home()}/.miyo/bin/miyo`;
-    if (!cp) return no(new Error("Miyo can't be reached here"));
+    if (!cp) return no(new Error(_t("Miyo can't be reached here")));
     cp.execFile(bin, args, { timeout, maxBuffer: 3e7 }, (e, out) => (e ? no(e) : ok(out)));
   });
 }
@@ -31,9 +31,9 @@ Object.assign(Library.prototype, {
     for (const s of this.shelves()) { const f = fullPath(s.path); if ((path === f || path.startsWith(`${f}/`)) && f.length > size) { best = s; size = f.length; } }
     return best;
   },
-  outsideName() { const s = this.shelves(); return s.length === 1 ? s[0].name : "My shelves"; },
+  outsideName() { const s = this.shelves(); return s.length === 1 ? s[0].name : _t("My shelves"); },
   // Everything that can hold a result, in the order it is shown.
-  groups() { return [...SOURCES, { id: "far", label: this.outsideName(), short: this.shelves().length === 1 ? this.outsideName() : "Shelves" }]; },
+  groups() { return [...SOURCES, { id: "far", label: this.outsideName(), short: this.shelves().length === 1 ? this.outsideName() : _t("Shelves") }]; },
 
   async askMiyo() {
     try {
@@ -84,23 +84,23 @@ Object.assign(Library.prototype, {
 
   // Puts a folder or file on the shelf. Returns what to tell the person.
   async addShelf(path) {
-    if (!ELSEWHERE()) return "Folders outside the vault don't work on Windows yet. Put the files in your vault instead.";
+    if (!ELSEWHERE()) return _t("Folders outside the vault don't work on Windows yet. Put the files in your vault instead.");
     const root = fullPath(path.trim()), data = this.plugin.data;
-    if (root[0] !== "/" || root[1] === "/") return "Type the whole path, starting with / or ~.";
-    if (isPrivate(`${root}/`)) return "That folder is private. The Library never reads it.";
+    if (root[0] !== "/" || root[1] === "/") return _t("Type the whole path, starting with / or ~.");
+    if (isPrivate(`${root}/`)) return _t("That folder is private. The Library never reads it.");
     let s;
-    try { s = await node("fs").promises.stat(root); } catch { return `There is nothing at ${path}.`; }
-    if (root === "/" || (home() && `${home()}/`.startsWith(`${root}/`))) return "That is the whole computer, or your whole home folder. Choose the folder your books are in.";
-    if (!s.isDirectory() && !READABLE.test(root)) return "The Library reads Markdown and plain text files.";
+    try { s = await node("fs").promises.stat(root); } catch { return _t("There is nothing at {0}.", path); }
+    if (root === "/" || (home() && `${home()}/`.startsWith(`${root}/`))) return _t("That is the whole computer, or your whole home folder. Choose the folder your books are in.");
+    if (!s.isDirectory() && !READABLE.test(root)) return _t("The Library reads Markdown and plain text files.");
     if (this.inVault(root)) return this.addFolder(root.slice(this.vaultPath().length + 1));
-    if (this.shelves().some((x) => root === fullPath(x.path) || root.startsWith(`${fullPath(x.path)}/`))) return `${lastName(root)} is already on your shelves.`;
+    if (this.shelves().some((x) => root === fullPath(x.path) || root.startsWith(`${fullPath(x.path)}/`))) return _t("{0} is already on your shelves.", lastName(root));
     const name = lastName(root).replace(READABLE, "");
     data.shelves = [...this.shelves().filter((x) => !fullPath(x.path).startsWith(`${root}/`)), { path: shortPath(root), name }];
     this.plugin.keep();
     await this.loadOutside();
     this.refresh();
     const n = this.shelfCount.get(shortPath(root)) || 0;
-    return n ? `Added ${name}: ${plural(n, "note")}` : `Added ${name}. New notes in it are picked up by themselves.`;
+    return n ? _t("Added {0}: {1}", name, plural(n, _t("plural|note"))) : _t("Added {0}. New notes in it are picked up by themselves.", name);
   },
   async removeShelf(path) {
     this.plugin.data.shelves = this.shelves().filter((x) => x.path !== path);
@@ -157,7 +157,7 @@ Object.assign(LibraryView.prototype, {
         let hits = await this.lib.searchMeaning(this.shown, folders);
         if (!folders) hits = hits.filter((x) => x.src !== "sermons" && x.src !== "quotes");
         g = { hits, total: hits.length };
-      } catch (e) { console.error("Library: meaning search failed", e); g = { hits: [], total: 0, error: "Miyo didn't answer. Check that the Miyo app is running, then try again." }; }
+      } catch (e) { console.error("Library: meaning search failed", e); g = { hits: [], total: 0, error: _t("Miyo didn't answer. Check that the Miyo app is running, then try again.") }; }
       if (id !== this.run) return;
       this.groups.set(key, g);
       this.draw();
@@ -168,10 +168,10 @@ Object.assign(LibraryView.prototype, {
 
 // The computer's own window for choosing a folder to add, or a file to open.
 async function pick(plugin, folder) {
-  if (!ELSEWHERE()) return void new Notice("Files outside the vault don't work on Windows yet. Put them in your vault instead.");
+  if (!ELSEWHERE()) return void new Notice(_t("Files outside the vault don't work on Windows yet. Put them in your vault instead."));
   const dialog = window.electron?.remote?.dialog || node("electron")?.remote?.dialog;
-  if (!dialog) return void new Notice("This version of Obsidian can't show the file window. Type the path in the Library's settings.");
-  const r = await dialog.showOpenDialog({ title: folder ? "Add a folder to the Library" : "Open a file in the Library", buttonLabel: folder ? "Add" : "Open", properties: folder ? ["openDirectory"] : ["openFile"], filters: folder ? [] : [{ name: "Markdown and text", extensions: ["md", "markdown", "txt"] }] });
+  if (!dialog) return void new Notice(_t("This version of Obsidian can't show the file window. Type the path in the Library's settings."));
+  const r = await dialog.showOpenDialog({ title: folder ? _t("Add a folder to the Library") : _t("Open a file in the Library"), buttonLabel: folder ? _t("Add") : _t("Open"), properties: folder ? ["openDirectory"] : ["openFile"], filters: folder ? [] : [{ name: _t("Markdown and text"), extensions: ["md", "markdown", "txt"] }] });
   const path = !r.canceled && r.filePaths[0];
   if (!path) return false;
   if (folder) {
@@ -187,26 +187,26 @@ async function pick(plugin, folder) {
 EDITION.parts.push({
   setUp(plugin) {
     if (onTouch()) return; // there is nothing outside the vault to open
-    plugin.addCommand({ id: "open-file", name: "Open a file from this computer", callback: () => pick(plugin, false) });
-    plugin.addCommand({ id: "add-folder", name: "Add a folder from this computer", callback: () => pick(plugin, true) });
+    plugin.addCommand({ id: "open-file", name: _t("Open a file from this computer"), callback: () => pick(plugin, false) });
+    plugin.addCommand({ id: "add-folder", name: _t("Add a folder from this computer"), callback: () => pick(plugin, true) });
     plugin.register(() => plugin.lib.stopWatching());
   },
   async settings(el, tab) {
     if (!ELSEWHERE()) return;
-    const { plugin } = tab, { lib } = plugin, gone = (b, what, f) => b.setIcon("x").setTooltip(`Remove ${what}`).onClick(async () => { await f(); tab.display(); });
-    new Setting(el).setName("Folders outside this vault").setDesc("Notes and text files anywhere on this computer. They are read where they are and never changed, and new ones are picked up by themselves. E-books, PDFs and Bibles in the folder are offered to you when you add it.")
-      .addButton((b) => b.setButtonText("Add a folder").onClick(() => pick(plugin, true).then((ok) => ok && tab.display())));
+    const { plugin } = tab, { lib } = plugin, gone = (b, what, f) => b.setIcon("x").setTooltip(_t("Remove {0}", what)).onClick(async () => { await f(); tab.display(); });
+    new Setting(el).setName(_t("Folders outside this vault")).setDesc(_t("Notes and text files anywhere on this computer. They are read where they are and never changed, and new ones are picked up by themselves. E-books, PDFs and Bibles in the folder are offered to you when you add it."))
+      .addButton((b) => b.setButtonText(_t("Add a folder")).onClick(() => pick(plugin, true).then((ok) => ok && tab.display())));
     for (const s of lib.shelves()) {
       const n = lib.shelfCount?.get(s.path);
-      new Setting(el).setName(s.name).setDesc(`${s.path}: ${n === undefined ? "not read yet" : n < 0 ? "not found" : plural(n, "file")}`).addExtraButton((b) => gone(b, s.name, () => lib.removeShelf(s.path)));
+      new Setting(el).setName(s.name).setDesc(`${s.path}: ${n === undefined ? _t("not read yet") : n < 0 ? _t("not found") : plural(n, _t("plural|file"))}`).addExtraButton((b) => gone(b, s.name, () => lib.removeShelf(s.path)));
     }
     let typed = ""; const slot = h("div.lib-miyo");
-    new Setting(el).setName("Add by path").setDesc("A folder, or one Markdown or text file.").addText((t) => t.setPlaceholder("~/Books").onChange((v) => { typed = v; })).addButton((b) => b.setButtonText("Add").onClick(async () => { if (!typed.trim()) return; new Notice(await lib.addShelf(typed)); tab.display(); }));
+    new Setting(el).setName(_t("Add by path")).setDesc(_t("A folder, or one Markdown or text file.")).addText((t) => t.setPlaceholder("~/Books").onChange((v) => { typed = v; })).addButton((b) => b.setButtonText(_t("Add")).onClick(async () => { if (!typed.trim()) return; new Notice(await lib.addShelf(typed)); tab.display(); }));
     const more = (lib.miyo() ? plugin.data.fromMiyo || [] : []).filter((m) => !lib.shelves().some((s) => s.path === m.path));
-    for (const m of more) new Setting(el).setName(m.name).setDesc(`${m.path}: in Miyo, not on your shelves`).addButton((b) => b.setButtonText("Add").onClick(async () => { new Notice(await lib.addShelf(m.path)); tab.display(); }));
+    for (const m of more) new Setting(el).setName(m.name).setDesc(_t("{0}: in Miyo, not on your shelves", m.path)).addButton((b) => b.setButtonText(_t("Add")).onClick(async () => { new Notice(await lib.addShelf(m.path)); tab.display(); }));
     el.append(slot);
     if (!lib.miyo() && !(await node("fs")?.promises.stat(`${home()}/.miyo/bin/miyo`).then(() => true, () => false))) return;
-    new Setting(slot).setName("Search by meaning").setDesc("With Miyo, the app on this computer. It finds a passage when you only half remember the words. The folders you chose in Miyo go on your shelves too. Nothing leaves this computer.")
+    new Setting(slot).setName(_t("Search by meaning")).setDesc(_t("With Miyo, the app on this computer. It finds a passage when you only half remember the words. The folders you chose in Miyo go on your shelves too. Nothing leaves this computer."))
       .addToggle((t) => t.setValue(!!lib.miyo()).onChange(async (on) => { plugin.data.miyo = on; plugin.keep(); lib.miyoFolders = null; await lib.reshelve(); tab.display(); }));
   },
 });
