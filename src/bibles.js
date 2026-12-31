@@ -13,7 +13,9 @@ const megabytes = (ids) => `${(ids.reduce((n, id) => n + (PACKS[id]?.size || 0),
 
 Object.assign(Library.prototype, {
   packAt(id) { return { url: `${EDITION.packs}/${id}.zip`, throw: false }; },
-  async addPack(id) {
+  // What is on its way is kept in `coming`, so that nothing starts the plugin again in the middle of it.
+  addPack(id) { const p = this.fetchPack(id), all = (this.coming ??= new Set()), off = () => all.delete(p); all.add(p); p.then(off, off); return p; },
+  async fetchPack(id) {
     const want = PACKS[id], { adapter } = this.app.vault, dir = this.plugin.manifest.dir;
     if (!want) throw new Error(_t("nothing is called {0}", id));
     if (typeof DecompressionStream === "undefined") throw Object.assign(new Error(_t("this system can't unpack a download")), { why: "old" });

@@ -598,6 +598,7 @@ const ES = {
   "Language / Idioma": "Idioma / Language",
   "For the menus, buttons and messages. Each book and Bible stays in the language it is written in.": "Para los menús, los botones y los mensajes. Cada libro y cada Biblia sigue en el idioma en que está escrito.",
   "The same as Obsidian": "El mismo de Obsidian",
+  "The language changes as soon as the download is done.": "El idioma cambia en cuanto termine la descarga.",
   "Close Obsidian and open it again to change the language.": "Cierra Obsidian y vuelve a abrirlo para cambiar el idioma.",
   "Choose your Bible": "Elige tu Biblia",
   "{0} without the internet. {1}": "{0} sin internet. {1}",

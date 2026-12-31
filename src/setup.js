@@ -257,7 +257,11 @@ const LANGUAGES = [["en", "English"], ["es", "Español"]];
 async function useLanguage(plugin, to, then) {
   const { app, manifest: { id } } = plugin, { plugins } = app;
   try { if (to) window.localStorage.setItem(LANGUAGE_KEPT, to); else window.localStorage.removeItem(LANGUAGE_KEPT); } catch {}
-  if ((to || obsidianLang()) === LANG) return;
+  // A download that is still coming in would be lost to the plugin when it starts again, so it is waited for.
+  const wanted = () => (plugin.turning || obsidianLang()) !== LANG, busy = () => plugin.getting || plugin.lib?.coming?.size, waits = "turning" in plugin;
+  plugin.turning = to; if (waits) return;
+  if (wanted() && busy()) { new Notice(_t("The language changes as soon as the download is done.")); while (busy()) await new Promise((r) => setTimeout(r, 200)); if (plugins.plugins[id] !== plugin) return; }
+  if (!wanted()) { delete plugin.turning; return; }
   try {
     const open = app.workspace.getLeavesOfType(VIEW).length;
     await plugin.keepLast();
@@ -265,7 +269,7 @@ async function useLanguage(plugin, to, then) {
     const now = plugins.plugins[id]; if (!now) throw new Error("not started again");
     if (open) await now.open();
     await then?.(now);
-  } catch (e) { console.error("Library: language", e); new Notice(_t("Close Obsidian and open it again to change the language.")); }
+  } catch (e) { console.error("Library: language", e); new Notice(_t("Close Obsidian and open it again to change the language.")); } finally { delete plugin.turning; }
 }
 const languageChoice = (plugin, again) => h("div.lib-setup-lang", { role: "group", "aria-label": _t("Language") }, LANGUAGES.map(([id, name]) => h("button", { type: "button", text: name, lang: id, "aria-pressed": String(id === LANG), onclick: () => { if (id !== LANG) { const more = again(); useLanguage(plugin, id, (now) => more && openGuide(now)); } } })));
 function languageSetting(el, plugin) {

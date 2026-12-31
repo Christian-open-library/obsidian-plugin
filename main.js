@@ -598,6 +598,7 @@ const ES = {
   "Language / Idioma": "Idioma / Language",
   "For the menus, buttons and messages. Each book and Bible stays in the language it is written in.": "Para los menús, los botones y los mensajes. Cada libro y cada Biblia sigue en el idioma en que está escrito.",
   "The same as Obsidian": "El mismo de Obsidian",
+  "The language changes as soon as the download is done.": "El idioma cambia en cuanto termine la descarga.",
   "Close Obsidian and open it again to change the language.": "Cierra Obsidian y vuelve a abrirlo para cambiar el idioma.",
   "Choose your Bible": "Elige tu Biblia",
   "{0} without the internet. {1}": "{0} sin internet. {1}",
@@ -3803,7 +3804,7 @@ class Reader {
       helps.push(ownShort(this.view.plugin, f[2], x, (path, at) => this.view.go({ kind: "doc", path, at })).then((l) => mine.replaceWith(...l), (e) => console.error("Library: own dictionaries", e)));
       return h("div.lib-card", null,
         h("p.lib-card-w", null, h("b", { lang: isNT(r.book) ? "el" : "he", text: bare(f[0]) }), h("i", { text: f[1] }), h("span", { text: g })),
-        h("p.lib-card-m", { text: W.p[f[3]] || "" }),
+        h("p.lib-card-m", { text: _parse(W.p[f[3]] || "") }),
         h("p.lib-card-d", null, _t("From "), h("b", { lang: isNT(r.book) ? "el" : "he", text: x[0] }), h("i", { text: ` ${x[1]}` }), `, “${x[2]}”`, def && def.length < 240 && def !== x[2] ? `: ${def}` : ""), mine,
         h("button.lib-btn", { type: "button", onclick: () => this.view.go({ kind: "word", id: f[2] }) }, uses > 1 ? _t("Word study: all {0} uses", nf.format(uses)) : _t("Word study: used only here")));
     });
@@ -4807,7 +4808,7 @@ class LibraryPlugin extends Plugin {
     this.registerEvent(this.app.workspace.on("quit", (tasks) => tasks.add(() => Promise.resolve(this.keepLast()))));
     this.saved = JSON.parse(JSON.stringify(this.data)); // with what the parts above filled in, which nobody chose here
     this.app.workspace.onLayoutReady(() => { // Obsidian has listed the vault's files by now, not before
-      this.findBibles().then(() => { const t = setTimeout(() => this.highlights.first(), 15000); this.register(() => clearTimeout(t)); if (LANG === "es" && this.lib.has("study")) getStudy(this); return meetBibles(this); }).catch((e) => console.error("Library: Bibles not checked", e));
+      this.findBibles().then(() => { const t = setTimeout(() => this.highlights.first(), 15000); this.register(() => clearTimeout(t)); if (this.lib.has("study") ? LANG === "es" : this.data.packs && this.data.bibles?.length) getStudy(this); /* also when Obsidian was closed before they were here */ return meetBibles(this); }).catch((e) => console.error("Library: Bibles not checked", e));
       this.lib.start().catch((e) => { console.error("Library: indexing failed", e); new Notice(_t("Library couldn't finish reading your notes. Try Rebuild in its settings.")); });
       const soon = (f, was) => { if (!f || !(sourceOf(f.path) || (typeof was === "string" && sourceOf(was)))) return; clearTimeout(this.soon); this.soon = setTimeout(() => this.lib.refresh(), 3000); };
       for (const ev of ["create", "modify", "delete"]) this.registerEvent(this.app.vault.on(ev, soon));
@@ -10107,7 +10108,9 @@ const megabytes = (ids) => `${(ids.reduce((n, id) => n + (PACKS[id]?.size || 0),
 
 Object.assign(Library.prototype, {
   packAt(id) { return { url: `${EDITION.packs}/${id}.zip`, throw: false }; },
-  async addPack(id) {
+  // What is on its way is kept in `coming`, so that nothing starts the plugin again in the middle of it.
+  addPack(id) { const p = this.fetchPack(id), all = (this.coming ??= new Set()), off = () => all.delete(p); all.add(p); p.then(off, off); return p; },
+  async fetchPack(id) {
     const want = PACKS[id], { adapter } = this.app.vault, dir = this.plugin.manifest.dir;
     if (!want) throw new Error(_t("nothing is called {0}", id));
     if (typeof DecompressionStream === "undefined") throw Object.assign(new Error(_t("this system can't unpack a download")), { why: "old" });
@@ -12231,7 +12234,11 @@ const LANGUAGES = [["en", "English"], ["es", "Español"]];
 async function useLanguage(plugin, to, then) {
   const { app, manifest: { id } } = plugin, { plugins } = app;
   try { if (to) window.localStorage.setItem(LANGUAGE_KEPT, to); else window.localStorage.removeItem(LANGUAGE_KEPT); } catch {}
-  if ((to || obsidianLang()) === LANG) return;
+  // A download that is still coming in would be lost to the plugin when it starts again, so it is waited for.
+  const wanted = () => (plugin.turning || obsidianLang()) !== LANG, busy = () => plugin.getting || plugin.lib?.coming?.size, waits = "turning" in plugin;
+  plugin.turning = to; if (waits) return;
+  if (wanted() && busy()) { new Notice(_t("The language changes as soon as the download is done.")); while (busy()) await new Promise((r) => setTimeout(r, 200)); if (plugins.plugins[id] !== plugin) return; }
+  if (!wanted()) { delete plugin.turning; return; }
   try {
     const open = app.workspace.getLeavesOfType(VIEW).length;
     await plugin.keepLast();
@@ -12239,7 +12246,7 @@ async function useLanguage(plugin, to, then) {
     const now = plugins.plugins[id]; if (!now) throw new Error("not started again");
     if (open) await now.open();
     await then?.(now);
-  } catch (e) { console.error("Library: language", e); new Notice(_t("Close Obsidian and open it again to change the language.")); }
+  } catch (e) { console.error("Library: language", e); new Notice(_t("Close Obsidian and open it again to change the language.")); } finally { delete plugin.turning; }
 }
 const languageChoice = (plugin, again) => h("div.lib-setup-lang", { role: "group", "aria-label": _t("Language") }, LANGUAGES.map(([id, name]) => h("button", { type: "button", text: name, lang: id, "aria-pressed": String(id === LANG), onclick: () => { if (id !== LANG) { const more = again(); useLanguage(plugin, id, (now) => more && openGuide(now)); } } })));
 function languageSetting(el, plugin) {
