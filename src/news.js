@@ -2,7 +2,9 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.6", () => [
+const NEWS = [["0.9.7", () => [
+  [_t("Highlights in your own notes"), _t("When you highlight words in one of your notes, the highlight now goes into the note itself. You see it wherever you open the note. Bibles and library books keep their six colors.")],
+]], ["0.9.6", () => [
   [_t("Edit your own notes"), onTouch() ? _t("Open one of your notes in the Library, press the three dots and choose Edit this note. It opens in Obsidian's own editor. The Library then shows what you changed.") : _t("Open one of your notes in the Library and press the pencil. It opens beside the page in Obsidian's own editor. The Library then shows what you changed.")],
 ]], ["0.9.5", () => [
   [_t("In Spanish"), _t("The Library's menus and pages can be in Spanish. If Obsidian is in Spanish, they are already. If not, choose it under \"Language / Idioma\" in the settings.")],

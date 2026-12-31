@@ -114,6 +114,7 @@ const ES = {
   "Open the PDF at this page": "Abrir el PDF en esta página",
   "Open the note in Obsidian": "Abrir la nota en Obsidian",
   "Edit": "Editar",
+  "These words couldn't be highlighted, so your note was left as it is. Press Edit to do it there.": "No se pudieron resaltar estas palabras, así que tu nota quedó como estaba. Pulsa Editar para hacerlo allí.",
   "Edit this note": "Editar esta nota",
   "Edit this note in Obsidian, beside the Library": "Editar esta nota en Obsidian, junto a la Biblioteca",
   "The Christian Open Library's copy": "La copia de la Christian Open Library",
@@ -1263,6 +1264,8 @@ const ES = {
   "Saved to “{0}”": "Se guardó en «{0}»",
   "That couldn't be saved to the note.": "No se pudo guardar en la nota.",
   // news.js: what is new after an update
+  "Highlights in your own notes": "Resaltados en tus propias notas",
+  "When you highlight words in one of your notes, the highlight now goes into the note itself. You see it wherever you open the note. Bibles and library books keep their six colors.": "Cuando resaltas palabras en una de tus notas, el resaltado queda ahora en la nota misma. Lo ves dondequiera que abras la nota. Las Biblias y los libros de la biblioteca conservan sus seis colores.",
   "Edit your own notes": "Edita tus propias notas",
   "Open one of your notes in the Library, press the three dots and choose Edit this note. It opens in Obsidian's own editor. The Library then shows what you changed.": "Abre una de tus notas en la Biblioteca, pulsa los tres puntos y elige Editar esta nota. Se abre en el editor de Obsidian. Después la Biblioteca muestra lo que cambiaste.",
   "Open one of your notes in the Library and press the pencil. It opens beside the page in Obsidian's own editor. The Library then shows what you changed.": "Abre una de tus notas en la Biblioteca y pulsa el lápiz. Se abre junto a la página en el editor de Obsidian. Después la Biblioteca muestra lo que cambiaste.",

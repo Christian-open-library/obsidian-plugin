@@ -20,7 +20,8 @@ The library pays for every search. The last page of the setup guide says what th
 - In the sermon guide, press Save beside anything you want to keep. It goes into your sermon note, under "Saved for this sermon".
 - A search of your notes and your Bible that can stay inside one testament or one book.
 - Verses in your notes: point at "Romans 8:28" in any note to read it, or type `--rom 8:28` to put it in.
-- Highlights, in six colors. Each one is also a line in "My highlights", a plain note you can open in any app.
+- Highlights, in six colors. Each one is also a line in "My highlights", a plain note you can open in any app. In a note of your own the highlight goes into the note itself.
+- "Edit" opens a note of your own in Obsidian's editor beside the Library.
 - Notes on a verse, and "Add to", which puts a verse or a quote with its source at the end of the note you have open.
 - "My books": everything you own in one list, with where it is: in Obsidian, on a shelf at home, in Kindle, in Logos and so on. It is a plain note, so your AI assistant can use it too.
 

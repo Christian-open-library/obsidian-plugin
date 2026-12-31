@@ -601,6 +601,7 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-v.lib-mk5, .lib-row.lib-mk5 > p { background: var(--mk5); }
 .lib-v.lib-mk6, .lib-row.lib-mk6 > p { text-decoration: underline 2px rgb(214 60 60 / .75); text-underline-offset: 4px; }
 .lib-row[class*="lib-mk"] > p { border-radius: 3px; box-shadow: 0 0 0 3px transparent; }
+.lib-root .lib-doc mark { background: var(--mk1); } /* a highlight in the note itself has the colour that was pressed */
 ::highlight(lib-mk1) { background-color: rgb(255 214 10 / .34); }
 ::highlight(lib-mk2) { background-color: rgb(82 190 110 / .3); }
 ::highlight(lib-mk3) { background-color: rgb(80 150 240 / .28); }

@@ -114,6 +114,7 @@ const ES = {
   "Open the PDF at this page": "Abrir el PDF en esta página",
   "Open the note in Obsidian": "Abrir la nota en Obsidian",
   "Edit": "Editar",
+  "These words couldn't be highlighted, so your note was left as it is. Press Edit to do it there.": "No se pudieron resaltar estas palabras, así que tu nota quedó como estaba. Pulsa Editar para hacerlo allí.",
   "Edit this note": "Editar esta nota",
   "Edit this note in Obsidian, beside the Library": "Editar esta nota en Obsidian, junto a la Biblioteca",
   "The Christian Open Library's copy": "La copia de la Christian Open Library",
@@ -1263,6 +1264,8 @@ const ES = {
   "Saved to “{0}”": "Se guardó en «{0}»",
   "That couldn't be saved to the note.": "No se pudo guardar en la nota.",
   // news.js: what is new after an update
+  "Highlights in your own notes": "Resaltados en tus propias notas",
+  "When you highlight words in one of your notes, the highlight now goes into the note itself. You see it wherever you open the note. Bibles and library books keep their six colors.": "Cuando resaltas palabras en una de tus notas, el resaltado queda ahora en la nota misma. Lo ves dondequiera que abras la nota. Las Biblias y los libros de la biblioteca conservan sus seis colores.",
   "Edit your own notes": "Edita tus propias notas",
   "Open one of your notes in the Library, press the three dots and choose Edit this note. It opens in Obsidian's own editor. The Library then shows what you changed.": "Abre una de tus notas en la Biblioteca, pulsa los tres puntos y elige Editar esta nota. Se abre en el editor de Obsidian. Después la Biblioteca muestra lo que cambiaste.",
   "Open one of your notes in the Library and press the pencil. It opens beside the page in Obsidian's own editor. The Library then shows what you changed.": "Abre una de tus notas en la Biblioteca y pulsa el lápiz. Se abre junto a la página en el editor de Obsidian. Después la Biblioteca muestra lo que cambiaste.",
@@ -8946,6 +8949,144 @@ class HighlightNote {
     },
   });
 }
+// ---------------------------------------------------------------- a highlight in a note of one's own
+// It goes into the note itself, as Obsidian writes one: ==the words==. That has one colour. The note is only touched when it is
+// certain where the words stand in it, and when the paragraph, drawn as Obsidian draws it before and after, has the same words
+// with nothing but these highlighted. An open note is changed through Obsidian's own editor, so undo takes it back.
+
+const inOwnNote = (reader) => reader.place?.kind === "doc" && canEdit(reader.place.path) && reader.lib.describe(reader.place.path).src !== "books";
+const LINE_HEAD = /^(?:[ \t]*(?:>[ \t]?|[-*+][ \t]+|\d+[.)][ \t]+|#{1,6}[ \t]+|\[[^\]]\][ \t]+|\[![\w-]+\][+-]?[ \t]*))+|^[ \t]+/gm;
+// What can be seen of a note, without spaces: s, where each letter stands in the file: at, and where its highlights open and close: eq.
+function seenIn(text, from = 0) {
+  const hide = new Uint8Array(text.length), eq = [], other = new Map(), off = (a, z) => hide.fill(1, a, z), each = (re, f) => { re.lastIndex = from; for (let m; (m = re.exec(text)); ) { if (!hide[m.index]) f(m, m.index); if (!m[0]) re.lastIndex++; } };
+  off(0, from);
+  each(/%%[\s\S]*?%%|<!--[\s\S]*?-->|<\/?[a-zA-Z][^<>\n]*>|!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)|\[\^[^\]\s]+\]/g, (m, i) => off(i, i + m[0].length));
+  each(LINE_HEAD, (m, i) => off(i, i + m[0].length));
+  each(/[ \t]\^[\w-]+[ \t]*$/gm, (m, i) => off(i, i + m[0].length));
+  each(/^[ \t]*\|.*$/gm, (m, i) => { if (/^[\s|:-]+$/.test(m[0])) return off(i, i + m[0].length); for (let j = 0; j < m[0].length; j++) if (m[0][j] === "|" && m[0][j - 1] !== "\\") hide[i + j] = 1; });
+  each(/\[\[([^\]|\n]*)(\|)?([^\]\n]*)\]\]/g, (m, i) => {
+    const a = i + 2, z = i + m[0].length - 2; off(i, a); off(z, z + 2);
+    if (m[2]) off(a, a + m[1].length + 1); else for (let j = a; j < z; j++) if (text[j] === "#") { if (j === a) hide[j] = 1; else other.set(j, ">"); }
+  });
+  each(/\[([^\[\]\n]*)\]\([^()\n]*(?:\([^()\n]*\)[^()\n]*)*\)/g, (m, i) => { hide[i] = 1; off(i + 1 + m[1].length, i + m[0].length); });
+  each(/\\([!-/:-@[-`{-~])/g, (m, i) => { hide[i] = 1; other.set(i + 1, m[1]); });
+  each(/==|\*+|~~|`+|_+/g, (m, i) => {
+    if (other.has(i)) return;
+    const a = text[i - 1] || " ", z = text[i + m[0].length] || " ";
+    if (/\s/.test(a) && /\s/.test(z)) return;
+    if (m[0][0] === "_" && /[\p{L}\p{N}]/u.test(a) && /[\p{L}\p{N}]/u.test(z)) return;
+    off(i, i + m[0].length); if (m[0] === "==") eq.push(i);
+  });
+  const at = []; let s = "";
+  for (let i = from; i < text.length; i++) if (!hide[i] && !/\s/.test(text[i])) { s += other.get(i) || text[i]; at.push(i); }
+  return { s, at, eq, hide };
+}
+// The same of a drawn page, and which of its letters are highlighted, or chosen.
+const NOT_WORDS = ".lib-pn, button, .lib-more, sup.footnote-ref, .footnotes, .frontmatter, .copy-code-button, .collapse-indicator, .list-bullet, svg", NEVER_IN = ".math, pre, code, mjx-container, .internal-embed, .markdown-embed";
+function seenOn(el, r) {
+  let s = "", odd = false; const marked = [], chosen = [], w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let n; (n = w.nextNode()); ) {
+    if (n.parentElement.closest(NOT_WORDS)) continue;
+    const mark = !!n.parentElement.closest("mark"), hit = !!r && r.intersectsNode(n);
+    for (let i = 0; i < n.data.length; i++) {
+      if (/\s/.test(n.data[i])) continue;
+      const on = hit && (n !== r.startContainer || i >= r.startOffset) && (n !== r.endContainer || i < r.endOffset);
+      if (on && n.parentElement.closest(NEVER_IN)) odd = true;
+      s += n.data[i]; marked.push(mark); chosen.push(on);
+    }
+  }
+  return { s, marked, a: chosen.indexOf(true), z: chosen.lastIndexOf(true) + 1, odd };
+}
+// Where the chosen words stand in what can be seen of the file. -1 when that isn't certain.
+function foundIn(page, file) {
+  for (const n of [400, 120, 40, 12, 0]) {
+    const a = Math.max(0, page.a - n), part = page.s.slice(a, page.z + n), i = file.indexOf(part);
+    if (i >= 0) return file.indexOf(part, i + 1) < 0 ? i + page.a - a : -1;
+  }
+  return -1;
+}
+// The ways to put it around some words of one line, the plainest first: as they are, with the marks for bold or a link beside
+// them, or in pieces between those marks. Each is [[where, how many letters go, what comes]].
+function waysToMark(text, seen, i, z) {
+  const s = seen.at[i], e = seen.at[z - 1] + 1, start = text.lastIndexOf("\n", s - 1) + 1, end = text.indexOf("\n", e) < 0 ? text.length : text.indexOf("\n", e), pairs = [], on = seen.eq.filter((x) => x >= start && x < end);
+  for (let k = 0; k + 1 < on.length; k += 2) pairs.push([on[k], on[k + 1]]);
+  LINE_HEAD.lastIndex = 0; const head = new RegExp(LINE_HEAD.source).exec(text.slice(start, end)), first = start + (head ? head[0].length : 0);
+  const left = Math.max(first, (i ? seen.at[i - 1] : -1) + 1), right = Math.min(end, z < seen.at.length ? seen.at[z] : end), pieces = [];
+  for (let k = s; k < e; k++) { if (seen.hide[k]) continue; const p = pieces[pieces.length - 1]; if (p && p[1] === k) p[1]++; else pieces.push([k, k + 1]); }
+  return [[[s, e]], [[s, right]], [[left, e]], [[left, right]], pieces].map((ranges) => {
+    const drop = new Set(), out = [];
+    for (let [a, b] of ranges) {
+      while (a < b && /\s/.test(text[a])) a++; while (b > a && /\s/.test(text[b - 1])) b--;
+      if (a === b) continue;
+      for (let more = true; more; ) { more = false; for (const p of pairs) if (!drop.has(p) && p[0] <= b && p[1] + 2 >= a) { drop.add(p); a = Math.min(a, p[0]); b = Math.max(b, p[1] + 2); more = true; } } // one that touches it becomes one with it
+      const was = out[out.length - 1]; if (was && a <= was[1]) was[1] = Math.max(was[1], b); else out.push([a, b]);
+    }
+    return [...[...drop].flatMap(([a, b]) => [[a, 2, ""], [b, 2, ""]]), ...out.flatMap(([a, b]) => [[a, 0, "=="], [b, 0, "=="]])];
+  });
+}
+const withEdits = (text, edits) => [...edits].sort((a, b) => b[0] - a[0] || b[1] - a[1]).reduce((t, [i, n, w]) => t.slice(0, i) + w + t.slice(i + n), text);
+// How Obsidian draws a paragraph. Footnotes and what is shown from other files stay out: they need the rest of the note.
+async function drawn(app, path, text) {
+  const el = document.createElement("div"), owner = new Component(); owner.load();
+  try { await MarkdownRenderer.render(app, text.replace(/!\[\[[^\]\n]*\]\]|!\[[^\]\n]*\]\([^)\n]*\)|\[\^[^\]\s]+\]/g, "").replace(/^[ \t]+/gm, ""), el, path, owner); return seenOn(el); } finally { owner.unload(); }
+}
+// on: highlight, or take it off. Gives the new text; null when it can't be done for certain.
+async function markInText(text, page, on, draw) {
+  if (page.a < 0 || page.odd) return null;
+  if (/[\udc00-\udfff]/.test(page.s[page.a])) page = { ...page, a: page.a - 1 }; if (/[\ud800-\udbff]/.test(page.s[page.z - 1])) page = { ...page, z: page.z + 1 }; // an emoji is two letters to a computer, and stays whole
+  const seen = seenIn(text, bodyStart(text)), i = foundIn(page, seen.s); if (i < 0) return null;
+  const lines = [], z = i + page.z - page.a;
+  for (let k = i; k < z; k++) { const l = lines[lines.length - 1]; if (l && !text.slice(seen.at[k - 1], seen.at[k]).includes("\n")) l[1] = k + 1; else lines.push([k, k + 1]); }
+  if (lines.length > 80) return null;
+  for (const [a, b] of lines.reverse()) { // from the end, so that what stands before keeps its place
+    const now = seenIn(text, bodyStart(text)), gap = /\n[ \t\r]*\n/g; let from = bodyStart(text), to = text.length;
+    for (let m; (m = gap.exec(text)); ) { if (m.index + m[0].length <= now.at[a]) from = Math.max(from, m.index + m[0].length); else if (m.index >= now.at[b - 1]) { to = m.index; break; } gap.lastIndex = m.index + 1; }
+    const before = await draw(text.slice(from, to)), first = now.at.findIndex((x) => x >= from), here = now.at.filter((x) => x >= from && x < to).length;
+    if (before.s !== now.s.slice(first, first + here)) return null;
+    let ways, want;
+    if (on) { ways = waysToMark(text, now, a, b); want = before.marked.map((x, k) => x || (k + first >= a && k + first < b)); if (before.marked.every((x, k) => x === want[k])) continue; } else {
+      const pairs = [], eq = now.eq.filter((x) => x >= from && x < to); for (let k = 0; k + 1 < eq.length; k += 2) if (eq[k] < now.at[b - 1] + 1 && eq[k + 1] > now.at[a]) pairs.push([eq[k], eq[k + 1]]);
+      if (!pairs.length) continue;
+      ways = [pairs.flatMap(([x, y]) => [[x, 2, ""], [y, 2, ""]])]; want = before.marked.map((x, k) => x && !pairs.some(([p, q]) => now.at[k + first] > p && now.at[k + first] < q));
+    }
+    let done = null;
+    for (const edits of ways) { const t = withEdits(text, edits), after = await draw(t.slice(from, to + t.length - text.length)); if (after.s === before.s && after.marked.every((x, k) => x === want[k])) { done = t; break; } }
+    if (done === null) return null;
+    text = done;
+  }
+  return text;
+}
+{
+  const { markQuote, quoteMarked } = Copying.prototype, chosenIn = (reader) => { const s = winNow().getSelection(), page = reader.pageEl.querySelector(".lib-doc"); return page && s?.rangeCount && !s.isCollapsed ? seenOn(page, s.getRangeAt(0)) : null; };
+  Object.assign(Copying.prototype, {
+    markQuote(n) { return inOwnNote(this.reader) ? this.markInNote(!!n) : markQuote.call(this, n); },
+    quoteMarked() { if (quoteMarked.call(this)) return true; const c = inOwnNote(this.reader) && chosenIn(this.reader); return !!c && c.marked.some((x, i) => x && i >= c.a && i < c.z); },
+    async markInNote(on) {
+      const { reader } = this, { app } = reader.view, { path } = reader.place, page = chosenIn(reader), file = app.vault.getAbstractFileByPath(path);
+      if (!page) return;
+      const older = quoteMarked.call(this), range = winNow().getSelection().getRangeAt(0).cloneRange(), draw = (t) => drawn(app, path, t);
+      let done = false;
+      try {
+        for (let k = 0; k < 3 && !done; k++) { // again, when the note was changed in the meantime
+          const view = app.workspace.getLeavesOfType("markdown").map((l) => l.view).find((v) => v?.file?.path === path && v.editor && v.getMode?.() === "source"), text = view ? view.editor.getValue() : await app.vault.read(file);
+          const now = await markInText(text, page, on, draw); if (now === null) break;
+          if (now === text) done = true;
+          else if (view) {
+            if (view.editor.getValue() !== text) continue;
+            let a = 0, z = 0; while (text[a] === now[a]) a++; while (z < Math.min(text.length, now.length) - a && text[text.length - 1 - z] === now[now.length - 1 - z]) z++;
+            view.editor.transaction({ changes: [{ from: view.editor.offsetToPos(a), to: view.editor.offsetToPos(text.length - z), text: now.slice(a, now.length - z) }] }); done = true;
+            await view.save?.();
+          } else await app.vault.process(file, (t) => { if (t !== text) return t; done = true; return now; });
+        }
+      } catch (e) { console.error("Library: highlight in a note", e); }
+      if (!done) return void new Notice(_t("These words couldn't be highlighted, so your note was left as it is. Press Edit to do it there."));
+      if (older) { const s = winNow().getSelection(); s.removeAllRanges(); s.addRange(range); markQuote.call(this, 0); } // one from before they went into the note
+      await reader.renew?.();
+    },
+  });
+}
+Object.assign(module.exports.test, { seenIn, seenOn, drawn, markInText });
+
 function setUpHighlights(plugin) {
   const own = (plugin.highlights = new HighlightNote(plugin));
   plugin.registerEvent(plugin.app.vault.on("rename", (f, was) => { const to = was === own.path ? f.path : own.path.startsWith(`${was}/`) ? f.path + own.path.slice(was.length) : ""; if (/\.md$/.test(to)) { own.opts.path = to.replace(/\.md$/, ""); own.know(); plugin.keep(); } }));
@@ -9077,7 +9218,7 @@ class StudyMenu {
     const act = ([text, ic, run, note]) => h("button.lib-m2-i", { type: "button", role: "menuitem", tabindex: "-1", onclick: () => { this.close(); this.copying.regain(); Promise.resolve(run()).catch((err) => { console.error("Library: menu", err); new Notice(_t("That couldn't be done.")); }); } }, icon(ic), h("span", { text }), note ? h("i", { text: note }) : "");
     const draw = (it) => {
       if (!it) return h("hr");
-      if (it.marks) return h("div.lib-m2-marks", null, icon("highlighter"), h("span", { text: _t("Highlight") }), markButtons(it.marks, it.had, () => { this.close(); this.copying.regain(); }));
+      if (it.marks) return h("div.lib-m2-marks", null, icon("highlighter"), h("span", { text: _t("Highlight") }), markButtons(it.marks, it.had, () => { this.close(); this.copying.regain(); }, it.one));
       if (it.ask) return h("div.lib-m2-ask", null, icon("messages-square"), h("span", { text: "Copilot" }), it.ask.map(([t, run]) => h("button.lib-btn", { type: "button", role: "menuitem", tabindex: "-1", text: t, onclick: () => { this.close(); this.copying.regain(); run(); } })));
       if (it.words) return h("p.lib-m2-p", { text: it.words });
       if (it.more) { const box = h("div", { hidden: true }, it.items.filter(Boolean).map(draw)), b = h("button.lib-m2-i.lib-m2-more", { type: "button", tabindex: "-1", "aria-expanded": "false", onclick: () => { box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden)); this.place(); if (!box.hidden) box.scrollIntoView({ block: "nearest" }); } }, h("span", { text: it.more }), icon("chevron-down")); return h("div", null, b, box); }
@@ -9119,8 +9260,8 @@ class StudyMenu {
   }
 }
 // The colours, as letters on them. had: something here is highlighted already, so it can be taken off.
-function markButtons(mark, had, then) {
-  return h("div.lib-inks", null, MARK_ORDER.map((n) => h(`button.lib-ink.lib-ink${n}`, { type: "button", tabindex: "-1", "aria-label": MARKS[n - 1], onclick: () => { then(); Promise.resolve(mark(n)).finally(() => winNow().getSelection().removeAllRanges()); } }, "A")), had ? iconButton("eraser", _t("Take the highlight off"), () => { then(); mark(0); }, ".lib-ink-off") : "");
+function markButtons(mark, had, then, one) { // one: in a note of one's own, which knows one colour
+  return h("div.lib-inks", null, (one ? (had ? [] : [1]) : MARK_ORDER).map((n) => h(`button.lib-ink.lib-ink${n}`, { type: "button", tabindex: "-1", "aria-label": one ? _t("Highlight") : MARKS[n - 1], onclick: () => { then(); Promise.resolve(mark(n)).finally(() => winNow().getSelection().removeAllRanges()); } }, "A")), had ? iconButton("eraser", _t("Take the highlight off"), () => { then(); mark(0); }, ".lib-ink-off") : "");
 }
 
 Object.assign(Copying.prototype, {
@@ -9150,7 +9291,7 @@ Object.assign(Copying.prototype, {
     const { reader } = this, q = this.chosenQuote();
     if (!q?.text) return null;
     const live = reader.place.kind === "live", x = this.quoteOut();
-    return { text: q.text.replace(/\s+/g, " "), by: x?.by || "", live, copy: () => this.copyQuote("rich", true), ask: this.askWith(async () => { const o = this.quoteOut(); return o && { ...o, what: _t("this passage from {0}", o.by || _t("my notes")), text: `“${o.text}”` }; }), mark: (n) => this.markQuote(n), had: () => this.quoteMarked(),
+    return { text: q.text.replace(/\s+/g, " "), by: x?.by || "", live, copy: () => this.copyQuote("rich", true), ask: this.askWith(async () => { const o = this.quoteOut(); return o && { ...o, what: _t("this passage from {0}", o.by || _t("my notes")), text: `“${o.text}”` }; }), mark: (n) => this.markQuote(n), one: inOwnNote(reader), had: () => this.quoteMarked(),
       note: () => this.noteOnBook(), search: () => this.searchFor(q.text) };
   },
   searchFor(text) {
@@ -9178,9 +9319,9 @@ Object.assign(Copying.prototype, {
     const add = OpenNote.file(), few = t.text.split(" ").length < 5;
     return { ic: "text-select", name: _t("Selection"), say: t.text, title: _t("Selection"), acts: () => (c ? [
       [_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyChosen("text", c)], [_t("Copy with {0}", t.name), "book-open", () => this.copyChosen("rich", c, true)], [_t("Copy as a quote for a note"), "quote", () => this.copyChosen("note", c, true)], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyChosen("add", c, true)], null,
-      t.ask, { marks: t.mark, had: t.had() }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(t.text)]]
+      t.ask, { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(t.text)]]
       : [[_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyQuote("text", true)], [_t("Copy with its source"), "book-open", () => this.copyQuote("rich")], [_t("Copy as a quote for a note"), "quote", () => this.copyQuote("note")], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyQuote("add")], null,
-        t.ask, { marks: t.mark, had: t.had() }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
+        t.ask, { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
   },
   passageRow(t) {
     const { view, opts } = this.reader, he = origName(t.ref.book), go = (k) => () => view.guide(k, t.ref);
@@ -9284,7 +9425,7 @@ Object.assign(Copying.prototype, {
     const more = (onTouch() ? (_, text, run) => h("button.lib-btn", { type: "button", text, onclick: run }) : tool)("ellipsis", _t("More"), (e) => { const r = e.currentTarget.getBoundingClientRect(); if (onTouch()) this.regain(); if (onTouch() && kind === "bible") this.wordMenu(c, r.left, r.bottom + 6); else if (kind === "bible") this.showMenu(c, [], null, r.left, r.bottom + 6); else this.openMenu([this.selectionRow(t), kind === "live" && this.pageRow()].filter(Boolean), null, r.left, r.bottom + 6); });
     this.barEl = h("div.lib-copybar", { role: "toolbar" },
       h("div", null, b(_t("Copy"), t.copy), t.ask ? t.ask.ask.map(([text, run]) => b(text, run)) : "", b(c || kind !== "bible" ? _t("tool|Search") : _t("Passage guide"), c || kind !== "bible" ? t.search : () => view.guide("passage", t.ref)), inter, more),
-      h("div", null, tool("notebook-pen", t.live ? _t("Save it to my notes") : _t("Write a note"), () => { hide(); return t.note(); }), h("i"), markButtons(t.mark, t.had(), hide)));
+      h("div", null, tool("notebook-pen", t.live ? _t("Save it to my notes") : _t("Write a note"), () => { hide(); return t.note(); }), h("i"), markButtons(t.mark, t.had(), hide, t.one)));
     this.barEl.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the words chosen
     const root = view.contentEl, box = root.getBoundingClientRect(), page = reader.pageEl.getBoundingClientRect(), rects = verses ? [...reader.pageEl.querySelectorAll(".lib-v.lib-sel, .lib-row.lib-sel")].flatMap((x) => [...x.getClientRects()]) : [...winNow().getSelection().getRangeAt(0).getClientRects()];
     if (!rects.length) return void (this.barEl = null);
@@ -11996,7 +12137,9 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.6", () => [
+const NEWS = [["0.9.7", () => [
+  [_t("Highlights in your own notes"), _t("When you highlight words in one of your notes, the highlight now goes into the note itself. You see it wherever you open the note. Bibles and library books keep their six colors.")],
+]], ["0.9.6", () => [
   [_t("Edit your own notes"), onTouch() ? _t("Open one of your notes in the Library, press the three dots and choose Edit this note. It opens in Obsidian's own editor. The Library then shows what you changed.") : _t("Open one of your notes in the Library and press the pencil. It opens beside the page in Obsidian's own editor. The Library then shows what you changed.")],
 ]], ["0.9.5", () => [
   [_t("In Spanish"), _t("The Library's menus and pages can be in Spanish. If Obsidian is in Spanish, they are already. If not, choose it under \"Language / Idioma\" in the settings.")],
