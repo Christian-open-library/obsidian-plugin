@@ -790,6 +790,9 @@ class Library {
   // Every other file of the vault that can be opened, found by name only.
   unsearched(all) { return (this.app.vault.getFiles?.() || this.app.vault.getMarkdownFiles()).filter((f) => READABLE.test(f.path) && !NOT_READ.has(f.path) && !(BIBLE_ROOTS.size && inBible(f.path)) && !sourceOf(f.path) && !isPrivate(f.path) && !(!all && EDITION.everywhere && leftOut(f.path)) && !f.path.startsWith("Bible/")); }
 
+  // A file as it was indexed. The words of a PDF change without the PDF when they are taken out in a better way.
+  when(f) { return this.plugin.pdfs?.when(f) ?? f.stat.mtime; }
+
   async refresh() {
     if (this.busy) { this.again = true; return; }
     this.busy = true;
@@ -799,7 +802,7 @@ class Library {
       gone.forEach((p) => this.recs.delete(p));
       const put = (b) => this.store.put(b).catch((e) => { if (!this.unkept) console.error("Library: the index can't be kept, so it is read again next time", this.unkept = e); }); // searching works without it
       if (gone.length) await this.store.drop(gone).catch(() => {});
-      const todo = files.filter((f) => { const r = this.recs.get(f.path); return !r || r.x !== READ || r.m !== f.stat.mtime || (f.path[0] === "/" && !r.b); });
+      const todo = files.filter((f) => { const r = this.recs.get(f.path); return !r || r.x !== READ || r.m !== this.when(f) || (f.path[0] === "/" && !r.b); });
       // Small notes first, so what the reader wrote is searchable within seconds.
       const far = (f) => (f.path[0] === "/" ? 1 : 0);
       todo.sort((a, b) => far(a) - far(b) || a.stat.size - b.stat.size);
@@ -819,7 +822,7 @@ class Library {
 
   async indexOne(f) {
     const text = await this.read(f.path);
-    const on = await this.booksOf(f.path, text), far = f.path[0] === "/", rec = { p: f.path, m: f.stat.mtime, ...indexFile(f.basename, text, far, on) };
+    const on = await this.booksOf(f.path, text), far = f.path[0] === "/", rec = { p: f.path, m: this.when(f), ...indexFile(f.basename, text, far, on) };
     if (String([...on]) !== String([...titleBooks(ownTitle(f.basename))])) rec.on = [...on];
     if (far) for (const m of text.slice(0, bodyStart(text)).matchAll(/^(title|author): *["']?(.+?)["']? *$/gm)) (rec.n ??= {})[m[1]] = JSON.parse(JSON.stringify(m[2])); // Obsidian reads these only for its own notes. A fresh copy: a cut piece would keep the whole book in memory
     this.recs.set(f.path, rec);

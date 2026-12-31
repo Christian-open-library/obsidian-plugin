@@ -93,7 +93,7 @@ Object.assign(LibraryView.prototype, {
     // The Berean Standard Bible is always there: it is the one whose verses are counted.
     const need = () => [...new Set([setup.bible, ...(plugin.bare ? ["bsb"] : [])])].filter((x) => PACKS[x] && !had.has(x) && !mine.has(x)), label = () => { const x = need(); go.textContent = x.length ? _t("Download and go on ({0})", megabytes(x)) : _t("Next"); };
     title(_t("Choose your Bible"), _t("{0} without the internet. {1}", onlineBibles(plugin, []).length ? _t("The ones you download stay on this {0} and work", device()) : _t("It stays on this {0} and works", device()), more.length ? _t("You can add the others later.") : _t("You can switch between them any time.")));
-    const names = choice(rows, setup.bible, (id) => { setup.bible = id; label(); }), other = link(_t("Use a Bible file you already have"), () => new OwnedModal(plugin, () => this.welcome()).open());
+    const names = choice(rows, setup.bible, (id) => { setup.bible = id; label(); }), other = link(_t("Add your own Bible from a file"), () => new OwnBibleModal(plugin, (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); return true; }).open());
     body.append(other);
     for (const x of onlineToAdd(plugin)) body.append(link(_t("Read the {0} with a free key of your own", x.tag), () => new OnlineModal(plugin, plugin.lib.online.get(x.id), (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); }).open()));
     body.append(link(_t("Connect another Bible service"), () => new ServiceModal(plugin, (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); }).open()));
@@ -161,12 +161,13 @@ Object.assign(LibraryView.prototype, {
       go.textContent = n ? _t("Next") : _t("Not now"); go.classList.toggle("lib-main", !!n);
     };
     const row = (ic, name, about, onclick) => h("button.lib-mine-at", { type: "button", onclick }, h("span.lib-mine-i", null, icon(ic)), h("span", null, h("b", { text: name }), h("i", { text: about })));
-    title(_t("Add the books you own"), _t("They show up beside the verses they are about, with where to find each one. Add as many as you like now, and more whenever you want."));
+    title(_t("Add the books you own"), _t("They show up beside the verses they are about. You also see where to find each one. You can add more at any time."));
     body.append(h("div.lib-setup-rows", null,
       row("camera", _t("Scan your bookshelf"), onTouch() ? _t("Take a photo of a shelf, or choose one you have. The titles are read from the spines.") : _t("Take photos with your phone and get them onto this computer. The titles are read from the spines."), add("photo")),
       Platform.isDesktopApp && !onTouch() ? row("folder-search", _t("Find books on this computer"), _t("Looks for e-books and long PDFs in Documents, Downloads and other usual places. You choose which to add."), add("look")) : "",
-      row("tablet-smartphone", _t("Kindle, Logos, Accordance and other apps"), _t("Shows how to bring in the list from each one."), add("Kindle")),
-      row("file-plus-2", _t("Files, or a list you already have"), _t("E-books, PDFs, Word, Excel, or titles you paste in."), add("files"))), count, h("p.lib-own-safe", { text: _t("Everything is read on this {0}. Nothing is sent anywhere.", device()) }));
+      row("library", "Logos", _t("Logos can save your library as a file. See how to do it and add the file here."), add("Logos")),
+      row("tablet-smartphone", _t("Kindle and other apps"), _t("Shows how to bring in the list from each one."), add()),
+      row("file-plus-2", _t("Files or a list you already have"), _t("Add e-books or PDFs or Word files. You can also paste in a list of titles."), add("files"))), count, h("p.lib-own-safe", { text: _t("Everything is read on this {0}. Nothing is sent anywhere.", device()) }));
     go.addEventListener("click", () => this.step(3));
     tell();
   },

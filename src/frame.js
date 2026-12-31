@@ -229,6 +229,22 @@ Object.assign(LibraryView.prototype, {
     this.markOpen();
     this.listEl.scrollTop = top;
   },
+  // A page of its own for a book, so the ones already open stay: a third page where there is room, or else a tab next to them.
+  pageBeside() {
+    const n = this.panes.length; this.opts.beside = true;
+    if (n < 2 ? !this.narrow?.() && this.panesEl.clientWidth >= 600 : n < 3 && this.panesEl.clientWidth >= 900) return this.addPane();
+    return this.panes.slice().reverse().find((p) => p.cur?.group !== "bible") || this.panes[n - 1];
+  },
+  // "Open beside what is open". A commentary on the passage follows the Bible from there on, and so do the other ones on it.
+  async openBeside(open, how) {
+    const lead = this.reader?.place?.kind === "bible" && !this.reader.link ? this.reader : this.leader();
+    await open("beside");
+    const r = this.reader, p = lead && spotOf(lead.place);
+    if (how !== "follow" || !p || !["doc", "live"].includes(r?.place?.kind)) return;
+    const on = ({ place: x }) => (x?.kind === "doc" ? this.lib.workOf(x.path)?.on?.has(p.book) : x?.kind === "live" && this.shelfOn(p).some((y) => y.work === x.work));
+    for (const x of this.fronts()) if (x === r || on(x)) { x.link = true; x.followed = [p.book, p.chapter, p.from].join(" "); }
+    this.drawLinks(); this.saveLayout();
+  },
   // Which of the big ones is the page now in front.
   markOpen() { const g = this.reader?.group; this.listEl.querySelectorAll(".lib-big").forEach((x) => x.classList.toggle("lib-now", x.dataset.g === g)); },
   // The book with most to say on the passage now open, beside it and linked to it: the reader's own, or else the library's.

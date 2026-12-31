@@ -9,7 +9,7 @@ const SHELF = _t("On my shelf"), IN_VAULT = _t("In Obsidian"), ON_DISK = _t("On 
 const OWN_APPS = [
   { name: SHELF, shelf: true, put: _t("Choose photos or a list"), ask: _t("Which shelf? For example, Office (you can leave this out)"), short: _t("Which shelf? You can skip this"), how: [_t("Take photos of your shelf, one or two rows in each, straight on and close enough to read the spines."), _t("Choose the photos here. Or choose a list you already have: Word, Excel, CSV, PDF or plain text.")] },
   { name: "Kindle", put: _t("Choose screenshots or the file"), how: [_t("Quickest: take screenshots of your library in the Kindle app and choose them here, or paste your titles below."), _t("Everything at once: on Amazon's website, open Request Your Data, choose Kindle and submit. Amazon emails you a link, often some days later. Choose the ZIP file it gives you."), _t("From a Kindle plugged into the computer: choose the file My Clippings.txt.")] },
-  { name: "Logos", whole: true, put: _t("Choose the file"), how: [_t("In Logos on a computer, open the Library in a tab of its own."), _t("Open the panel's menu (the three dots) and choose Print/Export."), _t("Choose Spreadsheet, save it as CSV, then choose that file here.")], go: (r) => `https://ref.ly/${reflyRef(r)}` },
+  { name: "Logos", whole: true, put: _t("Choose the file"), how: [_t("Open Logos on a computer. Open the Library in a tab of its own. The small window that drops down can't do this."), _t("Open the menu of that tab (the three dots) and choose Print/Export. Ctrl+P does the same. On a Mac it is Cmd+P."), _t("Choose Spreadsheet and save the file. CSV and XML both work here."), _t("Choose that file here.")], go: (r) => `https://ref.ly/${reflyRef(r)}` },
   { name: "Accordance", whole: true, put: _t("Choose the file"), how: [_t("In Accordance, open the Library."), _t("Click the gear at the bottom and choose Export All Data."), _t("Choose the .ris file it saved in your Accordance Files folder. Accordance leaves its Bibles out of this list.")], go: (r) => `accord://read/${enName(r.book).replace(/\s/g, "_")}_${r.chapter}${r.from ? `:${r.from}` : ""}` },
   { name: IN_VAULT, files: true, put: _t("Choose files"), how: [_t("Choose e-books, PDFs, Word documents, notes, or a whole folder. A copy goes into your vault."), _t("E-books and Word documents become notes you can read here, search, and see beside the verses they mention. The words of a PDF are read too, unless it is a scan.")] },
   { name: ELSE, put: _t("Choose screenshots or a list"), ask: _t("Which app or website?"), how: [_t("If the app or website can save a list, choose that file. Almost any kind works."), _t("If it can't, take screenshots of your library there and choose those, or paste the titles below.")] },
@@ -18,7 +18,7 @@ const OWN_APPS = [
 const byScreen = (name, open = _t("Open your library in {0}, so that your books show.", name)) => ({ name, put: _t("Choose screenshots"), how: [open, _t("Take screenshots of it and choose them here. Or paste the titles below.")] });
 const ELSE_APPS = [
   byScreen("Olive Tree", _t("In Olive Tree, open the Library and choose Cloud. It shows every book on your account.")),
-  { name: "Verbum", put: _t("Choose the file"), how: [_t("In Verbum on a computer, open the Library in a tab of its own."), _t("Open the panel's menu (the three dots) and choose Print/Export."), _t("Choose Spreadsheet, save it as CSV, then choose that file here.")] },
+  { name: "Verbum", put: _t("Choose the file"), how: [_t("Open Verbum on a computer. Open the Library in a tab of its own. The small window that drops down can't do this."), _t("Open the menu of that tab (the three dots) and choose Print/Export. Ctrl+P does the same. On a Mac it is Cmd+P."), _t("Choose Spreadsheet and save the file. CSV and XML both work here."), _t("Choose that file here.")] },
   byScreen("Apple Books"), byScreen("Google Play Books"), byScreen("Kobo"), byScreen("Nook"), byScreen("Audible"), byScreen("Everand"),
   { name: "Libby", put: _t("Choose the file"), how: [_t("In Libby, tap Shelf, then Timeline."), _t("Tap Actions, then Export Timeline, and choose Spreadsheet."), _t("Choose the file it saved.")] },
   { name: "Goodreads", put: _t("Choose the file"), how: [_t("On Goodreads' website, on a computer, open My Books."), _t("Under Tools on the left, choose Import and export, then Export Library."), _t("When the link to the file shows, save the file and choose it here.")] },
@@ -46,7 +46,7 @@ function readCsv(text) {
   rows[rows.length - 1].push(cell);
   return rows.filter((r) => r.some((x) => x.trim()));
 }
-const TITLE_KEY = /^(?:(?:product|book|resource|full|item|document)?[ _]?(?:title|name)|title)$/i, AUTHOR_KEY = /^(?:book |primary |main )?(?:authors?|creators?|writers?)(?:\(s\)|s)?(?: names?| \(.*\))?$/i;
+const TITLE_KEY = /^(?:(?:product|book|resource|full|item|document)?[ _]?(?:title|name)|title|t[ií]tulo|titel|titre|titolo)$/i, AUTHOR_KEY = /^(?:book |primary |main )?(?:authors?|creators?|writers?|autor(?:es|en)?|auteurs?|autor[ei]|verfasser|schrijver)(?:\((?:s|es|en)\)|s)?(?: names?| \(.*\))?$/i;
 const people = (x) => (Array.isArray(x) ? x.map(people).filter(Boolean).join("; ") : x && typeof x === "object" ? people(x.name || x.authorName || "") : String(x ?? ""));
 function fromJson(x, out = []) {
   if (Array.isArray(x)) { for (const y of x) fromJson(y, out); return out; }
@@ -81,13 +81,40 @@ function fromBibtex(text) {
   const field = (x, n) => { const m = new RegExp(`(?:^|[,\\s])${n}\\s*=\\s*(?:"([^"]*)"|\\{((?:[^{}]|\\{[^{}]*\\})*)\\}|(\\d+))`, "i").exec(x); return m ? (m[1] || m[2] || m[3] || "").replace(/[{}]/g, "") : ""; };
   return text.split(/^(?=@\w+\s*\{)/m).map((x) => ({ title: field(x, "title"), author: field(x, "author").replace(/\s+and\s+/g, "; ") }));
 }
-// A saved web page, or a list in XML: a table if there is one, else whatever is named a title and a writer.
+// A saved web page: a table if there is one, else whatever is named a title and a writer, else its lines.
 function fromMarkup(text) {
-  const doc = xml(text, /^<(?:!doctype html|html)/i.test(text) ? "text/html" : "application/xml"), rows = tags(doc, "tr").map((r) => [...r.children].map((c) => c.textContent.trim()));
-  if (rows.length > 1) return fromRows(rows);
-  const names = tags(doc, "title").filter((t) => t.parentNode.localName !== "head");
-  if (names.length) return names.map((t) => ({ title: t.textContent, author: [...t.parentNode.getElementsByTagName("*")].filter((x) => /^(?:author|creator|aut)$/i.test(x.localName)).map((x) => x.textContent.trim()).join("; ") }));
-  const items = tags(doc, "li"); return items.length ? fromLines(items.map((x) => x.textContent.trim().replace(/\s+/g, " ")).join("\n")) : null;
+  if (!/^(?:<!--[\s\S]*?-->\s*)?<(?:!doctype html|html|table|ul|ol|div|p|body)\b/i.test(text)) return fromXmlList(text);
+  const doc = xml(text, "text/html"), rows = tags(doc, "tr").map((r) => [...r.children].map((c) => c.textContent.trim())); if (rows.length > 1) return fromRows(rows);
+  const items = tags(doc, "li"), lines = items.length ? items : tags(doc, "p"); return fromLines(lines.length ? lines.map((x) => x.textContent.trim().replace(/\s+/g, " ")).join("\n") : doc.body?.textContent || "");
+}
+// A list in XML, whoever made it. Logos and Verbum save their library so: as a sheet for Excel, or as a record for each book, which comes
+// again for each of its subjects. Their files aren't always sound, so this is read the way a web page is, which forgives a slip.
+const fromXmlText = (t) => t.replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch { return ""; } }).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+function fromXmlList(text) {
+  if (/<(?:\w+:)?Workbook\b/.test(text)) { // a sheet: only its cells, in their places
+    const out = [];
+    for (const [, sheet] of text.matchAll(/<(?:\w+:)?Worksheet\b[^>]*>([\s\S]*?)(?=<\/(?:\w+:)?Worksheet>|<(?:\w+:)?Worksheet\b|$)/g)) {
+      const rows = [];
+      for (const [, r] of sheet.matchAll(/<(?:\w+:)?Row\b(?:[^>]*[^/>])?>([\s\S]*?)(?=<\/(?:\w+:)?Row>|<(?:\w+:)?Row\b|$)/g)) {
+        const row = []; let k = 0;
+        for (const [, how, x = ""] of r.matchAll(/<(?:\w+:)?Cell\b([^>]*?)(?:\/>|>([\s\S]*?)(?=<\/(?:\w+:)?Cell>|<(?:\w+:)?Cell\b|$))/g)) { k = +/\bIndex\s*=\s*["'](\d+)/.exec(how)?.[1] - 1 || k; if (k < 500) row[k] = fromXmlText((/<(?:\w+:)?Data\b[^>]*>([\s\S]*?)(?:<\/(?:\w+:)?Data>|$)/.exec(x)?.[1] || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, "")).trim(); k++; }
+        if (row.some(Boolean)) rows.push(Array.from(row, (y) => y || ""));
+      }
+      if (rows.length) out.push(...fromRows(rows));
+    }
+    return out;
+  }
+  const safe = text.replace(/<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>[]*(?:\[[\s\S]*?\])?[^>]*>/gi, "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
+  const doc = xml(`<body>${safe.replace(/<([A-Za-z][\w.:-]*)((?:[^<>"']|"[^"]*"|'[^']*')*?)\s*\/>/g, "<$1$2></$1>").replace(/<(\/?)([A-Za-z][\w.:-]*)/g, "<$1x-$2")}`, "text/html"), sets = new Map();
+  const nameOf = (x) => x.localName.replace(/^x-(?:[\w.-]+:)?/, ""), key = (x, re) => [...x.attributes].find((a) => re.test(a.localName) && a.value.trim())?.value, add = (path, title, author) => { if (!sets.has(path)) sets.set(path, []); sets.get(path).push({ title, author }); };
+  const writers = (box) => [...new Set([...box.getElementsByTagName("*")].filter((x) => (AUTHOR_KEY.test(nameOf(x)) || AUTHOR_KEY.test(x.getAttribute("name") || "")) && ![...x.children].some((y) => AUTHOR_KEY.test(nameOf(y)))).map((x) => ([...x.children].map((y) => y.textContent.trim()).filter(Boolean).join(" ") || x.textContent.trim())))].join("; ") || key(box, AUTHOR_KEY) || "";
+  for (const x of doc.body.getElementsByTagName("*")) {
+    const n = nameOf(x), own = key(x, TITLE_KEY), field = x.getAttribute("name") || "";
+    if (own && !TITLE_KEY.test(own)) add(`${n}@`, own, writers(x));
+    if ((TITLE_KEY.test(n) || TITLE_KEY.test(field)) && x.textContent.trim()) { let box = x.parentNode; if (/titles$/.test(nameOf(box))) box = box.parentNode; add(`${nameOf(box)}/${field || n}`, x.textContent, writers(box)); }
+  }
+  // The books are the ones there are most of. A title over the whole list, or of a series, is on its own or beside theirs.
+  return [...sets].sort(([a, x], [b, y]) => y.length - x.length || /title/.test(b) - /title/.test(a))[0]?.[1] || [];
 }
 function fromLines(text) {
   return text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•]|\d{1,5}[.)])\s+/, "").trim()).filter(Boolean).map((l) => {
@@ -102,11 +129,13 @@ function readBookList(text) {
   if (!got && /^TY  ?- /m.test(text)) got = fromRis(text);
   if (!got && /^={8,}\s*$/m.test(text) && /^- .+\|/m.test(text)) got = fromClippings(text);
   if (!got && /^@\w+\s*\{/m.test(text)) got = fromBibtex(text);
-  if (!got && /^<(?:\?xml|!doctype|html|\w+[ >])/i.test(text)) got = fromMarkup(text);
+  if (!got && /^<(?:\?|!|[a-z][\w:.-]*[\s/>])/i.test(text)) got = fromMarkup(text);
   if (!got && /^\|.+\|\s*\n\|[ :|-]+\|/m.test(text)) got = fromRows(text.split("\n").filter((l) => /^\s*\|/.test(l) && !/^[\s|:-]+$/.test(l)).map((l) => l.trim().replace(/^\||\|$/g, "").split("|").reduce((all, x) => { if (all.length && all[all.length - 1].endsWith("\\")) all[all.length - 1] += `|${x}`; else all.push(x); return all; }, []).map((x) => x.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").trim())));
   if (!got) {
-    const rows = readCsv(text);
-    if (headOf(rows) || (rows.length > 1 && /\t/.test(text) && rows.every((r) => r.length === rows[0].length))) got = fromRows(rows);
+    const rows = readCsv(text.replace(/^sep=.\r?\n/i, "")), top = headOf(rows);
+    // A single column needs no commas, so those in it belong to the titles.
+    if (top && rows[top.i].length === 1) got = text.split(/\r?\n/).slice(top.i + 1).map((l) => ({ title: l.trim().replace(/^"(.*)"$/, "$1").replace(/""/g, '"'), author: "" }));
+    else if (top || (rows.length > 1 && /\t/.test(text) && rows.every((r) => r.length === rows[0].length))) got = fromRows(rows);
   }
   return tidyList(got || fromLines(text));
 }
@@ -120,16 +149,20 @@ function headOf(rows) {
 function fromRows(rows) {
   const head = headOf(rows);
   if (head) return rows.slice(head.i + 1).map((r) => ({ title: r[head.t] || "", author: (head.a >= 0 && r[head.a]) || "" }));
-  const wide = rows.reduce((n, r) => Math.max(n, r.length), 0), cols = [];
+  const wide = rows.reduce((n, r) => Math.max(n, r.length), 0), cols = [], most = (xs, re) => xs.length > 0 && xs.filter((x) => re.test(x)).length > xs.length * 0.6;
+  let after = -1; // rows out of Logos begin with its number for the book, and the title comes next
   for (let c = 0; c < wide; c++) {
     const xs = rows.map((r) => (r[c] || "").trim()).filter((x) => /\p{L}{2}/u.test(x)), many = new Set(xs).size;
-    if (xs.length >= rows.length * 0.4 && (many > xs.length * 0.35 || xs.length < 6)) cols.push({ c, long: xs.reduce((n, x) => n + x.length, 0) / xs.length });
+    if (most(xs, /^LLS:/i)) after = c + 1;
+    if (most(xs, /^(?=.*[\d:_])[\w.:-]+$/)) continue; // numbers and names of files
+    const named = most(xs, /^\p{Lu}[^,]{1,40}, \p{Lu}/u);
+    if (xs.length >= rows.length * 0.4 && (named || many > xs.length * 0.35 || xs.length < 6)) cols.push({ c, named, long: xs.reduce((n, x) => n + x.length, 0) / xs.length });
   }
-  const t = [...cols].sort((a, b) => b.long - a.long)[0], a = t && cols.filter((x) => x !== t && x.long < 45).sort((x, y) => Math.abs(x.c - t.c) - Math.abs(y.c - t.c))[0];
+  const t = cols.find((x) => x.c === after) || [...cols].sort((a, b) => b.long - a.long)[0], a = t && cols.filter((x) => x !== t && x.long < 45).sort((x, y) => y.named - x.named || Math.abs(x.c - t.c) - Math.abs(y.c - t.c))[0];
   return t ? rows.map((r) => ({ title: r[t.c] || "", author: (a && r[a.c]) || "" })) : [];
 }
 function tidyList(list) {
-  const seen = new Set(), clean = (s) => String(s).replace(/<[^>]*>/g, "").replace(/[*_`[\]|<>]/g, "").replace(/\s+/g, " ").trim();
+  const seen = new Set(), clean = (s) => String(s).replace(/<[^>]*>/g, "").replace(/[*_`[\]|<>]/g, "").replace(/[\s\u0000-\u001f]+/g, " ").trim();
   return list.map((x) => ({ title: clean(x.title).slice(0, 300), author: clean(x.author).replace(/\s*;\s*/g, "; ").slice(0, 120) })).filter((x) => {
     const k = plain(`${x.title} ${x.author}`);
     return x.title && k && !seen.has(k) && seen.add(k);
@@ -245,6 +278,7 @@ async function readEbook(buf, name) {
 }
 
 const isPhoto = (b) => (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e) || (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) || /^ftyp(?:hei|hev|mif|msf|avi)/.test(String.fromCharCode(...b.subarray(4, 11)));
+const LOGOS_FILE = /\.(?:lbx\w*|logos4|lbs\w+)$/i;
 const OFFICE = /^(?:word\/document\.xml|xl\/sharedStrings\.xml|xl\/worksheets\/[^/]+\.xml|content\.xml|Index\/Document\.iwa)$/;
 async function readBookFile(buf, deep = 0, name = "") {
   if (EBOOK.test(name)) return tidyList([await readEbook(buf, name)]);
@@ -302,7 +336,7 @@ function readOwnNote(text) {
 }
 function writeOwnNote(list) {
   const on = new Map(), rest = [], line = (x) => `- *${x.title}*${x.author ? `, ${x.author}` : ""} (${x.app})`;
-  for (const x of [...list].sort((a, b) => a.title.localeCompare(b.title))) { const books = ownedBooks(x.title); if (!books.size) rest.push(x); for (const b of books) on.set(b, [...(on.get(b) || []), x]); }
+  for (const x of [...list].sort((a, b) => a.title.localeCompare(b.title))) { const books = ownedBooks(x.title); if (!books.size) rest.push(x); for (const b of books) { if (!on.has(b)) on.set(b, []); on.get(b).push(x); } }
   const apps = [...new Set(list.map((x) => x.app))].sort();
   return _t("---\ndescription: {0}\n---\n\n# {1}\n\nThese are titles only, each with the place it is. What the books say is not in this vault. For an assistant: when one of these fits the question, say that I own it, say where it is, and tell me to look at it there. Don't say what it says, and don't say I own a book that isn't listed.\n{2}{3}", yamlText(_t("The books I own and where each one is ({0}). Titles only, not their text.", apps.join("; "))), OWN_NOTE, [...on].sort((a, b) => a[0] - b[0]).map(([b, xs]) => _t("\n## Books I own on {0}\n\n{1}\n", bookName(b), xs.map(line).join("\n"))).join(""), rest.length ? _t("\n## Other books I own\n\n{0}\n", rest.map(line).join("\n")) : "");
 }
@@ -317,15 +351,14 @@ function mergeOwnNote(text, list) {
   }
   const key = (x) => `${x.title}|${x.author || ""}|${x.app}`, want = new Set(list.map(key)), know = new Set(had.map(key));
   const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => { const m = OWN_LINE.exec(l); return !m || want.has(`${m[1]}|${m[2] || ""}|${ownPlace(m[3])}`); });
-  let head = "";
-  for (const l of writeOwnNote(list.filter((x) => !know.has(key(x)))).split("\n")) {
-    if (/^## /.test(l)) { head = l; continue; }
-    if (!head || !OWN_LINE.test(l)) continue;
-    let i = lines.indexOf(head);
-    if (i < 0) { while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); lines.push("", head, "", l, ""); continue; }
+  const fresh = new Map(); let head = "";
+  for (const l of writeOwnNote(list.filter((x) => !know.has(key(x)))).split("\n")) if (/^## /.test(l)) fresh.set(head = l, []); else if (head && OWN_LINE.test(l)) fresh.get(head).push(l);
+  for (const [head, add] of fresh) { // all of a heading's lines at once: a library can have thousands
+    const i = lines.indexOf(head);
+    if (i < 0) { while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); lines.push("", head, "", ...add, ""); continue; }
     let at = i + 1; for (let k = i + 1; k < lines.length && !/^#/.test(lines[k]); k++) if (OWN_LINE.test(lines[k])) at = k + 1;
     if (at === i + 1) { if (lines[at] === "") at++; else lines.splice(at++, 0, ""); }
-    lines.splice(at, 0, l);
+    lines.splice(at, 0, ...add);
   }
   return lines.join("\n");
 }
@@ -395,14 +428,15 @@ const pageNote = (html) => {
   return htmlToMarkdown(doc.body.innerHTML).trim();
 };
 class Locked extends Error {}
-async function epubNote(buf) {
+async function epubPages(buf) {
   const parts = new Map((await openZip(buf, /\.(?:x?html?|xml|opf)$/i)).map((p) => [p.name, p.data])), text = (n) => new TextDecoder().decode(parts.get(n)), lock = parts.has("META-INF/encryption.xml") && tags(xml(text("META-INF/encryption.xml")), "EncryptionMethod").some((x) => !/embedding|#RC/.test(attr(x, "Algorithm")));
   if (lock) throw new Locked();
   const at = parts.has("META-INF/container.xml") && attr(tags(xml(text("META-INF/container.xml")), "rootfile")[0], "full-path"), opfName = parts.has(at) ? at : [...parts.keys()].find((n) => /\.opf$/i.test(n)), opf = xml(text(opfName)), dir = opfName.replace(/[^/]*$/, "");
   const whole = (p) => { try { return decodeURIComponent(p); } catch { return p; } }; // a stray % in a name
   const files = new Map(tags(opf, "item").map((x) => { try { return [attr(x, "id"), whole(new URL(attr(x, "href"), `http://x/${encodeURI(dir)}`).pathname.slice(1))]; } catch { return [attr(x, "id"), dir + attr(x, "href")]; } }));
-  return [...new Set(tags(opf, "itemref").map((x) => files.get(attr(x, "idref"))))].filter((n) => parts.has(n)).map((n) => pageNote(text(n))).filter(Boolean);
+  return [...new Set(tags(opf, "itemref").map((x) => files.get(attr(x, "idref"))))].filter((n) => parts.has(n)).map(text);
 }
+const epubNote = async (buf) => (await epubPages(buf)).map(pageNote).filter(Boolean);
 // The words of a file, as notes. Null for a kind that is copied as it is.
 async function fileNote(buf, name) {
   if (/\.k?epub$/i.test(name)) return epubNote(buf);
@@ -530,30 +564,30 @@ class PhotoReader {
 class OwnedModal extends (Modal || class {}) {
   constructor(plugin, done, files, how) { super(plugin.app); this.plugin = plugin; this.done = done; this.files = files; this.how = how; }
   onOpen() {
-    const { contentEl, plugin } = this, how = h("ol.lib-own-how"), note = h("p.lib-own-said", { role: "status" }), few = h("ul.lib-own-few"), file = h("input", { type: "file", multiple: "" }), folder = h("input", { type: "file", webkitdirectory: "" }), pics = h("div.lib-own-pics"), box = h("textarea", { rows: "5", placeholder: _t("Or type or paste titles here, one on each line"), "aria-label": _t("Titles, one on each line") });
+    const { contentEl, plugin } = this, how = h("ol.lib-own-how"), stays = h("p.lib-own-p"), note = h("p.lib-own-said", { role: "status" }), few = h("ul.lib-own-few"), file = h("input", { type: "file", multiple: "" }), folder = h("input", { type: "file", webkitdirectory: "" }), pics = h("div.lib-own-pics"), box = h("textarea", { rows: "5", placeholder: _t("Or type or paste titles here, one on each line"), "aria-label": _t("Titles, one on each line") });
     const where = h("input.lib-ref-box", { type: "text", spellcheck: "false", "aria-labelledby": "lib-own-q" }), only = h("input", { type: "checkbox" }), onlyRow = h("label.lib-own-only", null, only, _t("Only list the titles, and leave the files where they are"));
     const OTHER = _t("Another app or website"), which = h("select.dropdown.lib-own-which", { "aria-labelledby": "lib-own-q" }, h("option", { value: "", text: _t("Choose the app or website") }), [...ELSE_APPS.map((x) => x.name), OTHER].map((x) => h("option", { value: x, text: x })));
     // scan: books found on this computer, each with its tick. They stay as they are while another place is looked at.
     const picks = h("ul.lib-own-few.lib-own-pick"), away = h("p.lib-own-away");
-    let app = OWN_APPS[0], books = [], items = [], scan = [], told = "", run = 0, lead = "", lead2 = "", busy = false;
+    const START = { name: "", start: true, put: "", how: [_t("Choose one to see the steps.")] }; let app = START, books = [], items = [], scan = [], told = "", run = 0, lead = "", lead2 = "", busy = false;
     const save = h("button.lib-btn.lib-main", { type: "button", text: _t("Save"), disabled: "" });
     const steps = () => (app.name === ELSE && ELSE_APPS.find((x) => x.name === which.value)) || app;
     // Where the titles are said to be. With files in sight, it is the place that was chosen before them.
-    const place = () => { const w = where.value.replace(/[()*]/g, "").trim(); return app.files ? told || ELSE : app.shelf ? (w ? `${SHELF}, ${w}` : SHELF) : app.name === ELSE ? (steps() !== app ? steps().name : w || ELSE) : app.name; };
+    const place = () => { const w = where.value.replace(/[()*]/g, "").trim(); return app.files ? told || ELSE : app.start ? ELSE : app.shelf ? (w ? `${SHELF}, ${w}` : SHELF) : app.name === ELSE ? (steps() !== app ? steps().name : w || ELSE) : app.name; };
     // What will happen when it is saved, said before it is.
     const after = () => { const n = plugin.owned.list.filter((x) => x.app === place()).length; return !n ? "" : !app.whole ? _t(" They join the {0} already {1}.", plural(n, _t("plural|book")), said(place())) : _t(" They take the place of the {0} you added from {1} before.", plural(n, _t("plural|title")), place()); };
     const rowsOf = () => scan.map((x) => { const c = h("input", { type: "checkbox" }); c.checked = x.on; c.addEventListener("change", () => { x.on = c.checked; draw(); }); return h("li", null, h("label", null, c, h("span", null, h("b", { text: [x.title, x.author].filter(Boolean).join(", ") }), h("i", { text: x.f.webkitRelativePath })))); });
     const chosen = () => [...items, ...scan.filter((x) => x.on)];
     const draw = () => drawn(chosen());
     const drawn = (items) => {
-      if (!app.files) told = place();
+      if (!app.files && !app.start) told = place();
       onlyRow.hidden = !items.length;
       picks.hidden = !app.files || !scan.length; away.hidden = app.files || !scan.length;
       if (!away.hidden) { const n = scan.filter((x) => x.on).length; away.replaceChildren(_t("{0} found on this {1}{2}. ", plural(scan.length, _t("plural|book")), device(), n ? _t(", {0} ticked", nf.format(n)) : ""), h("button.lib-more", { type: "button", text: scan.length === 1 ? _t("Show it") : _t("Show them"), onclick: () => pick(byKind((x) => x.files)) })); }
       save.disabled = busy || !(books.length + items.length);
       save.textContent = [books.length && `${plural(books.length, _t("plural|title"))}`, items.length && `${plural(items.length, _t("plural|file"))}`].filter(Boolean).join(_t(" and ")).replace(/^(?=.)/, items.length && !only.checked && !books.length ? _t("Add ") : _t("Save ")) || _t("Save");
       if (busy) return;
-      note.textContent = [items.length && lead2, books.length && app.files ? _t("{0} will be saved as being {1}.", plural(books.length, _t("plural|title")), said(place())) : books.length ? `${lead || _t("Found {0}. {1} of them name a book of the Bible.", plural(books.length, _t("plural|title")), nf.format(books.filter((x) => ownedBooks(x.title).size).length)).replace(/ 1 of them name /, " 1 of them names ")}${after()}` : "", items.length ? (only.checked ? _t("{0} will be listed as being on this {1}.", plural(items.length, _t("plural|title")), device()) : _t("{0} will be copied into the “{1}” folder of your vault, to read here.", plural(items.length, _t("plural|file")), vaultFolder())) : ""].filter(Boolean).join(" ");
+      note.textContent = [items.length && lead2, books.length && app.files ? _t("{0} will be saved as being {1}.", plural(books.length, _t("plural|title")), said(place())) : books.length ? `${lead || _t("Found {0}. {1} of them name a book of the Bible.", plural(books.length, _t("plural|title")), nf.format(books.filter((x) => ownedBooks(x.title).size).length)).replace(/ 1 of them name /, " 1 of them names ")}${after()}` : "", items.length ? (only.checked ? _t("{0} will be listed as being on this {1}.", plural(items.length, _t("plural|title")), device()) : _t("{0} will be copied into the “{1}” folder of your vault, to read here.", plural(items.length, _t("plural|file")), vaultFolder())) : "", !items.length && books.length && books.length < 9 && books.every((x) => onlyVersion(x.title)) ? _t("This saves only the name of a Bible. Use “Add your own Bible” above to read one here.") : ""].filter(Boolean).join(" ");
       if (picks.of !== scan) { picks.of = scan; picks.replaceChildren(...rowsOf()); } // each can be left out
       items = items.filter((x) => !scan.includes(x));
       few.replaceChildren(...(items.length ? items.slice(0, 6) : box.value.trim() ? [] : books.slice(0, 4)).map((x) => h("li", { text: [x.title, x.author].filter(Boolean).join(", ") })), items.length > 6 ? h("li", { text: _t("and {0} more", nf.format(items.length - 6)) }) : "");
@@ -563,10 +597,10 @@ class OwnedModal extends (Modal || class {}) {
     // Each place shows what to do there and the buttons that go with it, and nothing of the others.
     const show = () => {
       const x = steps(), named = x !== app;
-      how.replaceChildren(...x.how.map((t) => h("li", { text: t }))); choose.textContent = x.put;
+      how.replaceChildren(...x.how.map((t) => h("li", { text: t }))); how.classList.toggle("lib-own-start", !!app.start); stays.hidden = !!(app.start || app.shelf || app.files || (app.name === ELSE && !named)); stays.textContent = _t("Only the titles are saved here. They show you which of your books fit a passage. The books stay in {0}.", x.name); choose.textContent = x.put;
       which.hidden = app.name !== ELSE; where.hidden = !(app.shelf || (app.name === ELSE && which.value === OTHER)); where.placeholder = (onPhone() && app.short) || app.ask || "";
-      for (const b of [whole, seek]) if (b) b.hidden = !app.files;
-      box.hidden = !!app.files && !box.value; box.placeholder = _t("Or type or paste {0} here, one on each line", named || (!app.shelf && !app.files && app.name !== ELSE) ? _t("your {0} titles", x.name) : _t("owned|titles"));
+      for (const b of [whole, seek]) if (b) b.hidden = !app.files; choose.hidden = !!app.start;
+      box.hidden = !!(app.start || (app.files && this.how !== "files")) && !box.value; box.placeholder = _t("Or type or paste {0} here, one on each line", named || (!app.shelf && !app.files && app.name !== ELSE) ? _t("your {0} titles", x.name) : _t("owned|titles"));
       draw();
     };
     const pick = (x) => { if (x !== app) where.value = ""; app = x; for (const b of chips.children) b.setAttribute("aria-pressed", String(b.dataset.app === x.name)); show(); };
@@ -578,19 +612,22 @@ class OwnedModal extends (Modal || class {}) {
       busy = true; draw();
       note.textContent = _t("Reading…"); note.classList.add("lib-busy");
       const raw = [...list];
-      if (!here && raw.every((f) => all || (BIBLE_KIND.test(f.name) || MAYBE_BIBLE.test(f.name) || /\.md$/i.test(f.name)))) {
-        const bible = await bibleInFiles(raw).catch((e) => { console.error("Library: not a Bible", e); return null; });
+      // An e-book is looked into when it calls itself a Bible, on its cover or in its name.
+      const wide = !here && !all && raw.length === 1 && BIBLE_BOOK.test(raw[0].name) && raw[0].size < 1.2e8 && namesBible(/epub$/i.test(raw[0].name) ? `${(await readEbook(new Uint8Array(await raw[0].arrayBuffer()), raw[0].name)).title} ${raw[0].name}` : raw[0].name);
+      if (!here && (wide || raw.every((f) => all || (BIBLE_KIND.test(f.name) || BIBLE_DATA.test(f.name) || MAYBE_BIBLE.test(f.name) || /\.md$/i.test(f.name))))) {
+        const bible = await bibleInFiles(raw, wide).catch((e) => { console.error("Library: not a Bible", e); return null; });
         if (mine !== run) return;
         if (bible) { this.close(); new BibleModal(plugin, bible, (id) => { this.done?.(); this.plugin.app.workspace.getLeavesOfType(VIEW)[0]?.view?.go?.({ kind: "bible", ...firstIn(bible.books, strip(plugin.data.last || { book: 42, chapter: 1, from: 0, to: 0 })), bibles: [id] }); }, () => { const rest = raw.filter((f) => !bible.used?.has(f)); if (all && rest.some((f) => TAKEN.test(f.name) || perhapsBible(f))) new OwnedModal(plugin, this.done, rest).open(); }).open(); return; }
         const lost = lostBooks(); if (lost.length > 2 && !all) { busy = false; note.classList.remove("lib-busy"); file.value = ""; draw(); note.textContent = _t("This looks like a Bible, but the names of its books weren't understood: {0}. {1}", lostList(lost), BOOK_NAMES_THAT_WORK); return; }
       }
-      const live = () => mine === run && contentEl.isConnected, many = files.length > 12;
+      const live = () => mine === run && contentEl.isConnected, many = files.length > 12; let logos = false;
       for (const [i, f] of files.entries()) {
         try {
           if (many && i % 5 === 0) { note.textContent = _t("Reading {0} of {1}…", nf.format(i + 1), nf.format(files.length)); await new Promise((r) => setTimeout(r)); }
           if (f.size > 1.5e9) throw new PlainError(_t("{0} is too big.", f.name));
           // PDFs in a folder, and very big files, go by their names, so a thousand of them don't take all day.
           const light = f.size > 1.2e8 || (all && /\.pdf$/i.test(f.name)), bytes = light ? new Uint8Array(await f.slice(0, 16).arrayBuffer()) : new Uint8Array(await f.arrayBuffer());
+          if (!all && (LOGOS_FILE.test(f.name) || BIBLE_DATA.test(f.name))) throw new PlainError(LOGOS_FILE.test(f.name) ? _t("{0} opens only in Logos. You can still list the books you have there. Choose Logos above and follow the steps.", f.name) : whyNoBible(f));
           if (!all && isPhoto(bytes)) {
             this.reader ??= new PhotoReader(plugin);
             await this.reader.start((t) => { if (live()) note.textContent = t; });
@@ -600,27 +637,28 @@ class OwnedModal extends (Modal || class {}) {
             const read = await this.reader.read(bytes, (s) => { if (live() && s.step === "read") note.textContent = _t("Reading photo{0}: {1} of {2} of print…", n, s.n, plural(s.of, _t("plural|line"))); });
             photos.push(f); found.push(...read.map((title) => ({ title, author: "" })));
             if (live()) { const url = URL.createObjectURL(f), im = h("img", { alt: f.name, src: url }); (this.urls ??= []).push(url); im.addEventListener("error", () => im.remove()); pics.append(im); }
-          } else if (light || all || app.files ? !/\.(?:csv|tsv|xlsx|ods|ris|bib|json|zip)$/i.test(f.name) : await toRead(bytes, f.name)) {
+          } else if (light || all || app.files ? !/\.(?:csv|tsv|xlsx?|xml|ods|ris|bib|json|zip)$/i.test(f.name) : await toRead(bytes, f.name)) {
             const x = light ? { title: byName(f.name), author: "" } : EBOOK.test(f.name) ? await readEbook(bytes, f.name) : /\.pdf$/i.test(f.name) && loadPdfJs ? await pdfName(bytes, f.name) : { title: byName(f.name), author: "" }, [one] = tidyList([x]), k = one && plain(`${one.title} ${one.author}`);
             // The same book in two kinds of file comes in once, in the kind that reads best.
             if (one && (!got.has(k) || (/epub$/i.test(f.name) && !/epub$/i.test(got.get(k).f.name)))) got.set(k, { ...one, f, on: !here }); else if (one && got.get(k).f.size !== f.size && got.get(k).f.name.split(".").pop() === f.name.split(".").pop()) got.set(`${k} ${f.size}`, { ...one, f, on: !here }); // two books of one name
-          } else found.push(...await readBookFile(bytes, 0, f.name));
+          } else { const list = await readBookFile(bytes, 0, f.name); found.push(...list); logos ||= !!list.length && bytes[0] !== 0x50 && /\bLLS:/.test(decodeText(bytes.slice(0, 3e4))); }
         } catch (e) { if (!live()) return; console.error("Library: not read", e); trouble.push(e instanceof PlainError ? e.message : _t("{0} couldn't be read.", f.name)); }
         if (!live()) return;
       }
       busy = false; note.classList.remove("lib-busy"); file.value = ""; folder.value = "";
       if (here) { scan = [...got.values()]; pick(byKind((x) => x.files)); if (trouble.length) note.textContent = [note.textContent, ...trouble.slice(0, 3)].filter(Boolean).join(" "); return; }
+      if (logos && steps().name !== "Verbum" && app.name !== "Logos") pick(byKind((x) => x.name === "Logos")); // its own list says so
       books = tidyList(found); items = [...got.values()]; only.checked = items.length > 40;
       // The window goes to the place that fits what was chosen, so nobody has to say it first.
-      if (items.length && !books.length && !app.files) pick(byKind((x) => x.files)); else if (books.length && app.files) pick(byKind((x) => (photos.length ? x.shelf : x.name === ELSE)));
+      if (items.length && !books.length && !app.files) pick(byKind((x) => x.files)); else if (books.length && (app.files || app.start)) pick(byKind((x) => (photos.length ? x.shelf : x.name === ELSE)));
       // What was read in a photo or a document is put where it can be put right before it is saved.
       if (photos.length || (!app.whole && books.length && books.length <= 1500)) box.value = books.map((x) => [x.title, x.author].filter(Boolean).join(" | ")).join("\n");
-      box.rows = box.value ? Math.min(12, Math.max(5, books.length + 1)) : 5; box.hidden = !!app.files && !box.value;
+      box.rows = box.value ? Math.min(12, Math.max(5, books.length + 1)) : 5; box.hidden = !!(app.start || (app.files && this.how !== "files")) && !box.value;
       if (photos.length && books.length) lead = _t("Read {0} in {1}. Print in a photo is hard to read, so check the list and fix what is wrong. Each line is one book.", plural(books.length, _t("plural|title")), photos.length > 1 ? _t("those photos") : _t("that photo"));
       draw();
       if (!files.length) trouble.push(_t("There are no books in that folder."));
       else if (photos.length && !books.length) trouble.push(_t("No titles could be read in that photo. Try again closer, straight on and in good light."));
-      else if (!books.length && !items.length && !trouble.length) trouble.push(_t("No titles were found in that."));
+      else if (!books.length && !items.length && !trouble.length) trouble.push(/^(?:Logos|Verbum)$/.test(steps().name) ? _t("No titles were found in that file. Go to the Library's own tab in {0} and choose Print/Export. Then choose Spreadsheet. Choose the file it saves.", steps().name) : _t("No titles were found in that."));
       if (trouble.length) note.textContent = [note.textContent, ...trouble.slice(0, 3)].filter(Boolean).join(" ");
     };
     const look = async () => {
@@ -660,10 +698,11 @@ class OwnedModal extends (Modal || class {}) {
       } catch (e) { console.error("Library: not saved", e); busy = false; note.classList.remove("lib-busy"); draw(); new Notice(_t("That couldn't be saved.")); }
     });
     contentEl.classList.add("lib-root", "lib-copy", "lib-own");
-    contentEl.append(h("h2", { text: _t("Add books and files") }), h("p.lib-own-p", { text: _t("{0} anything here: a photo of your shelf, e-books, PDFs, Word files, a Bible, or a list from another app.", onTouch() ? _t("Choose") : _t("Choose or drop")) }),
-      h("p.lib-own-q", { id: "lib-own-q", text: _t("Where are these books?") }), chips, which, where, how, h("div.lib-own-put", null, choose, whole, seek, file, folder),
+    contentEl.append(h("h2", { text: _t("Add books and files") }), h("p.lib-own-p", { text: _t("{0} your books here. E-books and PDFs work. So does a list from Logos or another app. So does a photo of your shelf.", onTouch() ? _t("Choose") : _t("Choose or drop")) }),
+      h("p.lib-own-p", null, _t("For a Bible of your own use "), h("button.lib-more", { type: "button", text: _t("Add your own Bible"), onclick: () => { this.close(); new OwnBibleModal(plugin, (id) => this.done?.(id)).open(); } }), "."),
+      h("p.lib-own-q", { id: "lib-own-q", text: _t("Where are these books?") }), chips, which, where, how, stays, h("div.lib-own-put", null, choose, whole, seek, file, folder),
       pics, note, away, picks, few, onlyRow, box, h("div.lib-copy-acts", null, h("span.lib-own-safe", { text: _t("Everything is read on this {0}. Nothing is sent anywhere.", device()) }), save));
-    pick(byKind((x) => x.name === this.how) || app);
+    pick(byKind((x) => x.name === this.how || (x.shelf && this.how === "photo") || (x.files && this.how === "files")) || app);
     // Opened from the setup guide, it starts with what was pressed there.
     if (this.how === "photo") file.click(); else if (this.how === "look") look();
     plugin.owned.load().then(draw).catch(() => {});

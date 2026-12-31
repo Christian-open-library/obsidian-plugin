@@ -14,7 +14,9 @@ A single gospel or letter is enough, from about 20 verses up. These kinds of fil
 
 A Bible kept in Obsidian as notes, one for each chapter, is found by itself once 20 chapters are there. Name the notes like `John 3`.
 
-Files from e-Sword, MySword, MyBible, Logos, Olive Tree and Accordance can't be read.
+A Bible can also be an e-book without a lock (EPUB), a Word file, a web page, plain text with numbered verses, or a Bible from e-Sword, MySword or MyBible. For a Bible, press **Add your own Bible**: it is in the list of Bibles above the page, in the setup guide and in the settings. If a file can't be used, it says why.
+
+Bibles from Logos, Kindle, Olive Tree and Accordance are locked and open only in those apps.
 
 ## A Greek or Hebrew Bible
 

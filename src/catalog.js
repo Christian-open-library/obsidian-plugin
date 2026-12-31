@@ -171,7 +171,7 @@ Object.assign(LibraryView.prototype, {
     const had = !ref && this.opts.live.books[x.work];
     return this.go({ kind: "live", ref: had?.ref || `P${x.work}00000`, work: x.work, first: !had?.ref, ...(ref ? { find: { book: ref.book, chapter: ref.chapter, from: ref.from || 0, to: ref.to || 0 }, vols: x.vols, author: x.author } : null) }, how);
   },
-  bookRow(x, ref) { return this.goRow("book", x.title, [x.author, ref ? "" : x.year].filter(Boolean).join(" · "), (mod) => { this.remember(); return this.openBook(x, ref, { newTab: mod }); }, { stack: true }); },
+  bookRow(x, ref) { return this.goRow("book", x.title, [x.author, ref ? "" : x.year].filter(Boolean).join(" · "), (mod) => { this.remember(); return this.openBook(x, ref, { newTab: mod }); }, { stack: true, beside: ref ? "follow" : "book" }); },
   // The library's commentaries on a passage, without those that stand in the vault already.
   shelfOn(ref) { return this.plugin.catalog.on(ref.book, ref.chapter).filter((x) => !this.lib.ownCopies(x).some((m) => m.named)); },
 });

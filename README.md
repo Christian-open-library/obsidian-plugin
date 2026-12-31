@@ -14,7 +14,7 @@ The library pays for every search. The last page of the setup guide says what th
 - The menus in English or Spanish. The plugin starts in the language Obsidian is in, and "Language / Idioma" in the settings changes it.
 - The Greek and Hebrew, word by word, with meanings, every place a word is used, and cross-references.
 - Who wrote about the verse you are on, by tradition or by century, with the printed page where there is a scan.
-- Every book of the library on your shelves, next to your own: more than 60,000, by subject, writer, tradition and century. The commentaries on the chapter you are reading stand beside it, and one click opens the book at that verse.
+- Every book of the library on your shelves, next to your own: more than 60,000, by subject, writer, tradition and century. The commentaries on the chapter you are reading stand beside it, and one click opens the book at that verse. The small button on each opens it beside the one you have open, and both follow your Bible.
 - Choose any words and a small bar comes up: copy, search, the Greek or Hebrew behind them, a note, highlight colors.
 - Right-click a verse for the Greek or Hebrew word under the pointer, its grammar and Strong's number, a passage guide, an exegesis guide, a sermon guide, or a picture of the verse to share.
 - In the sermon guide, press Save beside anything you want to keep. It goes into your sermon note, under "Saved for this sermon". A sermon note can start from a template of your own and go in the folder you choose.
@@ -45,7 +45,8 @@ Under "Display" you can switch to the font and the color of your own theme. If y
 - **Bible dictionaries of your own**, such as Easton's or Smith's as a file or a folder of notes, open beside the library's when you look up a word or a name.
 - **Webster's Dictionary of 1828**, a free download: 62,000 English words with the meanings they had then. It is under Bibles in the settings and works without the internet.
 - **Commentaries, sermons and study notes** come up on the passages they treat, in whatever folder they are.
-- **PDFs** are read in the background and searched like the rest, unless they are scans.
+- **PDFs** are read in the background and searched like the rest, unless they are scans. Pages in two columns are read one column after the other, and "PDF page" opens the PDF itself at the page you are on.
+- **"Add your own Bible"** opens a Bible you have as a file: an e-book without a lock (EPUB), Word, plain text, the formats made for Bibles, or a Bible from e-Sword, MySword or MyBible. It is in the list of Bibles above the page, under "Your own Bible", in the setup guide and in the settings. A Bible bought in Logos, Kindle or Olive Tree is locked and opens only there.
 - **"Add books and files"** takes a photo of your shelf, e-books, Word documents, PDFs, spreadsheets, and the lists that Logos, Kindle and other apps give you. E-books without a lock and Word documents become notes you can read here. The rest are listed by title.
 - **"Find books on this computer"**, in the same window, looks for e-books and long PDFs in the usual places, such as Documents, Downloads and Calibre. You choose which to add.
 - **Your own copy first**: when a book of the open library is also in your vault, yours opens, at the same words. The library's copy is one click away.

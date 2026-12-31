@@ -396,6 +396,12 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 /* a title with its author beneath */
 .lib-go2 { display: grid; grid-template-columns: 17px minmax(0, 1fr); gap: 0 10px; padding: 6px 10px; line-height: 1.35; }
 .lib-go2 .lib-go-n { grid-column: 2; margin: 0; max-width: none; }
+.lib-root .lib-list .lib-go.lib-has-beside { position: relative; padding-inline-end: 38px; }
+.lib-root .lib-has-beside .lib-ib.lib-beside { position: absolute; inset-block: 0; inset-inline-end: 4px; width: 30px; min-width: 0; height: 30px; min-height: 0; margin-block: auto; }
+.lib-root .lib-beside svg { width: 16px; height: 16px; }
+.is-mobile .lib-root .lib-has-beside .lib-ib.lib-beside { height: 100%; width: 38px; inset-inline-end: 0; }
+body:not(.is-mobile) .lib-has-beside:not(:hover, [aria-selected="true"]) .lib-beside:not(:focus-visible) { opacity: 0; }
+.lib-noside .lib-beside { display: none; }
 .lib-cols.lib-wide { max-width: calc(var(--n) * 26em + 24em); }
 
 /* ---------- copying (src/copy.js) */
@@ -542,6 +548,11 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 .lib-own-pics img { max-height: 220px; max-width: 100%; margin-top: 10px; border-radius: 5px; }
 .lib-own-few:empty, .lib-own-pics:empty { display: none; }
 .lib-own textarea { display: block; width: 100%; resize: vertical; padding: 9px 12px; font: 400 15px/1.45 var(--font-interface); }
+.lib-own .lib-own-p .lib-more { display: inline; margin: 0; padding: 0; font-size: inherit; min-height: 0; height: auto; }
+.lib-own-bible.lib-root h3.lib-h { padding-inline: 0; }
+.lib-own-bible .lib-own-said:empty { display: none; }
+.lib-own-bible .lib-own-safe { display: block; margin-top: 16px; }
+.lib-root .lib-own-start { list-style: none; padding-inline-start: 0; }
 .lib-root .lib-own-said { min-height: 1.5em; margin-top: 12px; font-weight: 500; }
 .lib-own-few { margin: 4px 0 0; padding-inline-start: 18px; font-size: 13px; line-height: 1.5; color: var(--text-muted); }
 
@@ -1277,9 +1288,11 @@ body:not(.is-mobile) .lib-only-narrow::after { content: "Menu"; }
 @container pane (max-width: 600px) {
 .lib-root .lib-bar2 .lib-chip:is(.is-tablet.is-tablet *) { padding: 0 7px; }
 }
+.lib-root .lib-list .lib-go.lib-has-beside:is(.is-tablet.is-tablet *) { padding-inline-end: 38px; }
 .lib-root .lib-shelf-adds .lib-more:is(.is-tablet.is-tablet *) { padding: 4px 8px; }
 .lib-root .lib-hit:is(.is-tablet.is-tablet *) { padding: 9px 12px 11px; }
 .lib-root .lib-own-row:is(.is-tablet.is-tablet *) { padding: 6px 12px 7px; }
+.lib-own .lib-own-p .lib-more:is(.is-tablet.is-tablet *) { padding: 0; }
 .lib-root .lib-mine-at:is(.is-tablet.is-tablet *) { padding: 9px 10px; }
 .lib-root .lib-welcome-r:is(.is-tablet.is-tablet *) { padding: 9px 12px 9px 38px; }
 .lib-welcome .lib-btn:is(.is-tablet.is-tablet *) { padding: 8px 18px; }

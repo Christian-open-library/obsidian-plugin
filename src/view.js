@@ -228,7 +228,8 @@ class Reader {
         h("div.lib-vers-l", null, BIBLES.map(row)),
         this.place?.kind === "bible" ? h("div.lib-vers-l", null, h("h3.lib-h", { text: _t("Add to this {0}", device()) }), spare.map(([id, t]) => h("button.lib-chip", { type: "button", "data-add": id, onclick: async () => { box.open = false; if (await getPacks(this.view.plugin, [id]) && this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); } }, h("span", { text: t }), h("i", { text: megabytes([id]) }))),
           keyed.map((x) => h("button.lib-chip", { type: "button", "data-add": x.id, onclick: () => { box.open = false; new OnlineModal(this.view.plugin, this.lib.online.get(x.id), (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: x.name }), h("i", { text: _t("needs a key") }))),
-          h("button.lib-chip", { type: "button", "data-add": "service", onclick: () => { box.open = false; new ServiceModal(this.view.plugin, (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: _t("Another Bible") }), h("i", { text: _t("from a service") }))) : "");
+          h("button.lib-chip", { type: "button", "data-add": "service", onclick: () => { box.open = false; new ServiceModal(this.view.plugin, (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: _t("Another Bible") }), h("i", { text: _t("from a service") })),
+          h("button.lib-chip", { type: "button", "data-add": "file", onclick: () => { box.open = false; new OwnBibleModal(this.view.plugin, (id) => { if (this.place?.kind !== "bible" || !beside) return false; this.go({ ...this.place, bibles: [...this.bibles, id] }, { keep: true }); return true; }).open(); } }, h("span", { text: _t("Your own Bible") }), h("i", { text: _t("from a file") }))) : "");
     };
     box.addEventListener("toggle", () => { if (box.open) fill(); });
     fill();
@@ -733,7 +734,7 @@ class Reader {
     this.frame({
       lead: [cover(this), box], trail: this.bookTrail(d.title, [d.author, d.date, d.flag].filter(Boolean).join(", ")),
       parts: {
-        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : "", this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
+        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : PDF.test(p.path) && !p.path.startsWith("/") && !onTouch() ? this.tool("file-text", _t("PDF page"), place[2], { title: _t("Open the PDF at this page") }) : "", this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
           this.infoTool(() => [h("b", { text: d.title }), h("p", { text: [d.author, d.date].filter(Boolean).join(", ") || _t("No writer given") }), h("p", { text: p.path.startsWith("/") ? _t("Your own copy, in a folder outside this vault.") : _t("Your own copy, in this vault.") }), h("p.lib-info-p", { text: p.path }), place && h("button.lib-more", { type: "button", text: place[0], onclick: place[2] }), theirs && h("button.lib-more", { type: "button", text: theirs[0], onclick: theirs[2] })])],
         Search: this.searchTools(_t("Words in this book"), _t("Words in this book"), (q) => this.go({ kind: "find", path: this.place.path, q })),
         Display: this.displayTools(),
@@ -1142,7 +1143,8 @@ class LibraryView extends ItemView {
     }
     if (!r) {
       let pane = this.active;
-      if (g !== "bible") {
+      if (how.newTab === "beside") pane = this.pageBeside();
+      else if (g !== "bible") {
         const wide = this.wantBeside || (this.panesEl.clientWidth >= 720 && this.opts.beside !== false);
         if (this.panes.length < 2 && wide && this.reader?.group === "bible") pane = this.addPane();
         else if (this.panes.length > 1) pane = this.panes.find((p) => p.cur?.group !== "bible") || this.panes[1];
@@ -1372,11 +1374,12 @@ class LibraryView extends ItemView {
   }
   goRow(ic, title, note, open, extra) {
     const el = h(`div.lib-go${extra?.stack && note ? ".lib-go2" : ""}`, { title }, icon(ic), h("span.lib-go-t", { text: title }), h("span.lib-go-n", { text: note }));
+    if (extra?.beside && !onPhone()) { el.classList.add("lib-has-beside"); el.append(iconButton("columns-2", _t("Open beside what is open"), (e) => { e.stopPropagation(); this.openBeside(open, extra.beside); }, ".lib-beside")); }
     return this.row(el, open, extra);
   }
   workRow(w) {
     const src = w.outside ? w.shelf : SOURCES.find((s) => s.id === w.src).short;
-    return this.goRow(w.src === "books" ? "book" : "file-text", w.title, w.author || src, (mod) => this.openWork(w, mod), { stack: true });
+    return this.goRow(w.src === "books" ? "book" : "file-text", w.title, w.author || src, (mod) => this.openWork(w, mod), { stack: true, beside: w.src === "books" && "book" });
   }
 
   draw() {
@@ -1472,7 +1475,7 @@ class LibraryView extends ItemView {
     return this.goRow(ic, x.title, [x.author, x.part ? _t("Part {0}", x.part) : "", dayText(x.date)].filter(Boolean).join(" · "), async (mod) => {
       const w = this.lib.workOf(x.path), hit = w && (await this.lib.placeIn({ ...w, parts: w.parts.filter((p) => p.path === x.path) }, { book: here.book, chapter: here.chapter, from: 0, to: 0 }));
       return this.go({ kind: "doc", path: x.path, at: hit ? hit.at : 0 }, { newTab: mod });
-    }, { stack: true });
+    }, { stack: true, beside: ic !== "mic" && "follow" });
   }
 }
 
@@ -1675,6 +1678,7 @@ class LibrarySettings extends PluginSettingTab {
     const el = this.containerEl, lib = this.plugin.lib;
     el.empty();
     new Setting(el).setName(_t("Setup guide")).setDesc(_t("Your Bible, the library, your own books and how it opens, one step at a time.")).addButton((b) => b.setButtonText(_t("Open")).onClick(() => openGuide(this.plugin)));
+    versionSetting(el, this.plugin);
     languageSetting(el, this.plugin);
     liveSettings(el, this);
     bibleSettings(el, this);

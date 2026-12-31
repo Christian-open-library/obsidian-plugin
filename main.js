@@ -78,6 +78,8 @@ const ES = {
   "needs a key": "necesita una clave",
   "Another Bible": "Otra Biblia",
   "from a service": "de un servicio",
+  "Your own Bible": "Tu propia Biblia",
+  "from a file": "desde un archivo",
   "Passage, such as John 3:16": "Pasaje, como Juan 3:16",
   "Type a passage, or choose a book": "Escribe un pasaje o elige un libro",
   "Chapter {0}": "Capítulo {0}",
@@ -111,7 +113,6 @@ const ES = {
   "Find a passage or words in this book": "Buscar un pasaje o palabras en este libro",
   "Passage or words": "Pasaje o palabras",
   "This book doesn't cite {0} {1}.": "Este libro no cita {0} {1}.",
-  "Open the PDF at this page": "Abrir el PDF en esta página",
   "Open the note in Obsidian": "Abrir la nota en Obsidian",
   "Edit": "Editar",
   "These words couldn't be highlighted, so your note was left as it is. Press Edit to do it there.": "No se pudieron resaltar estas palabras, así que tu nota quedó como estaba. Pulsa Editar para hacerlo allí.",
@@ -328,9 +329,10 @@ const ES = {
   "Everything at once: on Amazon's website, open Request Your Data, choose Kindle and submit. Amazon emails you a link, often some days later. Choose the ZIP file it gives you.": "Todo de una vez: en el sitio web de Amazon, abre Solicitar tus datos (Request Your Data), elige Kindle y envía la solicitud. Amazon te manda un enlace por correo, a menudo unos días después. Elige el archivo ZIP que te da.",
   "From a Kindle plugged into the computer: choose the file My Clippings.txt.": "Desde un Kindle conectado a la computadora: elige el archivo de recortes (My Clippings.txt o Mis recortes.txt).",
   "Choose the file": "Elegir el archivo",
-  "In Logos on a computer, open the Library in a tab of its own.": "En Logos, en una computadora, abre la Biblioteca en su propia pestaña.",
-  "Open the panel's menu (the three dots) and choose Print/Export.": "Abre el menú del panel (los tres puntos) y elige Imprimir/Exportar (Print/Export).",
-  "Choose Spreadsheet, save it as CSV, then choose that file here.": "Elige la hoja de cálculo (Spreadsheet), guárdala como CSV y luego elige ese archivo aquí.",
+  "Open Logos on a computer. Open the Library in a tab of its own. The small window that drops down can't do this.": "Abre Logos en una computadora. Abre la Biblioteca (Library) en su propia pestaña. La ventanita que se despliega no sirve para esto.",
+  "Open the menu of that tab (the three dots) and choose Print/Export. Ctrl+P does the same. On a Mac it is Cmd+P.": "Abre el menú de esa pestaña (los tres puntos) y elige Imprimir/Exportar (Print/Export). Ctrl+P hace lo mismo. En una Mac es Cmd+P.",
+  "Choose Spreadsheet and save the file. CSV and XML both work here.": "Elige Hoja de cálculo (Spreadsheet) y guarda el archivo. Aquí sirven los dos, CSV y XML.",
+  "Only the titles are saved here. They show you which of your books fit a passage. The books stay in {0}.": "Aquí solo se guardan los títulos. Te muestran cuáles de tus libros sirven para un pasaje. Los libros se quedan en {0}.",
   "In Accordance, open the Library.": "En Accordance, abre la Biblioteca (Library).",
   "Click the gear at the bottom and choose Export All Data.": "Haz clic en el engranaje de abajo y elige Export All Data.",
   "Choose the .ris file it saved in your Accordance Files folder. Accordance leaves its Bibles out of this list.": "Elige el archivo .ris que guardó en tu carpeta Accordance Files. Accordance no incluye sus Biblias en esta lista.",
@@ -345,7 +347,7 @@ const ES = {
   "Choose screenshots": "Elegir capturas de pantalla",
   "Take screenshots of it and choose them here. Or paste the titles below.": "Haz capturas de pantalla y elígelas aquí. O pega los títulos abajo.",
   "In Olive Tree, open the Library and choose Cloud. It shows every book on your account.": "En Olive Tree, abre la Biblioteca (Library) y elige la nube (Cloud). Muestra todos los libros de tu cuenta.",
-  "In Verbum on a computer, open the Library in a tab of its own.": "En Verbum, en una computadora, abre la Biblioteca en su propia pestaña.",
+  "Open Verbum on a computer. Open the Library in a tab of its own. The small window that drops down can't do this.": "Abre Verbum en una computadora. Abre la Biblioteca (Library) en su propia pestaña. La ventanita que se despliega no sirve para esto.",
   "In Libby, tap Shelf, then Timeline.": "En Libby, toca el estante (Shelf) y luego la cronología (Timeline).",
   "Tap Actions, then Export Timeline, and choose Spreadsheet.": "Toca las acciones (Actions), luego la opción de exportar (Export Timeline) y elige la hoja de cálculo (Spreadsheet).",
   "Choose the file it saved.": "Elige el archivo que guardó.",
@@ -434,7 +436,12 @@ const ES = {
   "{0} couldn't be added. Check that there is room on this {1}, then try again.": "No se pudo añadir: {0}. Comprueba que haya espacio en este {1} e inténtalo de nuevo.",
   "{0} listed.": "Anotado: {0}.",
   "That couldn't be saved.": "No se pudo guardar.",
-  "{0} anything here: a photo of your shelf, e-books, PDFs, Word files, a Bible, or a list from another app.": "{0} aquí cualquier cosa: una foto de tu estante, libros electrónicos, PDF, archivos de Word, una Biblia o una lista de otra aplicación.",
+  "{0} your books here. E-books and PDFs work. So does a list from Logos or another app. So does a photo of your shelf.": "{0} aquí tus libros. Sirven los libros electrónicos y los PDF. También una lista de Logos o de otra aplicación. También una foto de tu estante.",
+  "Choose one to see the steps.": "Elige uno para ver los pasos.",
+  "For a Bible of your own use ": "Para una Biblia tuya usa ",
+  "This saves only the name of a Bible. Use “Add your own Bible” above to read one here.": "Esto guarda solo el nombre de una Biblia. Usa «Añadir tu propia Biblia» arriba para leerla aquí.",
+  "{0} opens only in Logos. You can still list the books you have there. Choose Logos above and follow the steps.": "{0} solo se abre en Logos. Aun así puedes anotar los libros que tienes ahí. Elige Logos arriba y sigue los pasos.",
+  "No titles were found in that file. Go to the Library's own tab in {0} and choose Print/Export. Then choose Spreadsheet. Choose the file it saves.": "En ese archivo no se encontró ningún título. Ve a la pestaña de la Biblioteca en {0} y elige Imprimir/Exportar (Print/Export). Luego elige Hoja de cálculo (Spreadsheet). Elige el archivo que guarda.",
   "Choose": "Elige",
   "Choose or drop": "Elige o arrastra",
   "Where are these books?": "¿Dónde están estos libros?",
@@ -610,7 +617,7 @@ const ES = {
   "It stays on this {0} and works": "Se queda en este {0} y funciona",
   "You can add the others later.": "Puedes añadir las otras más tarde.",
   "You can switch between them any time.": "Puedes cambiar de una a otra cuando quieras.",
-  "Use a Bible file you already have": "Usar un archivo de Biblia que ya tengas",
+  "Add your own Bible from a file": "Añadir tu propia Biblia desde un archivo",
   "Read the {0} with a free key of your own": "Leer la {0} con una clave gratuita tuya",
   "Connect another Bible service": "Conectar otro servicio de Biblias",
   " Your connection is slow, so this may take a minute.": " Tu conexión es lenta, así que esto puede tardar un minuto.",
@@ -625,15 +632,16 @@ const ES = {
   ", {0} in Obsidian": ", {0} en Obsidian",
   ", in Obsidian": ", en Obsidian",
   "Add the books you own": "Añade los libros que tienes",
-  "They show up beside the verses they are about, with where to find each one. Add as many as you like now, and more whenever you want.": "Aparecen junto a los versículos de los que tratan, con el lugar donde encontrar cada uno. Añade ahora los que quieras, y más cuando quieras.",
+  "They show up beside the verses they are about. You also see where to find each one. You can add more at any time.": "Aparecen junto a los versículos de los que tratan. También ves dónde está cada uno. Puedes añadir más en cualquier momento.",
   "Scan your bookshelf": "Escanea tu estante",
   "Take a photo of a shelf, or choose one you have. The titles are read from the spines.": "Toma una foto de un estante o elige una que ya tengas. Los títulos se leen de los lomos.",
   "Take photos with your phone and get them onto this computer. The titles are read from the spines.": "Toma fotos con tu teléfono y pásalas a esta computadora. Los títulos se leen de los lomos.",
   "Looks for e-books and long PDFs in Documents, Downloads and other usual places. You choose which to add.": "Busca libros electrónicos y PDF largos en Documentos, Descargas y otros lugares habituales. Tú eliges cuáles añadir.",
-  "Kindle, Logos, Accordance and other apps": "Kindle, Logos, Accordance y otras aplicaciones",
+  "Kindle and other apps": "Kindle y otras aplicaciones",
+  "Logos can save your library as a file. See how to do it and add the file here.": "Logos puede guardar tu biblioteca en un archivo. Mira cómo se hace y añade el archivo aquí.",
   "Shows how to bring in the list from each one.": "Muestra cómo traer la lista de cada una.",
-  "Files, or a list you already have": "Archivos, o una lista que ya tengas",
-  "E-books, PDFs, Word, Excel, or titles you paste in.": "Libros electrónicos, PDF, Word, Excel o títulos que pegues.",
+  "Files or a list you already have": "Archivos o una lista que ya tienes",
+  "Add e-books or PDFs or Word files. You can also paste in a list of titles.": "Añade libros electrónicos y otros archivos. También puedes pegar una lista de títulos.",
   "Ask an AI about what you read": "Pregúntale a una IA sobre lo que lees",
   "Copilot is a free plugin that puts an AI beside your Bible and your notes. You connect the AI you already use.": "Copilot es un complemento gratuito que pone una IA junto a tu Biblia y tus notas. Tú conectas la IA que ya usas.",
   "Copilot is on.": "Copilot está activado.",
@@ -1188,7 +1196,8 @@ const ES = {
   "Bible in my vault": "Biblia en mi bóveda",
   "Septuagint": "Septuaginta",
   "your vault": "tu bóveda",
-  "Found in your vault: {0}. Open {1} from the row of Bibles.": "Se encontró en tu bóveda: {0}. Ábrela desde la fila de Biblias.",
+  "Found in your vault: {0}. Open {1} from the row of Bibles. You can change the name in the settings.": "Se encontró en tu bóveda: {0}. Ábrela desde la fila de Biblias. Puedes cambiar el nombre en los ajustes.",
+  "Your Bible was called {0} by mistake. It is called {1} now. You can change the name in the settings.": "Tu Biblia se llamaba {0} por error. Ahora se llama {1}. Puedes cambiar el nombre en los ajustes.",
   "{0} and {1} more": "{0} y {1} más",
   "Files with English or Spanish names, or the usual codes, such as GEN and JHN, work.": "Sirven los archivos con nombres en español o inglés, o con los códigos habituales, como GEN y JHN.",
   "For example, New American Standard Bible": "Por ejemplo, Nueva Versión Internacional",
@@ -1200,16 +1209,31 @@ const ES = {
   "Add this Bible": "Añadir esta Biblia",
   "a file": "un archivo",
   "That Bible couldn't be added.": "No se pudo añadir esa Biblia.",
+  "Add your own Bible": "Añadir tu propia Biblia",
+  "Choose the file your Bible is in. You can then read it here like the others.": "Elige el archivo donde está tu Biblia. Después puedes leerla aquí como las demás.",
+  "What works": "Qué sirve",
+  "E-books without a lock (EPUB). Word files and plain text. Bibles from e-Sword or MySword or MyBible. These formats also work: USFM, USX, OSIS, Zefania, theWord, JSON, CSV.": "Libros electrónicos sin bloqueo (EPUB). Archivos de Word y texto sin formato. Biblias de e-Sword o MySword o MyBible. También sirven estos formatos: USFM, USX, OSIS, Zefania, theWord, JSON, CSV.",
+  "{0} A Bible kept in Obsidian as notes is found by itself.": "{0} Una Biblia guardada en Obsidian como notas se encuentra sola.",
+  "A Bible you bought in an app": "Una Biblia que compraste en una aplicación",
+  "Logos and Kindle and Olive Tree keep their Bibles locked. They open only there. You may be able to read the same version here over the internet. That takes a key from a Bible service.": "Logos y Kindle y Olive Tree tienen bloqueadas sus Biblias. Solo se abren ahí. Quizá puedas leer aquí la misma versión por internet. Para eso hace falta una clave de un servicio de Biblias.",
+  "{0} opens only in {1}. {2} doesn't let other programs read its Bibles.": "{0} solo se abre en {1}. {2} no deja que otros programas lean sus Biblias.",
+  "{0} is locked by the store it came from. It opens only in the store's own app.": "La tienda de donde viene {0} lo tiene bloqueado. Solo se abre en su propia aplicación.",
+  "The words in that file are locked by the program it comes from. It opens only there.": "El programa de donde viene ese archivo tiene bloqueado el texto. Solo se abre ahí.",
+  "A PDF can't be used as a Bible. Its verses can't be told apart. You can read it as a book under “Add books and files”.": "Un PDF no sirve como Biblia. No se pueden distinguir sus versículos. Puedes leerlo como libro en «Añadir libros y archivos».",
+  "No Bible was found in {0}. Each verse needs its number. Each chapter needs its book and number.": "En {0} no se encontró ninguna Biblia. Cada versículo necesita su número. Cada capítulo necesita su libro y su número.",
+  "No Bible was found in those files.": "En esos archivos no se encontró ninguna Biblia.",
   "This is a Bible": "Esto es una Biblia",
   "Only {0} of the 66 books could be read. These names weren't understood: {1}. {2}": "Solo se pudieron leer {0} de los 66 libros. No se entendieron estos nombres: {1}. {2}",
   "{0}{1} verses. {2} 1:1 reads: “{3}”": "{0}{1} versículos. {2} 1:1 dice: «{3}»",
   "{0} of the 66 books": "{0} de los 66 libros",
-  "From your vault: {0}": "De tu bóveda: {0}",
+  "From your vault: {0}. Its name and short name can be changed here.": "De tu bóveda: {0}. Aquí puedes cambiar su nombre y su nombre corto.",
+  "Added from a file. Its name and short name can be changed here.": "Añadida desde un archivo. Aquí puedes cambiar su nombre y su nombre corto.",
+  "Name for {0}": "Nombre de {0}",
   "Added from a file": "Añadida desde un archivo",
   "Short name for {0}": "Nombre corto de {0}",
   "Stop using {0}": "Dejar de usar {0}",
   "A Bible of your own": "Una Biblia tuya",
-  "A Bible kept in this vault as notes is found by itself. One you have as a file can be added: USFM, USFX, USX, OSIS, Zefania, theWord, JSON, CSV, Markdown or plain text.": "Una Biblia guardada en esta bóveda como notas se encuentra sola. Si la tienes como archivo, se puede añadir: USFM, USFX, USX, OSIS, Zefania, theWord, JSON, CSV, Markdown o texto sin formato.",
+  "A Bible kept in this vault as notes is found by itself. You can also add one from a file. The window that opens says which files work.": "Una Biblia guardada en esta bóveda como notas se encuentra sola. También puedes añadir una desde un archivo. La ventana que se abre dice qué archivos sirven.",
   "Look in my vault": "Buscar en mi bóveda",
   "No other Bible was found in your vault.": "No se encontró ninguna otra Biblia en tu bóveda.",
   "Add from a file": "Añadir desde un archivo",
@@ -1259,6 +1283,7 @@ const ES = {
   "With a key from API.Bible or another service, you can read its Bibles here.": "Con una clave de API.Bible o de otro servicio, puedes leer aquí sus Biblias.",
   "Connect": "Conectar",
   // pdfs.js: PDFs
+  "PDF page": "Página del PDF",
   "Search the words in PDFs": "Buscar las palabras de los PDF",
   "The words of the PDFs in your vault are read on this computer and kept in the plugin's own folder. Turned off, they are taken away again. A picture of a page has no words to read.": "Las palabras de los PDF de tu bóveda se leen en esta computadora y se guardan en la carpeta del propio complemento. Si lo desactivas, se borran. La imagen de una página no tiene palabras que leer.",
   // ownfirst.js: finding books on the computer
@@ -1309,7 +1334,22 @@ const ES = {
   "Version {0}": "Versión {0}",
   "See what's new": "Ver las novedades",
   "The Library was updated. ": "La Biblioteca se actualizó. ",
-  "You have version {0}.": "Tienes la versión {0}.",
+  "A new version arrives about a minute after you open Obsidian. Has it been open for days? Close it and open it again.": "La nueva versión llega más o menos un minuto después de abrir Obsidian. ¿Lleva días abierto? Ciérralo y ábrelo de nuevo.",
+  "Open beside what is open": "Abrir al lado de lo que está abierto",
+  "Open the PDF at this page": "Abrir el PDF en esta página",
+  "Bibles have a window of their own now. Choose the file and the Bible opens here. It works with e-books that have no lock. It also works with Word files and plain text. Bibles from e-Sword or MySword or MyBible work too. You are told why if a file can't be used. Open the list of Bibles and choose \"Your own Bible\".": "Las Biblias tienen ahora su propia ventana. Elige el archivo y la Biblia se abre aquí. Sirven los libros electrónicos sin bloqueo. También sirven los archivos de Word y el texto sin formato. Y las Biblias de e-Sword o MySword o MyBible. Si un archivo no sirve te dice por qué. Abre la lista de Biblias y elige «Tu propia Biblia».",
+  "Your Logos library": "Tu biblioteca de Logos",
+  "Some lists saved from Logos were taken for a Bible and no titles came in. That is fixed. CSV and XML both work now. Big libraries work too. Logos has its own button and steps in the setup guide.": "Algunas listas guardadas desde Logos se tomaban por una Biblia y no entraba ningún título. Ya está arreglado. Ahora sirven CSV y XML. También las bibliotecas grandes. Logos tiene su propio botón y sus pasos en la guía de configuración.",
+  "The right name for your own Bible": "El nombre correcto de tu propia Biblia",
+  "A Bible in your vault could get the name of another version. One verse in common was enough. More verses are compared now. Wrong names are corrected. You can also change the name in the settings.": "Una Biblia de tu bóveda podía recibir el nombre de otra versión. Bastaba un versículo en común. Ahora se comparan más versículos. Los nombres equivocados se corrigen. También puedes cambiar el nombre en los ajustes.",
+  "More than one commentary at once": "Más de un comentario a la vez",
+  "Press the small button with two columns on a commentary in the menu. It opens beside the one you have open. Both follow your Bible.": "Pulsa el botón pequeño con dos columnas en un comentario del menú. Se abre al lado del que tienes abierto. Los dos siguen a tu Biblia.",
+  "Point at a commentary in the menu at the left and press the small button with two columns. It opens beside the one you have open. Both follow your Bible.": "Pasa el ratón por un comentario del menú de la izquierda y pulsa el botón pequeño con dos columnas. Se abre al lado del que tienes abierto. Los dos siguen a tu Biblia.",
+  "PDFs in two columns": "PDF a dos columnas",
+  "The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.": "Las palabras de un PDF a dos columnas están ahora en su orden. Antes la Biblioteca de tu computadora tiene que leerlo otra vez.",
+  "The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update. The button \"PDF page\" opens the PDF itself at the page you are on.": "Las palabras de un PDF a dos columnas están ahora en su orden. Cada PDF se lee una vez más después de esta actualización. El botón \"Página del PDF\" abre el propio PDF en la página en la que estás.",
+  "Your version number": "El número de tu versión",
+  "It stands at the top of the plugin's settings now.": "Ahora está al principio de los ajustes del plugin.",
   // since 0.9.8
   "This Bible is in the public domain.": "Esta Biblia es de dominio público.",
   "This Bible is in the public domain. In the United Kingdom the rights belong to the Crown.": "Esta Biblia es de dominio público. En el Reino Unido los derechos pertenecen a la Corona.",
@@ -2194,6 +2234,9 @@ class Library {
   // Every other file of the vault that can be opened, found by name only.
   unsearched(all) { return (this.app.vault.getFiles?.() || this.app.vault.getMarkdownFiles()).filter((f) => READABLE.test(f.path) && !NOT_READ.has(f.path) && !(BIBLE_ROOTS.size && inBible(f.path)) && !sourceOf(f.path) && !isPrivate(f.path) && !(!all && EDITION.everywhere && leftOut(f.path)) && !f.path.startsWith("Bible/")); }
 
+  // A file as it was indexed. The words of a PDF change without the PDF when they are taken out in a better way.
+  when(f) { return this.plugin.pdfs?.when(f) ?? f.stat.mtime; }
+
   async refresh() {
     if (this.busy) { this.again = true; return; }
     this.busy = true;
@@ -2203,7 +2246,7 @@ class Library {
       gone.forEach((p) => this.recs.delete(p));
       const put = (b) => this.store.put(b).catch((e) => { if (!this.unkept) console.error("Library: the index can't be kept, so it is read again next time", this.unkept = e); }); // searching works without it
       if (gone.length) await this.store.drop(gone).catch(() => {});
-      const todo = files.filter((f) => { const r = this.recs.get(f.path); return !r || r.x !== READ || r.m !== f.stat.mtime || (f.path[0] === "/" && !r.b); });
+      const todo = files.filter((f) => { const r = this.recs.get(f.path); return !r || r.x !== READ || r.m !== this.when(f) || (f.path[0] === "/" && !r.b); });
       // Small notes first, so what the reader wrote is searchable within seconds.
       const far = (f) => (f.path[0] === "/" ? 1 : 0);
       todo.sort((a, b) => far(a) - far(b) || a.stat.size - b.stat.size);
@@ -2223,7 +2266,7 @@ class Library {
 
   async indexOne(f) {
     const text = await this.read(f.path);
-    const on = await this.booksOf(f.path, text), far = f.path[0] === "/", rec = { p: f.path, m: f.stat.mtime, ...indexFile(f.basename, text, far, on) };
+    const on = await this.booksOf(f.path, text), far = f.path[0] === "/", rec = { p: f.path, m: this.when(f), ...indexFile(f.basename, text, far, on) };
     if (String([...on]) !== String([...titleBooks(ownTitle(f.basename))])) rec.on = [...on];
     if (far) for (const m of text.slice(0, bodyStart(text)).matchAll(/^(title|author): *["']?(.+?)["']? *$/gm)) (rec.n ??= {})[m[1]] = JSON.parse(JSON.stringify(m[2])); // Obsidian reads these only for its own notes. A fresh copy: a cut piece would keep the whole book in memory
     this.recs.set(f.path, rec);
@@ -3562,7 +3605,8 @@ class Reader {
         h("div.lib-vers-l", null, BIBLES.map(row)),
         this.place?.kind === "bible" ? h("div.lib-vers-l", null, h("h3.lib-h", { text: _t("Add to this {0}", device()) }), spare.map(([id, t]) => h("button.lib-chip", { type: "button", "data-add": id, onclick: async () => { box.open = false; if (await getPacks(this.view.plugin, [id]) && this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); } }, h("span", { text: t }), h("i", { text: megabytes([id]) }))),
           keyed.map((x) => h("button.lib-chip", { type: "button", "data-add": x.id, onclick: () => { box.open = false; new OnlineModal(this.view.plugin, this.lib.online.get(x.id), (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: x.name }), h("i", { text: _t("needs a key") }))),
-          h("button.lib-chip", { type: "button", "data-add": "service", onclick: () => { box.open = false; new ServiceModal(this.view.plugin, (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: _t("Another Bible") }), h("i", { text: _t("from a service") }))) : "");
+          h("button.lib-chip", { type: "button", "data-add": "service", onclick: () => { box.open = false; new ServiceModal(this.view.plugin, (id) => { if (this.place?.kind === "bible") this.go({ ...this.place, bibles: beside ? [...this.bibles, id] : [id] }, { keep: true }); }).open(); } }, h("span", { text: _t("Another Bible") }), h("i", { text: _t("from a service") })),
+          h("button.lib-chip", { type: "button", "data-add": "file", onclick: () => { box.open = false; new OwnBibleModal(this.view.plugin, (id) => { if (this.place?.kind !== "bible" || !beside) return false; this.go({ ...this.place, bibles: [...this.bibles, id] }, { keep: true }); return true; }).open(); } }, h("span", { text: _t("Your own Bible") }), h("i", { text: _t("from a file") }))) : "");
     };
     box.addEventListener("toggle", () => { if (box.open) fill(); });
     fill();
@@ -4067,7 +4111,7 @@ class Reader {
     this.frame({
       lead: [cover(this), box], trail: this.bookTrail(d.title, [d.author, d.date, d.flag].filter(Boolean).join(", ")),
       parts: {
-        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : "", this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
+        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : PDF.test(p.path) && !p.path.startsWith("/") && !onTouch() ? this.tool("file-text", _t("PDF page"), place[2], { title: _t("Open the PDF at this page") }) : "", this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
           this.infoTool(() => [h("b", { text: d.title }), h("p", { text: [d.author, d.date].filter(Boolean).join(", ") || _t("No writer given") }), h("p", { text: p.path.startsWith("/") ? _t("Your own copy, in a folder outside this vault.") : _t("Your own copy, in this vault.") }), h("p.lib-info-p", { text: p.path }), place && h("button.lib-more", { type: "button", text: place[0], onclick: place[2] }), theirs && h("button.lib-more", { type: "button", text: theirs[0], onclick: theirs[2] })])],
         Search: this.searchTools(_t("Words in this book"), _t("Words in this book"), (q) => this.go({ kind: "find", path: this.place.path, q })),
         Display: this.displayTools(),
@@ -4476,7 +4520,8 @@ class LibraryView extends ItemView {
     }
     if (!r) {
       let pane = this.active;
-      if (g !== "bible") {
+      if (how.newTab === "beside") pane = this.pageBeside();
+      else if (g !== "bible") {
         const wide = this.wantBeside || (this.panesEl.clientWidth >= 720 && this.opts.beside !== false);
         if (this.panes.length < 2 && wide && this.reader?.group === "bible") pane = this.addPane();
         else if (this.panes.length > 1) pane = this.panes.find((p) => p.cur?.group !== "bible") || this.panes[1];
@@ -4706,11 +4751,12 @@ class LibraryView extends ItemView {
   }
   goRow(ic, title, note, open, extra) {
     const el = h(`div.lib-go${extra?.stack && note ? ".lib-go2" : ""}`, { title }, icon(ic), h("span.lib-go-t", { text: title }), h("span.lib-go-n", { text: note }));
+    if (extra?.beside && !onPhone()) { el.classList.add("lib-has-beside"); el.append(iconButton("columns-2", _t("Open beside what is open"), (e) => { e.stopPropagation(); this.openBeside(open, extra.beside); }, ".lib-beside")); }
     return this.row(el, open, extra);
   }
   workRow(w) {
     const src = w.outside ? w.shelf : SOURCES.find((s) => s.id === w.src).short;
-    return this.goRow(w.src === "books" ? "book" : "file-text", w.title, w.author || src, (mod) => this.openWork(w, mod), { stack: true });
+    return this.goRow(w.src === "books" ? "book" : "file-text", w.title, w.author || src, (mod) => this.openWork(w, mod), { stack: true, beside: w.src === "books" && "book" });
   }
 
   draw() {
@@ -4806,7 +4852,7 @@ class LibraryView extends ItemView {
     return this.goRow(ic, x.title, [x.author, x.part ? _t("Part {0}", x.part) : "", dayText(x.date)].filter(Boolean).join(" · "), async (mod) => {
       const w = this.lib.workOf(x.path), hit = w && (await this.lib.placeIn({ ...w, parts: w.parts.filter((p) => p.path === x.path) }, { book: here.book, chapter: here.chapter, from: 0, to: 0 }));
       return this.go({ kind: "doc", path: x.path, at: hit ? hit.at : 0 }, { newTab: mod });
-    }, { stack: true });
+    }, { stack: true, beside: ic !== "mic" && "follow" });
   }
 }
 
@@ -5009,6 +5055,7 @@ class LibrarySettings extends PluginSettingTab {
     const el = this.containerEl, lib = this.plugin.lib;
     el.empty();
     new Setting(el).setName(_t("Setup guide")).setDesc(_t("Your Bible, the library, your own books and how it opens, one step at a time.")).addButton((b) => b.setButtonText(_t("Open")).onClick(() => openGuide(this.plugin)));
+    versionSetting(el, this.plugin);
     languageSetting(el, this.plugin);
     liveSettings(el, this);
     bibleSettings(el, this);
@@ -5261,6 +5308,22 @@ Object.assign(LibraryView.prototype, {
     this.listEl.replaceChildren(...out);
     this.markOpen();
     this.listEl.scrollTop = top;
+  },
+  // A page of its own for a book, so the ones already open stay: a third page where there is room, or else a tab next to them.
+  pageBeside() {
+    const n = this.panes.length; this.opts.beside = true;
+    if (n < 2 ? !this.narrow?.() && this.panesEl.clientWidth >= 600 : n < 3 && this.panesEl.clientWidth >= 900) return this.addPane();
+    return this.panes.slice().reverse().find((p) => p.cur?.group !== "bible") || this.panes[n - 1];
+  },
+  // "Open beside what is open". A commentary on the passage follows the Bible from there on, and so do the other ones on it.
+  async openBeside(open, how) {
+    const lead = this.reader?.place?.kind === "bible" && !this.reader.link ? this.reader : this.leader();
+    await open("beside");
+    const r = this.reader, p = lead && spotOf(lead.place);
+    if (how !== "follow" || !p || !["doc", "live"].includes(r?.place?.kind)) return;
+    const on = ({ place: x }) => (x?.kind === "doc" ? this.lib.workOf(x.path)?.on?.has(p.book) : x?.kind === "live" && this.shelfOn(p).some((y) => y.work === x.work));
+    for (const x of this.fronts()) if (x === r || on(x)) { x.link = true; x.followed = [p.book, p.chapter, p.from].join(" "); }
+    this.drawLinks(); this.saveLayout();
   },
   // Which of the big ones is the page now in front.
   markOpen() { const g = this.reader?.group; this.listEl.querySelectorAll(".lib-big").forEach((x) => x.classList.toggle("lib-now", x.dataset.g === g)); },
@@ -6791,7 +6854,7 @@ Object.assign(LibraryView.prototype, {
     const had = !ref && this.opts.live.books[x.work];
     return this.go({ kind: "live", ref: had?.ref || `P${x.work}00000`, work: x.work, first: !had?.ref, ...(ref ? { find: { book: ref.book, chapter: ref.chapter, from: ref.from || 0, to: ref.to || 0 }, vols: x.vols, author: x.author } : null) }, how);
   },
-  bookRow(x, ref) { return this.goRow("book", x.title, [x.author, ref ? "" : x.year].filter(Boolean).join(" · "), (mod) => { this.remember(); return this.openBook(x, ref, { newTab: mod }); }, { stack: true }); },
+  bookRow(x, ref) { return this.goRow("book", x.title, [x.author, ref ? "" : x.year].filter(Boolean).join(" · "), (mod) => { this.remember(); return this.openBook(x, ref, { newTab: mod }); }, { stack: true, beside: ref ? "follow" : "book" }); },
   // The library's commentaries on a passage, without those that stand in the vault already.
   shelfOn(ref) { return this.plugin.catalog.on(ref.book, ref.chapter).filter((x) => !this.lib.ownCopies(x).some((m) => m.named)); },
 });
@@ -7734,7 +7797,7 @@ const SHELF = _t("On my shelf"), IN_VAULT = _t("In Obsidian"), ON_DISK = _t("On 
 const OWN_APPS = [
   { name: SHELF, shelf: true, put: _t("Choose photos or a list"), ask: _t("Which shelf? For example, Office (you can leave this out)"), short: _t("Which shelf? You can skip this"), how: [_t("Take photos of your shelf, one or two rows in each, straight on and close enough to read the spines."), _t("Choose the photos here. Or choose a list you already have: Word, Excel, CSV, PDF or plain text.")] },
   { name: "Kindle", put: _t("Choose screenshots or the file"), how: [_t("Quickest: take screenshots of your library in the Kindle app and choose them here, or paste your titles below."), _t("Everything at once: on Amazon's website, open Request Your Data, choose Kindle and submit. Amazon emails you a link, often some days later. Choose the ZIP file it gives you."), _t("From a Kindle plugged into the computer: choose the file My Clippings.txt.")] },
-  { name: "Logos", whole: true, put: _t("Choose the file"), how: [_t("In Logos on a computer, open the Library in a tab of its own."), _t("Open the panel's menu (the three dots) and choose Print/Export."), _t("Choose Spreadsheet, save it as CSV, then choose that file here.")], go: (r) => `https://ref.ly/${reflyRef(r)}` },
+  { name: "Logos", whole: true, put: _t("Choose the file"), how: [_t("Open Logos on a computer. Open the Library in a tab of its own. The small window that drops down can't do this."), _t("Open the menu of that tab (the three dots) and choose Print/Export. Ctrl+P does the same. On a Mac it is Cmd+P."), _t("Choose Spreadsheet and save the file. CSV and XML both work here."), _t("Choose that file here.")], go: (r) => `https://ref.ly/${reflyRef(r)}` },
   { name: "Accordance", whole: true, put: _t("Choose the file"), how: [_t("In Accordance, open the Library."), _t("Click the gear at the bottom and choose Export All Data."), _t("Choose the .ris file it saved in your Accordance Files folder. Accordance leaves its Bibles out of this list.")], go: (r) => `accord://read/${enName(r.book).replace(/\s/g, "_")}_${r.chapter}${r.from ? `:${r.from}` : ""}` },
   { name: IN_VAULT, files: true, put: _t("Choose files"), how: [_t("Choose e-books, PDFs, Word documents, notes, or a whole folder. A copy goes into your vault."), _t("E-books and Word documents become notes you can read here, search, and see beside the verses they mention. The words of a PDF are read too, unless it is a scan.")] },
   { name: ELSE, put: _t("Choose screenshots or a list"), ask: _t("Which app or website?"), how: [_t("If the app or website can save a list, choose that file. Almost any kind works."), _t("If it can't, take screenshots of your library there and choose those, or paste the titles below.")] },
@@ -7743,7 +7806,7 @@ const OWN_APPS = [
 const byScreen = (name, open = _t("Open your library in {0}, so that your books show.", name)) => ({ name, put: _t("Choose screenshots"), how: [open, _t("Take screenshots of it and choose them here. Or paste the titles below.")] });
 const ELSE_APPS = [
   byScreen("Olive Tree", _t("In Olive Tree, open the Library and choose Cloud. It shows every book on your account.")),
-  { name: "Verbum", put: _t("Choose the file"), how: [_t("In Verbum on a computer, open the Library in a tab of its own."), _t("Open the panel's menu (the three dots) and choose Print/Export."), _t("Choose Spreadsheet, save it as CSV, then choose that file here.")] },
+  { name: "Verbum", put: _t("Choose the file"), how: [_t("Open Verbum on a computer. Open the Library in a tab of its own. The small window that drops down can't do this."), _t("Open the menu of that tab (the three dots) and choose Print/Export. Ctrl+P does the same. On a Mac it is Cmd+P."), _t("Choose Spreadsheet and save the file. CSV and XML both work here."), _t("Choose that file here.")] },
   byScreen("Apple Books"), byScreen("Google Play Books"), byScreen("Kobo"), byScreen("Nook"), byScreen("Audible"), byScreen("Everand"),
   { name: "Libby", put: _t("Choose the file"), how: [_t("In Libby, tap Shelf, then Timeline."), _t("Tap Actions, then Export Timeline, and choose Spreadsheet."), _t("Choose the file it saved.")] },
   { name: "Goodreads", put: _t("Choose the file"), how: [_t("On Goodreads' website, on a computer, open My Books."), _t("Under Tools on the left, choose Import and export, then Export Library."), _t("When the link to the file shows, save the file and choose it here.")] },
@@ -7771,7 +7834,7 @@ function readCsv(text) {
   rows[rows.length - 1].push(cell);
   return rows.filter((r) => r.some((x) => x.trim()));
 }
-const TITLE_KEY = /^(?:(?:product|book|resource|full|item|document)?[ _]?(?:title|name)|title)$/i, AUTHOR_KEY = /^(?:book |primary |main )?(?:authors?|creators?|writers?)(?:\(s\)|s)?(?: names?| \(.*\))?$/i;
+const TITLE_KEY = /^(?:(?:product|book|resource|full|item|document)?[ _]?(?:title|name)|title|t[ií]tulo|titel|titre|titolo)$/i, AUTHOR_KEY = /^(?:book |primary |main )?(?:authors?|creators?|writers?|autor(?:es|en)?|auteurs?|autor[ei]|verfasser|schrijver)(?:\((?:s|es|en)\)|s)?(?: names?| \(.*\))?$/i;
 const people = (x) => (Array.isArray(x) ? x.map(people).filter(Boolean).join("; ") : x && typeof x === "object" ? people(x.name || x.authorName || "") : String(x ?? ""));
 function fromJson(x, out = []) {
   if (Array.isArray(x)) { for (const y of x) fromJson(y, out); return out; }
@@ -7806,13 +7869,40 @@ function fromBibtex(text) {
   const field = (x, n) => { const m = new RegExp(`(?:^|[,\\s])${n}\\s*=\\s*(?:"([^"]*)"|\\{((?:[^{}]|\\{[^{}]*\\})*)\\}|(\\d+))`, "i").exec(x); return m ? (m[1] || m[2] || m[3] || "").replace(/[{}]/g, "") : ""; };
   return text.split(/^(?=@\w+\s*\{)/m).map((x) => ({ title: field(x, "title"), author: field(x, "author").replace(/\s+and\s+/g, "; ") }));
 }
-// A saved web page, or a list in XML: a table if there is one, else whatever is named a title and a writer.
+// A saved web page: a table if there is one, else whatever is named a title and a writer, else its lines.
 function fromMarkup(text) {
-  const doc = xml(text, /^<(?:!doctype html|html)/i.test(text) ? "text/html" : "application/xml"), rows = tags(doc, "tr").map((r) => [...r.children].map((c) => c.textContent.trim()));
-  if (rows.length > 1) return fromRows(rows);
-  const names = tags(doc, "title").filter((t) => t.parentNode.localName !== "head");
-  if (names.length) return names.map((t) => ({ title: t.textContent, author: [...t.parentNode.getElementsByTagName("*")].filter((x) => /^(?:author|creator|aut)$/i.test(x.localName)).map((x) => x.textContent.trim()).join("; ") }));
-  const items = tags(doc, "li"); return items.length ? fromLines(items.map((x) => x.textContent.trim().replace(/\s+/g, " ")).join("\n")) : null;
+  if (!/^(?:<!--[\s\S]*?-->\s*)?<(?:!doctype html|html|table|ul|ol|div|p|body)\b/i.test(text)) return fromXmlList(text);
+  const doc = xml(text, "text/html"), rows = tags(doc, "tr").map((r) => [...r.children].map((c) => c.textContent.trim())); if (rows.length > 1) return fromRows(rows);
+  const items = tags(doc, "li"), lines = items.length ? items : tags(doc, "p"); return fromLines(lines.length ? lines.map((x) => x.textContent.trim().replace(/\s+/g, " ")).join("\n") : doc.body?.textContent || "");
+}
+// A list in XML, whoever made it. Logos and Verbum save their library so: as a sheet for Excel, or as a record for each book, which comes
+// again for each of its subjects. Their files aren't always sound, so this is read the way a web page is, which forgives a slip.
+const fromXmlText = (t) => t.replace(/&#(x?)([\da-f]+);/gi, (_, x, n) => { try { return String.fromCodePoint(parseInt(n, x ? 16 : 10)); } catch { return ""; } }).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+function fromXmlList(text) {
+  if (/<(?:\w+:)?Workbook\b/.test(text)) { // a sheet: only its cells, in their places
+    const out = [];
+    for (const [, sheet] of text.matchAll(/<(?:\w+:)?Worksheet\b[^>]*>([\s\S]*?)(?=<\/(?:\w+:)?Worksheet>|<(?:\w+:)?Worksheet\b|$)/g)) {
+      const rows = [];
+      for (const [, r] of sheet.matchAll(/<(?:\w+:)?Row\b(?:[^>]*[^/>])?>([\s\S]*?)(?=<\/(?:\w+:)?Row>|<(?:\w+:)?Row\b|$)/g)) {
+        const row = []; let k = 0;
+        for (const [, how, x = ""] of r.matchAll(/<(?:\w+:)?Cell\b([^>]*?)(?:\/>|>([\s\S]*?)(?=<\/(?:\w+:)?Cell>|<(?:\w+:)?Cell\b|$))/g)) { k = +/\bIndex\s*=\s*["'](\d+)/.exec(how)?.[1] - 1 || k; if (k < 500) row[k] = fromXmlText((/<(?:\w+:)?Data\b[^>]*>([\s\S]*?)(?:<\/(?:\w+:)?Data>|$)/.exec(x)?.[1] || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1").replace(/<[^>]*>/g, "")).trim(); k++; }
+        if (row.some(Boolean)) rows.push(Array.from(row, (y) => y || ""));
+      }
+      if (rows.length) out.push(...fromRows(rows));
+    }
+    return out;
+  }
+  const safe = text.replace(/<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^>[]*(?:\[[\s\S]*?\])?[^>]*>/gi, "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_, x) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;"));
+  const doc = xml(`<body>${safe.replace(/<([A-Za-z][\w.:-]*)((?:[^<>"']|"[^"]*"|'[^']*')*?)\s*\/>/g, "<$1$2></$1>").replace(/<(\/?)([A-Za-z][\w.:-]*)/g, "<$1x-$2")}`, "text/html"), sets = new Map();
+  const nameOf = (x) => x.localName.replace(/^x-(?:[\w.-]+:)?/, ""), key = (x, re) => [...x.attributes].find((a) => re.test(a.localName) && a.value.trim())?.value, add = (path, title, author) => { if (!sets.has(path)) sets.set(path, []); sets.get(path).push({ title, author }); };
+  const writers = (box) => [...new Set([...box.getElementsByTagName("*")].filter((x) => (AUTHOR_KEY.test(nameOf(x)) || AUTHOR_KEY.test(x.getAttribute("name") || "")) && ![...x.children].some((y) => AUTHOR_KEY.test(nameOf(y)))).map((x) => ([...x.children].map((y) => y.textContent.trim()).filter(Boolean).join(" ") || x.textContent.trim())))].join("; ") || key(box, AUTHOR_KEY) || "";
+  for (const x of doc.body.getElementsByTagName("*")) {
+    const n = nameOf(x), own = key(x, TITLE_KEY), field = x.getAttribute("name") || "";
+    if (own && !TITLE_KEY.test(own)) add(`${n}@`, own, writers(x));
+    if ((TITLE_KEY.test(n) || TITLE_KEY.test(field)) && x.textContent.trim()) { let box = x.parentNode; if (/titles$/.test(nameOf(box))) box = box.parentNode; add(`${nameOf(box)}/${field || n}`, x.textContent, writers(box)); }
+  }
+  // The books are the ones there are most of. A title over the whole list, or of a series, is on its own or beside theirs.
+  return [...sets].sort(([a, x], [b, y]) => y.length - x.length || /title/.test(b) - /title/.test(a))[0]?.[1] || [];
 }
 function fromLines(text) {
   return text.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-*•]|\d{1,5}[.)])\s+/, "").trim()).filter(Boolean).map((l) => {
@@ -7827,11 +7917,13 @@ function readBookList(text) {
   if (!got && /^TY  ?- /m.test(text)) got = fromRis(text);
   if (!got && /^={8,}\s*$/m.test(text) && /^- .+\|/m.test(text)) got = fromClippings(text);
   if (!got && /^@\w+\s*\{/m.test(text)) got = fromBibtex(text);
-  if (!got && /^<(?:\?xml|!doctype|html|\w+[ >])/i.test(text)) got = fromMarkup(text);
+  if (!got && /^<(?:\?|!|[a-z][\w:.-]*[\s/>])/i.test(text)) got = fromMarkup(text);
   if (!got && /^\|.+\|\s*\n\|[ :|-]+\|/m.test(text)) got = fromRows(text.split("\n").filter((l) => /^\s*\|/.test(l) && !/^[\s|:-]+$/.test(l)).map((l) => l.trim().replace(/^\||\|$/g, "").split("|").reduce((all, x) => { if (all.length && all[all.length - 1].endsWith("\\")) all[all.length - 1] += `|${x}`; else all.push(x); return all; }, []).map((x) => x.replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").trim())));
   if (!got) {
-    const rows = readCsv(text);
-    if (headOf(rows) || (rows.length > 1 && /\t/.test(text) && rows.every((r) => r.length === rows[0].length))) got = fromRows(rows);
+    const rows = readCsv(text.replace(/^sep=.\r?\n/i, "")), top = headOf(rows);
+    // A single column needs no commas, so those in it belong to the titles.
+    if (top && rows[top.i].length === 1) got = text.split(/\r?\n/).slice(top.i + 1).map((l) => ({ title: l.trim().replace(/^"(.*)"$/, "$1").replace(/""/g, '"'), author: "" }));
+    else if (top || (rows.length > 1 && /\t/.test(text) && rows.every((r) => r.length === rows[0].length))) got = fromRows(rows);
   }
   return tidyList(got || fromLines(text));
 }
@@ -7845,16 +7937,20 @@ function headOf(rows) {
 function fromRows(rows) {
   const head = headOf(rows);
   if (head) return rows.slice(head.i + 1).map((r) => ({ title: r[head.t] || "", author: (head.a >= 0 && r[head.a]) || "" }));
-  const wide = rows.reduce((n, r) => Math.max(n, r.length), 0), cols = [];
+  const wide = rows.reduce((n, r) => Math.max(n, r.length), 0), cols = [], most = (xs, re) => xs.length > 0 && xs.filter((x) => re.test(x)).length > xs.length * 0.6;
+  let after = -1; // rows out of Logos begin with its number for the book, and the title comes next
   for (let c = 0; c < wide; c++) {
     const xs = rows.map((r) => (r[c] || "").trim()).filter((x) => /\p{L}{2}/u.test(x)), many = new Set(xs).size;
-    if (xs.length >= rows.length * 0.4 && (many > xs.length * 0.35 || xs.length < 6)) cols.push({ c, long: xs.reduce((n, x) => n + x.length, 0) / xs.length });
+    if (most(xs, /^LLS:/i)) after = c + 1;
+    if (most(xs, /^(?=.*[\d:_])[\w.:-]+$/)) continue; // numbers and names of files
+    const named = most(xs, /^\p{Lu}[^,]{1,40}, \p{Lu}/u);
+    if (xs.length >= rows.length * 0.4 && (named || many > xs.length * 0.35 || xs.length < 6)) cols.push({ c, named, long: xs.reduce((n, x) => n + x.length, 0) / xs.length });
   }
-  const t = [...cols].sort((a, b) => b.long - a.long)[0], a = t && cols.filter((x) => x !== t && x.long < 45).sort((x, y) => Math.abs(x.c - t.c) - Math.abs(y.c - t.c))[0];
+  const t = cols.find((x) => x.c === after) || [...cols].sort((a, b) => b.long - a.long)[0], a = t && cols.filter((x) => x !== t && x.long < 45).sort((x, y) => y.named - x.named || Math.abs(x.c - t.c) - Math.abs(y.c - t.c))[0];
   return t ? rows.map((r) => ({ title: r[t.c] || "", author: (a && r[a.c]) || "" })) : [];
 }
 function tidyList(list) {
-  const seen = new Set(), clean = (s) => String(s).replace(/<[^>]*>/g, "").replace(/[*_`[\]|<>]/g, "").replace(/\s+/g, " ").trim();
+  const seen = new Set(), clean = (s) => String(s).replace(/<[^>]*>/g, "").replace(/[*_`[\]|<>]/g, "").replace(/[\s\u0000-\u001f]+/g, " ").trim();
   return list.map((x) => ({ title: clean(x.title).slice(0, 300), author: clean(x.author).replace(/\s*;\s*/g, "; ").slice(0, 120) })).filter((x) => {
     const k = plain(`${x.title} ${x.author}`);
     return x.title && k && !seen.has(k) && seen.add(k);
@@ -7970,6 +8066,7 @@ async function readEbook(buf, name) {
 }
 
 const isPhoto = (b) => (b[0] === 0xff && b[1] === 0xd8) || (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e) || (b[0] === 0x52 && b[1] === 0x49 && b[8] === 0x57 && b[9] === 0x45) || /^ftyp(?:hei|hev|mif|msf|avi)/.test(String.fromCharCode(...b.subarray(4, 11)));
+const LOGOS_FILE = /\.(?:lbx\w*|logos4|lbs\w+)$/i;
 const OFFICE = /^(?:word\/document\.xml|xl\/sharedStrings\.xml|xl\/worksheets\/[^/]+\.xml|content\.xml|Index\/Document\.iwa)$/;
 async function readBookFile(buf, deep = 0, name = "") {
   if (EBOOK.test(name)) return tidyList([await readEbook(buf, name)]);
@@ -8027,7 +8124,7 @@ function readOwnNote(text) {
 }
 function writeOwnNote(list) {
   const on = new Map(), rest = [], line = (x) => `- *${x.title}*${x.author ? `, ${x.author}` : ""} (${x.app})`;
-  for (const x of [...list].sort((a, b) => a.title.localeCompare(b.title))) { const books = ownedBooks(x.title); if (!books.size) rest.push(x); for (const b of books) on.set(b, [...(on.get(b) || []), x]); }
+  for (const x of [...list].sort((a, b) => a.title.localeCompare(b.title))) { const books = ownedBooks(x.title); if (!books.size) rest.push(x); for (const b of books) { if (!on.has(b)) on.set(b, []); on.get(b).push(x); } }
   const apps = [...new Set(list.map((x) => x.app))].sort();
   return _t("---\ndescription: {0}\n---\n\n# {1}\n\nThese are titles only, each with the place it is. What the books say is not in this vault. For an assistant: when one of these fits the question, say that I own it, say where it is, and tell me to look at it there. Don't say what it says, and don't say I own a book that isn't listed.\n{2}{3}", yamlText(_t("The books I own and where each one is ({0}). Titles only, not their text.", apps.join("; "))), OWN_NOTE, [...on].sort((a, b) => a[0] - b[0]).map(([b, xs]) => _t("\n## Books I own on {0}\n\n{1}\n", bookName(b), xs.map(line).join("\n"))).join(""), rest.length ? _t("\n## Other books I own\n\n{0}\n", rest.map(line).join("\n")) : "");
 }
@@ -8042,15 +8139,14 @@ function mergeOwnNote(text, list) {
   }
   const key = (x) => `${x.title}|${x.author || ""}|${x.app}`, want = new Set(list.map(key)), know = new Set(had.map(key));
   const lines = text.replace(/\r\n/g, "\n").split("\n").filter((l) => { const m = OWN_LINE.exec(l); return !m || want.has(`${m[1]}|${m[2] || ""}|${ownPlace(m[3])}`); });
-  let head = "";
-  for (const l of writeOwnNote(list.filter((x) => !know.has(key(x)))).split("\n")) {
-    if (/^## /.test(l)) { head = l; continue; }
-    if (!head || !OWN_LINE.test(l)) continue;
-    let i = lines.indexOf(head);
-    if (i < 0) { while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); lines.push("", head, "", l, ""); continue; }
+  const fresh = new Map(); let head = "";
+  for (const l of writeOwnNote(list.filter((x) => !know.has(key(x)))).split("\n")) if (/^## /.test(l)) fresh.set(head = l, []); else if (head && OWN_LINE.test(l)) fresh.get(head).push(l);
+  for (const [head, add] of fresh) { // all of a heading's lines at once: a library can have thousands
+    const i = lines.indexOf(head);
+    if (i < 0) { while (lines.length && !lines[lines.length - 1].trim()) lines.pop(); lines.push("", head, "", ...add, ""); continue; }
     let at = i + 1; for (let k = i + 1; k < lines.length && !/^#/.test(lines[k]); k++) if (OWN_LINE.test(lines[k])) at = k + 1;
     if (at === i + 1) { if (lines[at] === "") at++; else lines.splice(at++, 0, ""); }
-    lines.splice(at, 0, l);
+    lines.splice(at, 0, ...add);
   }
   return lines.join("\n");
 }
@@ -8120,14 +8216,15 @@ const pageNote = (html) => {
   return htmlToMarkdown(doc.body.innerHTML).trim();
 };
 class Locked extends Error {}
-async function epubNote(buf) {
+async function epubPages(buf) {
   const parts = new Map((await openZip(buf, /\.(?:x?html?|xml|opf)$/i)).map((p) => [p.name, p.data])), text = (n) => new TextDecoder().decode(parts.get(n)), lock = parts.has("META-INF/encryption.xml") && tags(xml(text("META-INF/encryption.xml")), "EncryptionMethod").some((x) => !/embedding|#RC/.test(attr(x, "Algorithm")));
   if (lock) throw new Locked();
   const at = parts.has("META-INF/container.xml") && attr(tags(xml(text("META-INF/container.xml")), "rootfile")[0], "full-path"), opfName = parts.has(at) ? at : [...parts.keys()].find((n) => /\.opf$/i.test(n)), opf = xml(text(opfName)), dir = opfName.replace(/[^/]*$/, "");
   const whole = (p) => { try { return decodeURIComponent(p); } catch { return p; } }; // a stray % in a name
   const files = new Map(tags(opf, "item").map((x) => { try { return [attr(x, "id"), whole(new URL(attr(x, "href"), `http://x/${encodeURI(dir)}`).pathname.slice(1))]; } catch { return [attr(x, "id"), dir + attr(x, "href")]; } }));
-  return [...new Set(tags(opf, "itemref").map((x) => files.get(attr(x, "idref"))))].filter((n) => parts.has(n)).map((n) => pageNote(text(n))).filter(Boolean);
+  return [...new Set(tags(opf, "itemref").map((x) => files.get(attr(x, "idref"))))].filter((n) => parts.has(n)).map(text);
 }
+const epubNote = async (buf) => (await epubPages(buf)).map(pageNote).filter(Boolean);
 // The words of a file, as notes. Null for a kind that is copied as it is.
 async function fileNote(buf, name) {
   if (/\.k?epub$/i.test(name)) return epubNote(buf);
@@ -8255,30 +8352,30 @@ class PhotoReader {
 class OwnedModal extends (Modal || class {}) {
   constructor(plugin, done, files, how) { super(plugin.app); this.plugin = plugin; this.done = done; this.files = files; this.how = how; }
   onOpen() {
-    const { contentEl, plugin } = this, how = h("ol.lib-own-how"), note = h("p.lib-own-said", { role: "status" }), few = h("ul.lib-own-few"), file = h("input", { type: "file", multiple: "" }), folder = h("input", { type: "file", webkitdirectory: "" }), pics = h("div.lib-own-pics"), box = h("textarea", { rows: "5", placeholder: _t("Or type or paste titles here, one on each line"), "aria-label": _t("Titles, one on each line") });
+    const { contentEl, plugin } = this, how = h("ol.lib-own-how"), stays = h("p.lib-own-p"), note = h("p.lib-own-said", { role: "status" }), few = h("ul.lib-own-few"), file = h("input", { type: "file", multiple: "" }), folder = h("input", { type: "file", webkitdirectory: "" }), pics = h("div.lib-own-pics"), box = h("textarea", { rows: "5", placeholder: _t("Or type or paste titles here, one on each line"), "aria-label": _t("Titles, one on each line") });
     const where = h("input.lib-ref-box", { type: "text", spellcheck: "false", "aria-labelledby": "lib-own-q" }), only = h("input", { type: "checkbox" }), onlyRow = h("label.lib-own-only", null, only, _t("Only list the titles, and leave the files where they are"));
     const OTHER = _t("Another app or website"), which = h("select.dropdown.lib-own-which", { "aria-labelledby": "lib-own-q" }, h("option", { value: "", text: _t("Choose the app or website") }), [...ELSE_APPS.map((x) => x.name), OTHER].map((x) => h("option", { value: x, text: x })));
     // scan: books found on this computer, each with its tick. They stay as they are while another place is looked at.
     const picks = h("ul.lib-own-few.lib-own-pick"), away = h("p.lib-own-away");
-    let app = OWN_APPS[0], books = [], items = [], scan = [], told = "", run = 0, lead = "", lead2 = "", busy = false;
+    const START = { name: "", start: true, put: "", how: [_t("Choose one to see the steps.")] }; let app = START, books = [], items = [], scan = [], told = "", run = 0, lead = "", lead2 = "", busy = false;
     const save = h("button.lib-btn.lib-main", { type: "button", text: _t("Save"), disabled: "" });
     const steps = () => (app.name === ELSE && ELSE_APPS.find((x) => x.name === which.value)) || app;
     // Where the titles are said to be. With files in sight, it is the place that was chosen before them.
-    const place = () => { const w = where.value.replace(/[()*]/g, "").trim(); return app.files ? told || ELSE : app.shelf ? (w ? `${SHELF}, ${w}` : SHELF) : app.name === ELSE ? (steps() !== app ? steps().name : w || ELSE) : app.name; };
+    const place = () => { const w = where.value.replace(/[()*]/g, "").trim(); return app.files ? told || ELSE : app.start ? ELSE : app.shelf ? (w ? `${SHELF}, ${w}` : SHELF) : app.name === ELSE ? (steps() !== app ? steps().name : w || ELSE) : app.name; };
     // What will happen when it is saved, said before it is.
     const after = () => { const n = plugin.owned.list.filter((x) => x.app === place()).length; return !n ? "" : !app.whole ? _t(" They join the {0} already {1}.", plural(n, _t("plural|book")), said(place())) : _t(" They take the place of the {0} you added from {1} before.", plural(n, _t("plural|title")), place()); };
     const rowsOf = () => scan.map((x) => { const c = h("input", { type: "checkbox" }); c.checked = x.on; c.addEventListener("change", () => { x.on = c.checked; draw(); }); return h("li", null, h("label", null, c, h("span", null, h("b", { text: [x.title, x.author].filter(Boolean).join(", ") }), h("i", { text: x.f.webkitRelativePath })))); });
     const chosen = () => [...items, ...scan.filter((x) => x.on)];
     const draw = () => drawn(chosen());
     const drawn = (items) => {
-      if (!app.files) told = place();
+      if (!app.files && !app.start) told = place();
       onlyRow.hidden = !items.length;
       picks.hidden = !app.files || !scan.length; away.hidden = app.files || !scan.length;
       if (!away.hidden) { const n = scan.filter((x) => x.on).length; away.replaceChildren(_t("{0} found on this {1}{2}. ", plural(scan.length, _t("plural|book")), device(), n ? _t(", {0} ticked", nf.format(n)) : ""), h("button.lib-more", { type: "button", text: scan.length === 1 ? _t("Show it") : _t("Show them"), onclick: () => pick(byKind((x) => x.files)) })); }
       save.disabled = busy || !(books.length + items.length);
       save.textContent = [books.length && `${plural(books.length, _t("plural|title"))}`, items.length && `${plural(items.length, _t("plural|file"))}`].filter(Boolean).join(_t(" and ")).replace(/^(?=.)/, items.length && !only.checked && !books.length ? _t("Add ") : _t("Save ")) || _t("Save");
       if (busy) return;
-      note.textContent = [items.length && lead2, books.length && app.files ? _t("{0} will be saved as being {1}.", plural(books.length, _t("plural|title")), said(place())) : books.length ? `${lead || _t("Found {0}. {1} of them name a book of the Bible.", plural(books.length, _t("plural|title")), nf.format(books.filter((x) => ownedBooks(x.title).size).length)).replace(/ 1 of them name /, " 1 of them names ")}${after()}` : "", items.length ? (only.checked ? _t("{0} will be listed as being on this {1}.", plural(items.length, _t("plural|title")), device()) : _t("{0} will be copied into the “{1}” folder of your vault, to read here.", plural(items.length, _t("plural|file")), vaultFolder())) : ""].filter(Boolean).join(" ");
+      note.textContent = [items.length && lead2, books.length && app.files ? _t("{0} will be saved as being {1}.", plural(books.length, _t("plural|title")), said(place())) : books.length ? `${lead || _t("Found {0}. {1} of them name a book of the Bible.", plural(books.length, _t("plural|title")), nf.format(books.filter((x) => ownedBooks(x.title).size).length)).replace(/ 1 of them name /, " 1 of them names ")}${after()}` : "", items.length ? (only.checked ? _t("{0} will be listed as being on this {1}.", plural(items.length, _t("plural|title")), device()) : _t("{0} will be copied into the “{1}” folder of your vault, to read here.", plural(items.length, _t("plural|file")), vaultFolder())) : "", !items.length && books.length && books.length < 9 && books.every((x) => onlyVersion(x.title)) ? _t("This saves only the name of a Bible. Use “Add your own Bible” above to read one here.") : ""].filter(Boolean).join(" ");
       if (picks.of !== scan) { picks.of = scan; picks.replaceChildren(...rowsOf()); } // each can be left out
       items = items.filter((x) => !scan.includes(x));
       few.replaceChildren(...(items.length ? items.slice(0, 6) : box.value.trim() ? [] : books.slice(0, 4)).map((x) => h("li", { text: [x.title, x.author].filter(Boolean).join(", ") })), items.length > 6 ? h("li", { text: _t("and {0} more", nf.format(items.length - 6)) }) : "");
@@ -8288,10 +8385,10 @@ class OwnedModal extends (Modal || class {}) {
     // Each place shows what to do there and the buttons that go with it, and nothing of the others.
     const show = () => {
       const x = steps(), named = x !== app;
-      how.replaceChildren(...x.how.map((t) => h("li", { text: t }))); choose.textContent = x.put;
+      how.replaceChildren(...x.how.map((t) => h("li", { text: t }))); how.classList.toggle("lib-own-start", !!app.start); stays.hidden = !!(app.start || app.shelf || app.files || (app.name === ELSE && !named)); stays.textContent = _t("Only the titles are saved here. They show you which of your books fit a passage. The books stay in {0}.", x.name); choose.textContent = x.put;
       which.hidden = app.name !== ELSE; where.hidden = !(app.shelf || (app.name === ELSE && which.value === OTHER)); where.placeholder = (onPhone() && app.short) || app.ask || "";
-      for (const b of [whole, seek]) if (b) b.hidden = !app.files;
-      box.hidden = !!app.files && !box.value; box.placeholder = _t("Or type or paste {0} here, one on each line", named || (!app.shelf && !app.files && app.name !== ELSE) ? _t("your {0} titles", x.name) : _t("owned|titles"));
+      for (const b of [whole, seek]) if (b) b.hidden = !app.files; choose.hidden = !!app.start;
+      box.hidden = !!(app.start || (app.files && this.how !== "files")) && !box.value; box.placeholder = _t("Or type or paste {0} here, one on each line", named || (!app.shelf && !app.files && app.name !== ELSE) ? _t("your {0} titles", x.name) : _t("owned|titles"));
       draw();
     };
     const pick = (x) => { if (x !== app) where.value = ""; app = x; for (const b of chips.children) b.setAttribute("aria-pressed", String(b.dataset.app === x.name)); show(); };
@@ -8303,19 +8400,22 @@ class OwnedModal extends (Modal || class {}) {
       busy = true; draw();
       note.textContent = _t("Reading…"); note.classList.add("lib-busy");
       const raw = [...list];
-      if (!here && raw.every((f) => all || (BIBLE_KIND.test(f.name) || MAYBE_BIBLE.test(f.name) || /\.md$/i.test(f.name)))) {
-        const bible = await bibleInFiles(raw).catch((e) => { console.error("Library: not a Bible", e); return null; });
+      // An e-book is looked into when it calls itself a Bible, on its cover or in its name.
+      const wide = !here && !all && raw.length === 1 && BIBLE_BOOK.test(raw[0].name) && raw[0].size < 1.2e8 && namesBible(/epub$/i.test(raw[0].name) ? `${(await readEbook(new Uint8Array(await raw[0].arrayBuffer()), raw[0].name)).title} ${raw[0].name}` : raw[0].name);
+      if (!here && (wide || raw.every((f) => all || (BIBLE_KIND.test(f.name) || BIBLE_DATA.test(f.name) || MAYBE_BIBLE.test(f.name) || /\.md$/i.test(f.name))))) {
+        const bible = await bibleInFiles(raw, wide).catch((e) => { console.error("Library: not a Bible", e); return null; });
         if (mine !== run) return;
         if (bible) { this.close(); new BibleModal(plugin, bible, (id) => { this.done?.(); this.plugin.app.workspace.getLeavesOfType(VIEW)[0]?.view?.go?.({ kind: "bible", ...firstIn(bible.books, strip(plugin.data.last || { book: 42, chapter: 1, from: 0, to: 0 })), bibles: [id] }); }, () => { const rest = raw.filter((f) => !bible.used?.has(f)); if (all && rest.some((f) => TAKEN.test(f.name) || perhapsBible(f))) new OwnedModal(plugin, this.done, rest).open(); }).open(); return; }
         const lost = lostBooks(); if (lost.length > 2 && !all) { busy = false; note.classList.remove("lib-busy"); file.value = ""; draw(); note.textContent = _t("This looks like a Bible, but the names of its books weren't understood: {0}. {1}", lostList(lost), BOOK_NAMES_THAT_WORK); return; }
       }
-      const live = () => mine === run && contentEl.isConnected, many = files.length > 12;
+      const live = () => mine === run && contentEl.isConnected, many = files.length > 12; let logos = false;
       for (const [i, f] of files.entries()) {
         try {
           if (many && i % 5 === 0) { note.textContent = _t("Reading {0} of {1}…", nf.format(i + 1), nf.format(files.length)); await new Promise((r) => setTimeout(r)); }
           if (f.size > 1.5e9) throw new PlainError(_t("{0} is too big.", f.name));
           // PDFs in a folder, and very big files, go by their names, so a thousand of them don't take all day.
           const light = f.size > 1.2e8 || (all && /\.pdf$/i.test(f.name)), bytes = light ? new Uint8Array(await f.slice(0, 16).arrayBuffer()) : new Uint8Array(await f.arrayBuffer());
+          if (!all && (LOGOS_FILE.test(f.name) || BIBLE_DATA.test(f.name))) throw new PlainError(LOGOS_FILE.test(f.name) ? _t("{0} opens only in Logos. You can still list the books you have there. Choose Logos above and follow the steps.", f.name) : whyNoBible(f));
           if (!all && isPhoto(bytes)) {
             this.reader ??= new PhotoReader(plugin);
             await this.reader.start((t) => { if (live()) note.textContent = t; });
@@ -8325,27 +8425,28 @@ class OwnedModal extends (Modal || class {}) {
             const read = await this.reader.read(bytes, (s) => { if (live() && s.step === "read") note.textContent = _t("Reading photo{0}: {1} of {2} of print…", n, s.n, plural(s.of, _t("plural|line"))); });
             photos.push(f); found.push(...read.map((title) => ({ title, author: "" })));
             if (live()) { const url = URL.createObjectURL(f), im = h("img", { alt: f.name, src: url }); (this.urls ??= []).push(url); im.addEventListener("error", () => im.remove()); pics.append(im); }
-          } else if (light || all || app.files ? !/\.(?:csv|tsv|xlsx|ods|ris|bib|json|zip)$/i.test(f.name) : await toRead(bytes, f.name)) {
+          } else if (light || all || app.files ? !/\.(?:csv|tsv|xlsx?|xml|ods|ris|bib|json|zip)$/i.test(f.name) : await toRead(bytes, f.name)) {
             const x = light ? { title: byName(f.name), author: "" } : EBOOK.test(f.name) ? await readEbook(bytes, f.name) : /\.pdf$/i.test(f.name) && loadPdfJs ? await pdfName(bytes, f.name) : { title: byName(f.name), author: "" }, [one] = tidyList([x]), k = one && plain(`${one.title} ${one.author}`);
             // The same book in two kinds of file comes in once, in the kind that reads best.
             if (one && (!got.has(k) || (/epub$/i.test(f.name) && !/epub$/i.test(got.get(k).f.name)))) got.set(k, { ...one, f, on: !here }); else if (one && got.get(k).f.size !== f.size && got.get(k).f.name.split(".").pop() === f.name.split(".").pop()) got.set(`${k} ${f.size}`, { ...one, f, on: !here }); // two books of one name
-          } else found.push(...await readBookFile(bytes, 0, f.name));
+          } else { const list = await readBookFile(bytes, 0, f.name); found.push(...list); logos ||= !!list.length && bytes[0] !== 0x50 && /\bLLS:/.test(decodeText(bytes.slice(0, 3e4))); }
         } catch (e) { if (!live()) return; console.error("Library: not read", e); trouble.push(e instanceof PlainError ? e.message : _t("{0} couldn't be read.", f.name)); }
         if (!live()) return;
       }
       busy = false; note.classList.remove("lib-busy"); file.value = ""; folder.value = "";
       if (here) { scan = [...got.values()]; pick(byKind((x) => x.files)); if (trouble.length) note.textContent = [note.textContent, ...trouble.slice(0, 3)].filter(Boolean).join(" "); return; }
+      if (logos && steps().name !== "Verbum" && app.name !== "Logos") pick(byKind((x) => x.name === "Logos")); // its own list says so
       books = tidyList(found); items = [...got.values()]; only.checked = items.length > 40;
       // The window goes to the place that fits what was chosen, so nobody has to say it first.
-      if (items.length && !books.length && !app.files) pick(byKind((x) => x.files)); else if (books.length && app.files) pick(byKind((x) => (photos.length ? x.shelf : x.name === ELSE)));
+      if (items.length && !books.length && !app.files) pick(byKind((x) => x.files)); else if (books.length && (app.files || app.start)) pick(byKind((x) => (photos.length ? x.shelf : x.name === ELSE)));
       // What was read in a photo or a document is put where it can be put right before it is saved.
       if (photos.length || (!app.whole && books.length && books.length <= 1500)) box.value = books.map((x) => [x.title, x.author].filter(Boolean).join(" | ")).join("\n");
-      box.rows = box.value ? Math.min(12, Math.max(5, books.length + 1)) : 5; box.hidden = !!app.files && !box.value;
+      box.rows = box.value ? Math.min(12, Math.max(5, books.length + 1)) : 5; box.hidden = !!(app.start || (app.files && this.how !== "files")) && !box.value;
       if (photos.length && books.length) lead = _t("Read {0} in {1}. Print in a photo is hard to read, so check the list and fix what is wrong. Each line is one book.", plural(books.length, _t("plural|title")), photos.length > 1 ? _t("those photos") : _t("that photo"));
       draw();
       if (!files.length) trouble.push(_t("There are no books in that folder."));
       else if (photos.length && !books.length) trouble.push(_t("No titles could be read in that photo. Try again closer, straight on and in good light."));
-      else if (!books.length && !items.length && !trouble.length) trouble.push(_t("No titles were found in that."));
+      else if (!books.length && !items.length && !trouble.length) trouble.push(/^(?:Logos|Verbum)$/.test(steps().name) ? _t("No titles were found in that file. Go to the Library's own tab in {0} and choose Print/Export. Then choose Spreadsheet. Choose the file it saves.", steps().name) : _t("No titles were found in that."));
       if (trouble.length) note.textContent = [note.textContent, ...trouble.slice(0, 3)].filter(Boolean).join(" ");
     };
     const look = async () => {
@@ -8385,10 +8486,11 @@ class OwnedModal extends (Modal || class {}) {
       } catch (e) { console.error("Library: not saved", e); busy = false; note.classList.remove("lib-busy"); draw(); new Notice(_t("That couldn't be saved.")); }
     });
     contentEl.classList.add("lib-root", "lib-copy", "lib-own");
-    contentEl.append(h("h2", { text: _t("Add books and files") }), h("p.lib-own-p", { text: _t("{0} anything here: a photo of your shelf, e-books, PDFs, Word files, a Bible, or a list from another app.", onTouch() ? _t("Choose") : _t("Choose or drop")) }),
-      h("p.lib-own-q", { id: "lib-own-q", text: _t("Where are these books?") }), chips, which, where, how, h("div.lib-own-put", null, choose, whole, seek, file, folder),
+    contentEl.append(h("h2", { text: _t("Add books and files") }), h("p.lib-own-p", { text: _t("{0} your books here. E-books and PDFs work. So does a list from Logos or another app. So does a photo of your shelf.", onTouch() ? _t("Choose") : _t("Choose or drop")) }),
+      h("p.lib-own-p", null, _t("For a Bible of your own use "), h("button.lib-more", { type: "button", text: _t("Add your own Bible"), onclick: () => { this.close(); new OwnBibleModal(plugin, (id) => this.done?.(id)).open(); } }), "."),
+      h("p.lib-own-q", { id: "lib-own-q", text: _t("Where are these books?") }), chips, which, where, how, stays, h("div.lib-own-put", null, choose, whole, seek, file, folder),
       pics, note, away, picks, few, onlyRow, box, h("div.lib-copy-acts", null, h("span.lib-own-safe", { text: _t("Everything is read on this {0}. Nothing is sent anywhere.", device()) }), save));
-    pick(byKind((x) => x.name === this.how) || app);
+    pick(byKind((x) => x.name === this.how || (x.shelf && this.how === "photo") || (x.files && this.how === "files")) || app);
     // Opened from the setup guide, it starts with what was pressed there.
     if (this.how === "photo") file.click(); else if (this.how === "look") look();
     plugin.owned.load().then(draw).catch(() => {});
@@ -10031,11 +10133,14 @@ Object.assign(LibraryView.prototype, {
   async goToUse(u) {
     const r = this.fronts().find((x) => x.place?.kind === "bible" && !x.link) || this.leader();
     if (!r || r.el.hidden) return this.go({ kind: "bible", book: u.book, chapter: u.chapter, from: u.v, to: u.v });
-    if (!r.sections.some((s) => s.book === u.book && s.chapter === u.chapter)) await r.go({ kind: "bible", book: u.book, chapter: u.chapter, from: 0, to: 0, at: u.v || 1 });
-    const sec = r.sections.find((s) => s.book === u.book && s.chapter === u.chapter);
-    if (!sec) return null;
-    r.nearTo(sec, u.v);
-    return r.selectVerse(sec, u.v, "", [u.i], undefined, true);
+    const late = this.toUse, mine = (this.toUse = {}); // pressed again before the page was there: only the last one counts
+    try {
+      if (late || !r.sections.some((s) => s.book === u.book && s.chapter === u.chapter)) await r.go({ kind: "bible", book: u.book, chapter: u.chapter, from: 0, to: 0, at: u.v || 1 });
+      const sec = r.sections.find((s) => s.book === u.book && s.chapter === u.chapter);
+      if (!sec || this.toUse !== mine) return null;
+      r.nearTo(sec, u.v);
+      return await r.selectVerse(sec, u.v, "", [u.i], undefined, true);
+    } finally { if (this.toUse === mine) this.toUse = null; }
   },
 
   // How wide each page is: two share the width by one number, three by two.
@@ -10157,7 +10262,7 @@ Object.assign(Reader.prototype, {
   onStudyKey(e) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], kind = this.place?.kind;
-    if (step && this.view.wordPage() && (kind === "word" || (kind === "bible" && this.sel?.toks))) { this.view.stepUse(step); return true; }
+    if (step && this.view.wordPage() && (kind === "word" || (kind === "bible" && (this.sel?.toks || this.view.toUse)))) { this.view.stepUse(step); return true; }
     if (kind === "bible" && (e.key === "j" || e.key === "k")) { this.stepVerse(e.key === "j" ? 1 : -1); return true; }
     return false;
   },
@@ -11220,14 +11325,26 @@ async function readVaultBible(app, set, go = () => {}, lib = null) {
   if (n < 300 || !(await endsRight(lib, books))) return null;
   const all = whole(books); return { page: takeMarks(all), books: all, verses: n };
 }
-// John 3:16 in a few well-known versions, as fingerprints, for a Bible whose folder doesn't say which it is.
-const VERSE_PRINTS = {"ie4mru":"ESV","1sryb7k":"NIV","1yx8o9g":"NLT","1tm2xg6":"CSB","zf33nf":"NASB95","oqew3q":"NASB20","1j9yqz":"NKJV","lbvc06":"KJV","114acy1":"ASV"}, verseHash = (t) => { let a = 0x811c9dc5; for (const c of t.toLowerCase().replace(/[^a-z]/g, "")) a = Math.imul(a ^ c.charCodeAt(0), 0x01000193) >>> 0; return a.toString(36); };
+// Three verses of some well-known versions, as fingerprints, for a Bible whose folder doesn't say which it is: John 3:16, Romans 1:1
+// and, where those two aren't enough, Exodus 20:2. One verse alone proves nothing: the Legacy Standard Bible has John 3:16 word for
+// word as the New American Standard of 1995 has it, and the Revised Standard as the English Standard.
+const VERSE_PRINTS = [["ESV", "ie4mru", "i6y35e"], ["RSV", "ie4mru", "1lp7a3o"], ["NIV", "1sryb7k", "za5wrj"], ["NLT", "1yx8o9g", "1ei43sa"], ["CSB", "1tm2xg6", "rk29pz"], ["HCSB", "1tm2xg6", "frncfy"], ["NASB95", "zf33nf", "18p5myz"], ["LSB", "zf33nf", "a8f1nx"], ["NASB20", "oqew3q", "18p5myz"], ["NKJV", "1j9yqz", "ns963e"], ["KJV", "lbvc06", "th85bc"], ["ASV", "114acy1", "th85bc", "15rle3n"]];
+const verseHash = (t) => { let a = 0x811c9dc5; for (const c of t.toLowerCase().replace(/[^a-z]/g, "")) a = Math.imul(a ^ c.charCodeAt(0), 0x01000193) >>> 0; return a.toString(36); };
+function toldByVerses(books) {
+  const [john, romans, exodus] = [[42, 2, 15], [44, 0, 0], [1, 19, 1]].map(([b, c, v]) => books[b]?.[c]?.[v] || "");
+  const x = VERSE_PRINTS.find(([tag, j, r, e]) => j === verseHash(john) && (r === verseHash(romans) || (tag === "LSB" && /yahweh/i.test(exodus))) && (!e || !exodus || e === verseHash(exodus)) && (tag !== "NASB95" || !/yahweh/i.test(exodus)));
+  return x ? KNOWN.find(([tag]) => tag === x[0]) : null;
+}
 const scriptOf = (books) => { const t = unhide(books.flatMap((B) => (B || []).slice(0, 1).flatMap((C) => (C || []).slice(0, 2))).join(" ")).slice(0, 3000), l = (t.match(/\p{L}/gu) || []).length || 1; return (t.match(/[\u0370-\u03ff\u1f00-\u1fff]/g) || []).length > l * 0.6 ? "el" : (t.match(/[\u05d0-\u05ea]/g) || []).length > l * 0.6 ? "he" : (t.match(/[\u0700-\u074f\u0600-\u06ff]/g) || []).length > l * 0.6 ? "ar" : ""; };
-const tellBible = (books) => { const tongue = scriptOf(books); if (tongue === "el") return books[0]?.[0]?.length ? ["LXX", _t("Greek Old Testament")] : [_t("My Greek"), _t("Greek New Testament")]; if (tongue === "he") return [_t("My Hebrew"), _t("Hebrew Bible")]; const x = VERSE_PRINTS[verseHash(books[42]?.[2]?.[15] || "")]; return x ? KNOWN.find(([tag]) => tag === x) : null; };
+const tellBible = (books) => { const tongue = scriptOf(books); if (tongue === "el") return books[0]?.[0]?.length ? ["LXX", _t("Greek Old Testament")] : [_t("My Greek"), _t("Greek New Testament")]; if (tongue === "he") return [_t("My Hebrew"), _t("Hebrew Bible")]; return toldByVerses(books); };
+// What the folder or the first note calls it. A folder further out has to write a short name as one: "Web" is a folder, WEB is a Bible.
+function saidVersion(app, set) {
+  const fm = app.metadataCache.getFileCache(set.files[0].f)?.frontmatter || {}, [last, ...out] = set.root.split("/").reverse();
+  for (const s of [set.rest, last, ...out, fm.translation, fm.version, fm.bible]) { const v = typeof s === "string" && s && versionIn(s); if (v && (!out.includes(s) || new RegExp(`(?<![A-Za-z0-9])${v[0]}(?![A-Za-z0-9])`).test(s) || s.toLowerCase().includes(v[1].toLowerCase()))) return v; }
+  return null;
+}
 async function nameVaultBible(app, set, books = []) {
-  const fm = app.metadataCache.getFileCache(set.files[0].f)?.frontmatter || {}, said = [set.rest, ...set.root.split("/").reverse(), fm.translation, fm.version, fm.bible].filter((x) => typeof x === "string" && x);
-  for (const s of said) { const v = versionIn(s); if (v) return v; }
-  const told = tellBible(books); if (told) return told;
+  const told = saidVersion(app, set) || tellBible(books); if (told) return told;
   const last = set.root.split("/").pop() || "";
   return /^(?:the |my |holy )*bibles?$/i.test(last) || !last ? [_t("Mine"), _t("Bible in my vault")] : [last.length <= 10 ? last : last.split(/\s+/).map((w) => w[0]).join("").toUpperCase().slice(0, 6), last];
 }
@@ -11238,7 +11355,7 @@ Object.assign(Library.prototype, {
     let id = had?.id || `own-${slug}`; for (let i = 2; !had && list.some((x) => x.id === id); i++) id = `own-${slug}${i}`;
     const dir = this.asset("bibles"); if (!(await adapter.exists(dir))) await adapter.mkdir(dir);
     await adapter.write(this.asset(`bibles/${id}.json`), JSON.stringify(books));
-    await this.keepPage(id, page); await this.dropLinks(id); const lang = scriptOf(books); if (had) Object.assign(had, { stamp, lang }); else list.push({ id, name, tag, from, key, stamp, lang });
+    await this.keepPage(id, page); await this.dropLinks(id); const lang = scriptOf(books); if (had) Object.assign(had, { stamp, lang }); else list.push({ id, name, tag, from, key, stamp, lang, named: 1 });
     this.bibles.delete(id); plugin.keep(); await plugin.findBibles();
     return id;
   },
@@ -11251,15 +11368,24 @@ Object.assign(Library.prototype, {
   },
 });
 function useRoots(plugin) { BIBLE_ROOTS.clear(); for (const x of plugin.data.myBibles || []) if (x.key) { const i = x.key.lastIndexOf("|"); BIBLE_ROOTS.set(x.key, [x.key.slice(0, i), x.key.slice(i + 1)]); } for (const key of Object.values(plugin.data.bibleNotes || {})) { const i = key.lastIndexOf("|"); BIBLE_ROOTS.set(key, [key.slice(0, i), key.slice(i + 1)]); } }
+// Until 0.9.12 a Bible was named by John 3:16 alone. A name given that way, that its other verses don't bear out, is put right, once.
+async function rightName(plugin, set, x) {
+  if (x.named) return null; const print = VERSE_PRINTS.find(([tag]) => tag === x.tag), was = KNOWN.find(([tag]) => tag === x.tag);
+  if (!print || x.name !== was[1] || saidVersion(plugin.app, set)) { x.named = 1; return null; }
+  const books = await plugin.lib.bible(x.id).catch(() => null); if (!books) return null;
+  x.named = 1; plugin.keep(); if (verseHash(books[42]?.[2]?.[15] || "") !== print[1] || toldByVerses(books)?.[0] === x.tag) return null;
+  [x.tag, x.name] = await nameVaultBible(plugin.app, set, books); return [was[1], x.name];
+}
 // Looks through the names in the vault for a Bible, reads a new one, and reads one again whose notes have changed.
 async function meetBibles(plugin, say = (t) => new Notice(t, 8000)) {
-  const { app, data, lib } = plugin, new_ = [], KEY = "christian-library-bibles-read", here = app.loadLocalStorage?.(KEY) || {}; // which state of the notes this device has read: a sync tool may give the same notes another date on each
+  const { app, data, lib } = plugin, new_ = [], put = [], KEY = "christian-library-bibles-read", here = app.loadLocalStorage?.(KEY) || {}; // which state of the notes this device has read: a sync tool may give the same notes another date on each
   for (const set of vaultBibles(app.vault.getMarkdownFiles())) {
     const ours = notesWritten(app, set.root); if (ours) { // written by this plugin, from a Bible that is here
       (data.bibleNotes ??= {})[ours] = set.key; const twice = (data.myBibles || []).find((x) => x.key === set.key); if (twice) await lib.forgetBible(twice.id); // an earlier version, on another device, took them for one more
       continue;
     }
     const had = (data.myBibles || []).find((x) => x.key === set.key), stamp = `2 ${set.files.length} ${Math.max(...set.files.map((x) => x.f.stat.mtime))}`;
+    const right = had && await rightName(plugin, set, had).catch((e) => { console.error("Library: name of a Bible not checked", e); return null; }); if (right) put.push(right);
     if ((data.notBibles || []).includes(set.key) || (had && [had.stamp, here[had.id]].includes(stamp) && await app.vault.adapter.exists(lib.asset(`bibles/${had.id}.json`)))) continue; // the settings can come to a phone without the Bible itself
     const got = await readVaultBible(app, set, undefined, lib).catch((e) => { console.error("Library: Bible in the vault not read", set.root, e); return null; });
     if (!got) { if (!had) { (data.notBibles ??= []).push(set.key); plugin.keep(); } continue; }
@@ -11268,7 +11394,8 @@ async function meetBibles(plugin, say = (t) => new Notice(t, 8000)) {
     if (!had) new_.push({ tag, name, root: set.root, verses: got.verses });
   }
   useRoots(plugin);
-  if (new_.length && !plugin.bare) say(_t("Found in your vault: {0}. Open {1} from the row of Bibles.", andJoin(new_.map((x) => x.name)), new_.length > 1 ? "them" : "it"));
+  if (put.length) { plugin.keep(); await plugin.findBibles(); await lib.refresh(); for (const [was, name] of put) say(_t("Your Bible was called {0} by mistake. It is called {1} now. You can change the name in the settings.", was, name)); }
+  if (new_.length && !plugin.bare) say(_t("Found in your vault: {0}. Open {1} from the row of Bibles. You can change the name in the settings.", andJoin(new_.map((x) => x.name)), new_.length > 1 ? "them" : "it"));
   return new_;
 }
 
@@ -11317,8 +11444,11 @@ function versesInOrder(lines) {
   BOOKS.forEach(([, , cs], b) => { for (let c = 1; c <= cs; c++, at++) for (let v = 1; v <= KJV_COUNTS.charCodeAt(at) - 256; v++) if (b >= lo && b < hi) out.push([b, c, v, theWordPage(lines[i++])]); });
   return out;
 }
+// Puts one verse in its place, without the tags and numbers that stand in its words.
+const putIn = (books) => (b, c, v, t) => { c = +c; v = +v; if (b < 0 && unknown && c > 0 && v > 0) LOST.set(unknown, (LOST.get(unknown) || 0) + 1); if (b < 0 || !(c > 0 && c < 152) || !(v > 0 && v < 180)) return; t = String(t).replace(/<S>\d+<\/S>|[{<([][GH]\d{1,5}[a-z]?[})>\]]/gi, "").replace(/<[^>]+>/g, " ").replace(/([\u0591-\u05ea])\/(?=[\u05d0-\u05ea])/g, "$1").replace(/\s+/g, " ").trim(); if (t) { const C = ((books[b] ??= [])[c - 1] ??= []); C[v - 1] = C[v - 1] ? `${C[v - 1]} ${t}` : t; } };
+const bookTable = (text) => /^\W*LLS:/.test(text) || headOf(readCsv(text.slice(0, 2e4)))?.a >= 0;
 function bibleFrom(text, name = "") {
-  const books = [], put = (b, c, v, t) => { c = +c; v = +v; if (b < 0 && unknown && c > 0 && v > 0) LOST.set(unknown, (LOST.get(unknown) || 0) + 1); if (b < 0 || !(c > 0 && c < 152) || !(v > 0 && v < 180)) return; t = String(t).replace(/<S>\d+<\/S>|[{<([][GH]\d{1,5}[a-z]?[})>\]]/gi, "").replace(/<[^>]+>/g, " ").replace(/([\u0591-\u05ea])\/(?=[\u05d0-\u05ea])/g, "$1").replace(/\s+/g, " ").trim(); if (t) { const C = ((books[b] ??= [])[c - 1] ??= []); C[v - 1] = C[v - 1] ? `${C[v - 1]} ${t}` : t; } };
+  const books = [], put = putIn(books);
   text = text.replace(/^\uFEFF/, "").trim();
   if (/^\\id\s+\w{3}/m.test(text)) {
     for (const part of text.split(/^(?=\\id\s)/m)) {
@@ -11355,15 +11485,17 @@ function bibleFrom(text, name = "") {
         else if (l.length < 60 && /\p{L}/u.test(l) && !/^\W*chapter\b/i.test(l)) { const said = l.replace(/^[#*_=\s]+|[*_=:\s]+$/g, "").replace(/\s+\d{1,3}$/, ""), x = anyBook(said); if (x >= 0) b = x; else heads.push(said); }
       }
     }
-    else for (const r of lines.length > 20 ? readCsv(text) : []) { const i = r.findIndex((x, k) => /^\d+$/.test(x.trim()) && /^\d+$/.test((r[k + 1] || "").trim()) && (r[k + 2] || "").trim().length > 1 && !/^\d+$/.test(r[k + 2].trim())); if (i < 0) continue; const b = [r[i - 1], r[i - 2]].map((x) => (x == null || !x.trim() ? -1 : anyBook(x.trim()))).find((x) => x >= 0); if (b != null) put(b, r[i], r[i + 1], r[i + 2]); else { unknown = ([r[i - 1], r[i - 2]].find((x) => /\p{L}{2}/u.test(x || "")) || "").trim().slice(0, 40); put(-1, r[i], r[i + 1], ""); } }
+    // A list of someone's books has years in it that look like a chapter and a verse. Its writers and titles say what it is.
+    else for (const r of lines.length > 20 && !bookTable(text) ? readCsv(text) : []) { const i = r.findIndex((x, k) => /^\d+$/.test(x.trim()) && +x < 151 && /^\d+$/.test((r[k + 1] || "").trim()) && +r[k + 1] < 177 && (r[k + 2] || "").trim().length > 1 && !/^\d+$/.test(r[k + 2].trim())); if (i < 0) continue; const b = [r[i - 1], r[i - 2]].map((x) => (x == null || !x.trim() ? -1 : anyBook(x.trim()))).find((x) => x >= 0); if (b != null) put(b, r[i], r[i + 1], r[i + 2]); else { unknown = ([r[i - 1], r[i - 2]].find((x) => /\p{L}{2}/u.test(x || "")) || "").trim().slice(0, 40); put(-1, r[i], r[i + 1], ""); } }
   }
   const n = countVerses(books);
   return n ? { books, verses: n, long: plainLong(text) } : null;
 }
 const plainLong = (t) => t.replace(/<[^>]*>|^\\\w+.*$|"[\w ]+":|\s+/gm, "").length;
 // Many files can make one Bible: a folder of notes, or a ZIP with a file for each book.
-async function bibleInFiles(files) {
-  const books = [], used = new Set(); let label = ""; LOST.clear();
+// `wide`: e-books, documents, web pages and databases are looked into as well (bringbible.js), whatever they are called.
+async function bibleInFiles(files, wide = false) {
+  const books = [], used = new Set(); let label = "", shut = null; LOST.clear();
   const join = (g) => g.books.forEach((B, b) => B?.forEach((C, c) => { if (C?.length) ((books[b] ??= [])[c] ??= C); }));
   // The same chapters again are another Bible. It is left for its own turn.
   const another = (gs) => { let had = 0, all = 0; for (const g of gs) g.books.forEach((B, b) => B?.forEach((C, c) => { if (C?.length) { all++; if (books[b]?.[c]) had++; } })); return had > all / 2 || (countVerses(books) && scriptOf(books) !== scriptOf(gs[0].books)); }; // or in other letters
@@ -11375,14 +11507,21 @@ async function bibleInFiles(files) {
   // A single letter or gospel is a Bible of its own when there is little else in the file than its verses.
   let long = 0; const mostly = () => books.reduce((n, B) => n + (B || []).reduce((m, C) => m + unhide((C || []).join("")).length, 0), 0) > long * 0.6;
   for (const f of files) {
+    if (f.size < 1.2e8 && !privateInside(f.webkitRelativePath || f.name) && (BIBLE_DATA.test(f.name) || (BIBLE_BOOK.test(f.name) && (wide || namesBible(f.name))))) {
+      const g = await bibleFromBook(new Uint8Array(await f.arrayBuffer()), f.name).catch((e) => { if (e instanceof PlainError || e instanceof Locked) shut ??= e; else console.error("Library: not a Bible", f.name, e); return null; });
+      if (g && !another([g])) { join(g); used.add(f); label ||= g.label; }
+      continue;
+    }
     if (f.size > 1.2e8 || !/\.(?:usfm|sfm|usfx?|usx|osis|xml|json|csv|tsv|txt|md|ont|ot|nt|zip|dbl)$/i.test(f.name) || privateInside(f.webkitRelativePath || f.name)) continue;
     const buf = new Uint8Array(await f.arrayBuffer()), gs = [];
     if (buf[0] === 0x50 && buf[1] === 0x4b) { if (/\.(?:zip|usfx?|dbl)$/i.test(f.name)) for (const p of await openZip(buf, /\.(?:usfm|sfm|usx|xml|osis|json|csv|tsv|txt|ont|ot|nt)$/i)) { const g = bibleFrom(decodeText(p.data), p.name); if (g?.verses > 4) gs.push(g); } } else if (/\.(?:usfm|sfm|usx|osis|xml|json|csv|tsv|txt|md|ont|ot|nt)$/i.test(f.name) && buf.length > 800) { const g = bibleFrom(decodeText(buf), f.name); if (g?.verses > 4) gs.push(g); }
+    // Verses that run on, or web pages in a ZIP.
+    if (!gs.length || gs.reduce((n, g) => n + g.verses, 0) < 20) { const g = (BIBLE_TEXT.test(f.name) || /\.zip$/i.test(f.name)) && buf.length > 800 && !lostBooks().length ? await bibleFromBook(buf, f.name).catch(() => null) : null; if (g) gs.splice(0, gs.length, g); }
     if (!gs.length || another(gs)) continue;
     gs.forEach(join); used.add(f); label ||= f.name; long += gs.reduce((n, g) => n + g.long, 0);
   }
   const n = countVerses(books);
-  if (n < 300 && (n < 20 || !mostly())) return null;
+  if (n < 300 && (n < 20 || !mostly())) { if (shut && wide) throw shut; return null; }
   const all = whole(sameNumbers(books)); return { page: takeMarks(all), books: all, verses: n, label, used, lost: lostBooks() };
 }
 // The place that was open, or the beginning of what this Bible has when it hasn't got that.
@@ -11408,12 +11547,253 @@ class BibleModal extends (Modal || class {}) {
 function setUpMyBibles(plugin) { useRoots(plugin); }
 function myBibleSettings(el, tab) {
   const { plugin } = tab;
-  for (const x of plugin.data.myBibles || []) new Setting(el).setName(x.name).setDesc(x.key ? _t("From your vault: {0}", x.from) : _t("Added from a file")).addText((t) => { t.setValue(x.tag); t.inputEl.size = 8; t.inputEl.setAttribute("aria-label", _t("Short name for {0}", x.name)); t.inputEl.addEventListener("change", async () => { const v = t.getValue().trim().slice(0, 12); if (!v) return; const known = versionIn(v); x.tag = v; if (known) x.name = known[1]; plugin.keep(); await plugin.findBibles(); await plugin.lib.refresh(); tab.display(); }); }).addExtraButton((b) => b.setIcon("x").setTooltip(_t("Stop using {0}", x.name)).onClick(async () => { await plugin.lib.forgetBible(x.id); tab.display(); }));
-  new Setting(el).setName(_t("A Bible of your own")).setDesc(_t("A Bible kept in this vault as notes is found by itself. One you have as a file can be added: USFM, USFX, USX, OSIS, Zefania, theWord, JSON, CSV, Markdown or plain text."))
+  const again = async () => { plugin.keep(); await plugin.findBibles(); await plugin.lib.refresh(); tab.display(); }, field = (s, label, size, value, set) => s.addText((t) => { t.setValue(value); t.inputEl.size = size; t.inputEl.setAttribute("aria-label", label); t.inputEl.addEventListener("change", async () => { const v = t.getValue().trim(); if (v) { set(v); await again(); } else t.setValue(value); }); });
+  for (const x of plugin.data.myBibles || []) {
+    const s = new Setting(el).setName(x.name).setDesc(x.key ? _t("From your vault: {0}. Its name and short name can be changed here.", x.from) : _t("Added from a file. Its name and short name can be changed here."));
+    field(s, _t("Name for {0}", x.name), 24, x.name, (v) => { x.name = v.slice(0, 80); x.named = 2; }); // 2: in someone's own words
+    field(s, _t("Short name for {0}", x.name), 8, x.tag, (v) => { const known = versionIn(v); x.tag = v.slice(0, 12); if (known && x.named !== 2) x.name = known[1]; x.named ||= 1; });
+    s.addExtraButton((b) => b.setIcon("x").setTooltip(_t("Stop using {0}", x.name)).onClick(async () => { await plugin.lib.forgetBible(x.id); tab.display(); }));
+  }
+  new Setting(el).setName(_t("A Bible of your own")).setDesc(_t("A Bible kept in this vault as notes is found by itself. You can also add one from a file. The window that opens says which files work."))
     .addButton((b) => b.setButtonText(_t("Look in my vault")).onClick(async () => { b.setDisabled(true); plugin.data.notBibles = []; const got = await meetBibles(plugin); if (!got.length) new Notice(_t("No other Bible was found in your vault.")); tab.display(); }))
-    .addButton((b) => b.setButtonText(_t("Add from a file")).onClick(() => new OwnedModal(plugin, () => tab.display()).open()));
+    .addButton((b) => b.setButtonText(_t("Add from a file")).onClick(() => new OwnBibleModal(plugin, () => tab.display()).open()));
 }
 Object.assign(module.exports.test, { bookOf: anyBook, chapterName, chapterVerses: (t, n) => chapterVerses(t, n).map((v) => unhide(v).trim()), bookChapters, vaultBibles, bibleFrom, versionIn, meetBibles, readVaultBible, bibleInFiles, lostBooks, BibleModal, scriptOf, tellBible, sameNumbers });
+// ---------------------------------------------------------------- a Bible someone owns, as an e-book, a document or a database
+// mybibles.js reads the formats made for Bibles. Here are the ones people really have: an EPUB from a shop or a publisher, a Word file,
+// a web page, plain text with the verses running on, and the databases of e-Sword, MySword and MyBible. A window of its own asks
+// for the file. It adds a Bible or says why it can't, and never puts a Bible on the list of books instead.
+
+const BIBLE_BOOK = /\.(?:k?epub|docx|x?html?)$/i, BIBLE_DATA = /\.(?:bblx|bbli|mybible|sqlite3?|db3?)$/i, BIBLE_TEXT = /\.(?:txt|text|md|markdown)$/i;
+const namesBible = (t) => !/comment|diction|companion|handbook|concordance|introduc|guide|story|stories|lexicon|atlas/i.test(t) && (/bible|testament|scripture|biblia|psalter/i.test(t) || !!versionIn(t.replace(/\.\w+$/, "")));
+const onlyVersion = (t) => t.length < 60 && namesBible(t) && (!!versionIn(t) || /\bbible\W*$/i.test(t));
+const COUNT_FROM = BOOKS.reduce((l, [, , n]) => [...l, l[l.length - 1] + n], [0]), verseCount = (b, c) => (c >= 1 && c <= BOOKS[b][2] ? KJV_COUNTS.charCodeAt(COUNT_FROM[b] + c - 1) - 256 : 0);
+
+// ------------------------------------------------------------ databases (SQLite): only whole tables are read, and nothing is run
+
+class TableFile {
+  constructor(buf) {
+    this.b = buf; this.v = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+    const size = this.v.getUint16(16); this.page = size === 1 ? 65536 : size; this.room = this.page - buf[20];
+    if (this.page < 512 || this.room < 480) throw new Error("not a database that can be read");
+    this.words = new TextDecoder({ 2: "utf-16le", 3: "utf-16be" }[this.v.getUint32(56)] || "utf-8");
+  }
+  static is(buf) { return buf.length > 512 && String.fromCharCode(...buf.subarray(0, 15)) === "SQLite format 3"; }
+  number(at) { let n = 0; for (let i = 0; i < 8; i++) { const x = this.b[at + i]; n = n * 128 + (x & 127); if (x < 128) return [n, at + i + 1]; } return [n * 256 + this.b[at + 8], at + 9]; }
+  // The rows of the table whose first page this is.
+  *rows(first) {
+    const todo = [first], seen = new Set();
+    while (todo.length) {
+      const n = todo.pop(), at = (n - 1) * this.page, top = at + (n === 1 ? 100 : 0), kind = this.b[top], cells = this.v.getUint16(top + 3); if (seen.has(n) || n < 1 || at + this.page > this.b.length) continue; seen.add(n);
+      const cell = (i) => at + this.v.getUint16(top + (kind === 5 ? 12 : 8) + 2 * i);
+      if (kind === 5) { todo.push(this.v.getUint32(top + 8)); for (let i = cells - 1; i >= 0; i--) todo.push(this.v.getUint32(cell(i))); } else if (kind === 13) for (let i = 0; i < cells; i++) yield this.row(cell(i));
+    }
+  }
+  row(at) {
+    const [size, a] = this.number(at), [id, from] = this.number(a), most = this.room - 35; if (size > 5e6) return [];
+    let raw = this.b.subarray(from, from + size);
+    if (size > most) { // a long row goes on in pages of its own
+      const least = Math.floor(((this.room - 12) * 32) / 255) - 23, k = least + ((size - least) % (this.room - 4)), here = k <= most ? k : least; raw = new Uint8Array(size); raw.set(this.b.subarray(from, from + here));
+      let got = here, next = this.v.getUint32(from + here); for (let i = 0; next && got < size && i < 1e4; i++) { const p = (next - 1) * this.page; if (p + this.page > this.b.length) break; const part = this.b.subarray(p + 4, p + 4 + Math.min(size - got, this.room - 4)); raw.set(part, got); got += part.length; next = this.v.getUint32(p); }
+    }
+    const v = new DataView(raw.buffer, raw.byteOffset, raw.byteLength), read = (p) => { let n = 0; for (let i = 0; i < 9; i++) { const x = raw[p + i]; n = n * 128 + (x & 127); if (x < 128) return [n, p + i + 1]; } return [n, p + 9]; }, out = []; let [end, p] = read(0), d = end;
+    while (p < end) {
+      let kind; [kind, p] = read(p); const n = kind >= 12 ? (kind - (kind % 2 ? 13 : 12)) / 2 : [0, 1, 2, 3, 4, 6, 8, 8, 0, 0][kind] || 0;
+      if (d + n > raw.length) break;
+      out.push(kind === 0 ? null : kind === 7 ? v.getFloat64(d) : kind === 8 ? 0 : kind === 9 ? 1 : kind < 7 ? raw.subarray(d, d + n).reduce((x, y, i) => x * 256 + (i || y < 128 ? y : y - 256), 0) : kind % 2 ? this.words.decode(raw.subarray(d, d + n)) : raw.subarray(d, d + n)); d += n;
+    }
+    out.id = id; return out;
+  }
+  tables() {
+    const out = [];
+    for (const [kind, name, , first, sql] of this.rows(1)) {
+      if (kind !== "table" || !(first > 0)) continue;
+      const inside = String(sql).replace(/^[^(]*\(/, "").replace(/\)[^)]*$/, "").replace(/\([^()]*\)/g, ""), cols = inside.split(",").map((x) => /^\s*["'`[]?([\w ]+?)["'`\]]?(?:\s|$)/.exec(x)?.[1] || "").filter((x) => !/^(?:primary|unique|check|foreign|constraint)$/i.test(x));
+      out.push({ name: String(name), first, cols });
+    }
+    return out;
+  }
+}
+// MyBible numbers the books by tens, with gaps where other churches' books stand.
+const BY_TENS = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160, 190, 220, 230, 240, 250, 260, 290, 300, 310, 330, 340, 350, 360, 370, 380, 390, 400, 410, 420, 430, 440, 450, 460, ...Array.from({ length: 27 }, (_, i) => 470 + 10 * i)];
+// The words of a verse as these programs keep them: with rich text, tags of their own or the numbers of Strong.
+const fromRtf = (t) => (/\\[a-z]+\d*|\\'/.test(t) ? t.replace(/\{\\(?:super|\*)[^{}]*\}|\\super\b[^\\{}]*(?=\\|\}|$)/g, "").replace(/\\'([0-9a-f]{2})/gi, (_, x) => new TextDecoder("windows-1252").decode(new Uint8Array([parseInt(x, 16)]))).replace(/\\u(-?\d+)\s?\??/g, (_, n) => String.fromCharCode(+n < 0 ? +n + 65536 : +n)).replace(/\\(?:par|line|tab)\b\s?/g, " ").replace(/\\[a-z]+-?\d*\s?/gi, "").replace(/[{}]/g, "") : t);
+const dataWords = (t) => fromRtf(theWordPage(t)).replace(/<(S|f|m|n|num|not|sup)>[^<]*<\/\1>/gi, "").replace(/<h>(.*?)<\/h>/gi, (_, x) => hide("h", x)).replace(/<pb\s*\/?>/gi, hide("P")).replace(/<(\/?)J>/g, (_, x) => hide(x ? "c" : "C")).replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, "\"");
+function bibleFromData(buf) {
+  const file = new TableFile(buf), tables = file.tables(), is = (cols, re) => cols.findIndex((c) => re.test(c)), list = []; let label = "";
+  const t = tables.map((x) => ({ ...x, b: is(x.cols, /^(?:book(?:_?(?:number|num|id|no))?|b)$/i), c: is(x.cols, /^(?:chapter(?:_?(?:number|num))?|c)$/i), v: is(x.cols, /^(?:verse(?:_?(?:number|num))?|v)$/i), t: is(x.cols, /^(?:scripture|text|verse_?text|content|words|t)$/i) })).find((x) => x.b >= 0 && x.c >= 0 && x.v >= 0 && x.t >= 0);
+  for (const x of tables) if (/^(?:details|info|meta)/i.test(x.name)) for (const r of file.rows(x.first)) { if (/^(?:description|title|name|short_?title|abbreviation)$/i.test(r[0])) label += ` ${r[1]}`; else x.cols.forEach((c, i) => { if (/^(?:description|title|abbreviation|name)$/i.test(c) && typeof r[i] === "string") label += ` ${r[i].slice(0, 80)}`; }); }
+  if (!t) return null;
+  const rows = [...file.rows(t.first)], tens = rows.some((r) => +r[t.b] > 99) && rows.every((r) => +r[t.b] % 10 === 0 || +r[t.b] > 460), had = new Set(), name = rows.some((r) => typeof r[t.b] === "string" && /\p{L}/u.test(r[t.b]));
+  // Some files hold every verse more than once. The first is kept.
+  for (const r of rows) { const place = `${r[t.b]} ${r[t.c]} ${r[t.v]}`; if (had.has(place)) continue; had.add(place); const b = tens ? BY_TENS.indexOf(+r[t.b]) : name ? anyBook(r[t.b]) : +r[t.b] >= 1 && +r[t.b] <= 66 ? +r[t.b] - 1 : -1, w = r[t.t]; if (w != null) list.push([b, r[t.c], r[t.v], dataWords(typeof w === "string" ? w : decodeText(w))]); }
+  // A version that is sold can be in there without being readable.
+  const some = unhide(list.slice(0, 400).map((x) => x[3]).join("")), letters = (some.match(/[\p{L}\s.,;:'’"“”!?()-]/gu) || []).length; if (some.length && letters < some.length * 0.8) throw new PlainError(_t("The words in that file are locked by the program it comes from. It opens only there."));
+  return { list, label: label.trim() };
+}
+
+// ------------------------------------------------------------ a book: headings, and verses that run on
+
+// "The First Epistle of Paul the Apostle to the Corinthians", "The Fourth Book of Moses, called Numbers"
+function longBook(t) {
+  t = t.replace(/\s+/g, " ").trim(); if (t.length > 110) return -1;
+  const nth = /\b(?:(first|1st|i)|(second|2nd|ii)|(third|3rd|iii))\b/i.exec(t), last = /\b(samuel|kings|chronicles|corinthians|thessalonians|timothy|peter|john)\W*$/i.exec(t.replace(/,? (?:commonly|otherwise) called.*$/i, ""));
+  if (nth && last) return findBook(`${nth[1] ? 1 : nth[2] ? 2 : 3} ${last[1]}`);
+  const m = /\bcalled (?:the )?(\w+)\W*$/i.exec(t) || /\b(?:epistle|letter)\b.*\b(?:to|of) (?:the )?(?:st\.? |saint )?(\w+)\W*$/i.exec(t) || /\b(?:gospel|book|prophecy|lamentations|proverbs|acts|song|revelation|ecclesiastes)\b.*\b(?:according to|of) (?:the )?(?:prophet )?(?:st\.? |saint )?(\w+)\W*$/i.exec(t);
+  const own = /^(?:the )?(lamentations|proverbs|acts|song of (?:solomon|songs)|revelation|ecclesiastes)\b/i.exec(t.replace(/^the book of (?:the )?/i, "")); if (own) return findBook(own[1]);
+  return m ? findBook(m[1]) : -1;
+}
+const chapterRoman = (s) => { if (!/^[ivxlc]+$/i.test(s)) return +s || 0; const n = [...s.toLowerCase()].map((c) => ({ i: 1, v: 5, x: 10, l: 50, c: 100 })[c]); return n.reduce((sum, x, i) => sum + (x < (n[i + 1] || 0) ? -x : x), 0); };
+const BLOCK = /^(?:p|div|li|h[1-6]|tr|td|th|section|article|blockquote|body|ul|ol|dl|dt|dd|table|tbody|header|main|center|pre)$/i, NO_WORDS = /^(?:script|style|svg|img|nav|aside|head|title|audio|video|iframe|object|math|rt|rp)$/i;
+const NOTE_CLASS = /(?:^|[-_\s])(?:foot|end)?notes?(?:$|[-_\s\d])|foot-?note|cross-?ref|xref|\btnav\b|copyright/i, HEAD_CLASS = /(?:^|[-_\s])(?:heading|head|title|subhead|subtitle|section(?:head|title)?|chapter-?(?:label|title|head|number)?|mt\d?|ms?\d?|s\d?|mr|sr|book-?(?:name|title)?)(?:$|[-_\s])/i;
+const NUMBER = /^[\s[(]*(?:(\d{1,3})\s?[:.]\s?)?(\d{1,3})[\s\])]*[.:]?\s*$/;
+// The page of an e-book as blocks. In each: words, and the numbers that stand by themselves in a small or bold piece of print.
+function htmlBlocks(html) {
+  const doc = xml(html.replace(/<(a|span|div|p|sup|b|i|em|strong|td|li|title|script|style)\b([^<>]*)\/>/gi, "<$1$2></$1>"), "text/html"), out = []; let now = null;
+  const cls = (x) => `${x.getAttribute("class") || ""} ${x.getAttribute("epub:type") || ""}`, start = (head) => { now = { head, bits: [] }; out.push(now); };
+  const go = (el, head, link) => {
+    for (const x of el.childNodes) {
+      if (x.nodeType === 3) { if (x.data) now.bits.push(x.data); continue; }
+      if (x.nodeType !== 1 || NO_WORDS.test(x.localName) || NOTE_CLASS.test(cls(x)) || /^(?:pagebreak|toc)$|page-?num/i.test(cls(x).trim())) continue;
+      if (x.localName === "br") { now.bits.push("\n"); continue; }
+      if (BLOCK.test(x.localName)) { const own = /^h[1-6]$/i.test(x.localName) || (HEAD_CLASS.test(cls(x)) && x.textContent.length < 160); start(head || own); go(x, head || own, link); start(head); continue; }
+      const to = link || (x.localName === "a" ? x.hasAttribute("href") : !!x.querySelector("a[href]")), said = x.textContent, n = said.length < 12 && NUMBER.exec(said);
+      if (n) { if (!(to && /[[(*]/.test(said))) now.bits.push({ c: +n[1] || 0, v: +n[2], begins: /chap/i.test(cls(x)) }); continue; } // [1] that leads somewhere is a footnote
+      if (x.localName === "sup" && said.trim().length < 5) continue;
+      go(x, head, to);
+    }
+  };
+  if (doc.body) { start(false); go(doc.body, false, false); }
+  return out.filter((b) => b.bits.some((x) => typeof x !== "string" || x.trim()));
+}
+// A Word document in the same way: a number is one when it is set small, bold or coloured by itself.
+function documentBlocks(doc) {
+  return tags(doc, "p").map((p) => ({ head: tags(p, "pStyle").some((s) => /^(?:heading|title|subtitle)/i.test(attr(s, "val"))), bits: tags(p, "r").flatMap((r) => { const t = tags(r, "t").map((x) => x.textContent).join(""), n = tags(r, "rPr").length && NUMBER.exec(t); return n ? [{ c: +n[1] || 0, v: +n[2] }] : tags(r, "br").length ? ["\n", t] : t ? [t] : []; }) })).filter((b) => b.bits.length);
+}
+const lineBlocks = (text) => text.split(/\r?\n/).filter((l) => l.trim()).map((l) => ({ head: /^#{1,6}\s/.test(l), bits: [l.replace(/^#{1,6}\s+/, "").replace(/<sup[^>]*>|<\/sup>|\*\*/g, " ")] }));
+
+// Numbers in the run of the words count only where none are set apart, except the one a line begins with. Each keeps its words, in case it is none.
+const setNumbers = (blocks, marked) => blocks.map((B) => ({ ...B, bits: B.bits.flatMap((x, i) => {
+  if (typeof x !== "string") return [x]; const out = []; let from = 0;
+  for (const m of x.matchAll(/(^|[\s.,;:!?"”’)\]])([[(]?(?:(\d{1,3})[:.])?(\d{1,3})[\])]?[.:]?)(?=[\s\u00a0]*["“‘'(—–[-]?\p{L})/gu)) { const at = m.index + m[1].length; if (marked && (i || x.slice(0, at).trim())) continue; out.push(x.slice(from, at), { c: +m[3] || 0, v: +m[4], raw: m[2] }); from = m.index + m[0].length; }
+  return [...out, x.slice(from)].filter((y) => y !== "");
+}) }));
+// Goes through the blocks once. A number is a verse only when it is the one that comes next, or begins the next chapter where this one ends.
+function versesRunning(blocks) {
+  const books = [], isMark = (x) => typeof x !== "string"; blocks = setNumbers(blocks, blocks.reduce((n, B) => n + B.bits.filter(isMark).length, 0) > 60); const marks = blocks.flatMap((B) => B.bits.filter(isMark)); let at = 0; for (const B of blocks) { B.at = at; at += B.bits.filter(isMark).length; } let b = -1, c = 0, v = 0, on = false, said = "", lead = "", before = "", all = 0, page = [];
+  const keep = () => { if (b >= 0 && c && v && unhide(said).trim()) page[v - 1] = said.replace(/\s+/g, " ").trim(); said = ""; };
+  const shut = () => { keep(); if (b >= 0 && c && page.length) { const B = (books[b] ??= []), size = (l) => (l || []).join("").length; if (size(page) > size(B[c - 1])) B[c - 1] = page; } page = []; v = 0; on = false; lead = ""; before = ""; };
+  const chapter = (n) => { shut(); c = n; on = true; }, full = () => c > 0 && v >= verseCount(b, c) - 3, book = (n) => { shut(); b = n; c = 0; };
+  const verse = (n) => { keep(); v = n; on = true; said = before; before = ""; };
+  const first = () => { if (b === 18 && /\p{L}/u.test(lead)) before = hide("u", unhide(lead)) + before; lead = ""; verse(1); };
+  // The numbers after this one go on from it, so it isn't a stray one.
+  const goesOn = (n) => { for (let i = at + 1, got = 0; i < at + 9; i++) { const x = marks[i]?.v; if (x > n && x <= n + 2 && ++got && (n = x)) if (got === 2) return true; } return false; };
+  // Takes a number as a verse or a chapter, or says no.
+  const take = ({ c: cc, v: n, raw, begins }, fresh) => {
+    if (b < 0) return false; const last = verseCount(b, c), more = c < BOOKS[b][2];
+    if (cc) { if (cc === c && (n > v ? n <= v + 4 : n === v && !unhide(said).trim())) { if (!v && n === 1) first(); else verse(n); return true; } if (cc === c + 1 && n <= 2 && more && (!c || full())) { chapter(cc); verse(n); return true; } return false; }
+    if (!c) { if (n !== 1) return false; c = 1; first(); return true; }
+    if (!v) { if (n === 1 || n === c) { first(); return true; } if (n === 2 && /\p{L}/u.test(lead)) { const t = lead; lead = ""; verse(1); said += t; verse(2); return true; } return false; }
+    if (n === 1 && v === 1 && !/\p{L}/u.test(unhide(said))) return true; // the chapter's number stood before it
+    const sure = !raw || fresh, next = (n === c + 1 || n === 1) && more; if (next && n === c + 1 && (begins || v >= last)) { chapter(c + 1); verse(1); return true; }
+    if (n === v + 1 && n <= last + 1) { verse(n); return true; }
+    if (next && (full() || (sure && v > 1 && goesOn(1)))) { chapter(c + 1); verse(1); return true; }
+    if (n > v && n <= last && ((sure && n <= v + 3) || (goesOn(n) && (sure || n <= v + 3)))) { verse(n); return true; } // some versions leave a verse out
+    return false;
+  };
+  const words = (t) => { all += t.length; if (!on || b < 0) return; if (v) said += t; else lead += t; };
+  for (const B of blocks) {
+    at = B.at - 1; const text = B.bits.map((x) => (typeof x === "string" ? x : x.raw || ` ${x.c ? `${x.c}:` : ""}${x.v} `)).join("").replace(/\s+/g, " ").trim(); if (!text) continue;
+    if (!/\p{L}/u.test(text)) { // numbers only: a chapter, a verse in a column of its own, or a row of links
+      const m = /^\W*(\d{1,3})\W*$/.exec(text); if (!m || b < 0) continue; const n = +m[1];
+      if (v && n === v + 1 && n <= verseCount(b, c)) verse(n); else if (n <= BOOKS[b][2] && ((n === 1 && !c) || (n === c + 1 && (!v || full())))) chapter(n); else if (!v && c && n === 1) first();
+      continue;
+    }
+    if (text.length < 110) {
+      const ch = /^(?:chapter|psalm|cap[ií]tulo|salmo|chapitre|kapitel)\s+(\d{1,3}|[ivxlc]+)\W*$/i.exec(text), m = /^(.*?\p{L}[.)]?)[\s:–—-]*(?:chapter\s*|psalm\s*)?(\d{1,3})?$/iu.exec(text);
+      if (ch && (b >= 0 || /^(?:psalm|salmo)/i.test(text))) { const n = chapterRoman(ch[1]); if (/^(?:psalm|salmo)/i.test(text) && b !== 18) book(18); if (n >= 1 && n <= BOOKS[b][2]) { if (n !== c || v) chapter(n); continue; } }
+      const short = text.length < 40 && m ? bookIn(m[1]) : -1, x = short >= 0 ? short : B.head || b < 0 || !v || full() ? longBook(m?.[2] ? m[1] : text) : -1, n = +m?.[2] || 0;
+      if (x >= 0 && n <= BOOKS[x][2] && (B.head || b < 0 || !v || full() || n)) { if (x === b && (!n || n === c)) { if (n && !v) on = true; continue; } if (x !== b) book(x); if (n && n !== c) chapter(n); continue; }
+    }
+    if (B.head && !B.bits.some((x) => typeof x !== "string" && !x.raw)) { if (b >= 0) before = hide("h", text); continue; }
+    if (v && c === BOOKS[b]?.[2] && v >= verseCount(b, c) && B.head) { on = false; continue; }
+    const go = on && v ? ` ${hide("P")}` : hide("P"); let fresh = true; if (on && v) said += go; else if (b >= 0) before += before.endsWith(go) ? "" : go;
+    for (const x of B.bits) {
+      if (typeof x === "string") { words(x); if (x.trim()) fresh = false; continue; }
+      at++; if (take(x, fresh)) { fresh = false; continue; }
+      if (fresh && v && (!x.raw || x.c)) { on = false; break; } // a list of footnotes begins with a number that doesn't come next
+      if (x.raw) { words(x.raw); fresh = false; }
+    }
+    if (on && v) said += " ";
+  }
+  shut();
+  return { books, all };
+}
+// A Bible has the right number of verses in most of its chapters. Notes on one, or a story, don't.
+function soundBible({ books, all }) {
+  let right = 0, chapters = 0, letters = 0; const long = [];
+  books.forEach((B, b) => B?.forEach((C, c) => { if (!C?.length) return; chapters++; if (Math.abs(C.length - verseCount(b, c + 1)) <= 2 && C.filter(Boolean).length >= C.length * 0.85) right++; for (const t of C) if (t) { const n = unhide(t).length; letters += n; long.push(n); } }));
+  const n = long.length; long.sort((a, b) => a - b);
+  return n >= 20 && right >= chapters * 0.7 && long[n >> 1] < 330 && (n >= 300 || letters > all * 0.6) ? n : 0;
+}
+// Reads one file of these kinds. Null when there is no Bible in it.
+async function bibleFromBook(buf, name) {
+  if (TableFile.is(buf)) { const got = bibleFromData(buf); if (!got) return null; const books = [], put = putIn(books); LOST.clear(); for (const x of got.list) put(...x); const n = countVerses(books); return n >= 20 ? { books, verses: n, label: `${got.label} ${name}`, long: 0 } : null; }
+  let blocks = [], label = name;
+  if (/\.k?epub$/i.test(name)) { const pages = await epubPages(buf); for (const [i, t] of pages.entries()) { blocks.push(...htmlBlocks(t)); if (i % 20 === 19) await new Promise((r) => setTimeout(r)); } label = `${(await readEbook(buf, name)).title} ${name}`; }
+  else if (/\.docx$/i.test(name)) { const [p] = await openZip(buf, /^word\/document\.xml$/); if (p) blocks = documentBlocks(xml(p.data)); }
+  else if (/\.x?html?$/i.test(name)) blocks = htmlBlocks(decodeText(buf));
+  else if (/\.zip$/i.test(name)) { const parts = (await openZip(buf, /\.x?html?$/i)).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })); for (const p of parts) blocks.push(...htmlBlocks(decodeText(p.data))); }
+  else if (BIBLE_TEXT.test(name)) blocks = lineBlocks(decodeText(buf));
+  if (blocks.length < 3) return null;
+  const got = versesRunning(blocks), n = soundBible(got); return n ? { books: got.books, verses: n, label, long: 0 } : null;
+}
+
+// ------------------------------------------------------------ the window
+
+const ONLY_THERE = [[/\.(?:lbx\w*|logos4|lbs\w*|lbsxls)$/i, "Logos"], [/\.(?:azw\d?|kfx|mobi|prc)$/i, "Kindle"], [/\.(?:ot\w?i|oti|pdb)$/i, "Olive Tree"], [/\.(?:atext|accordance|acclib)$/i, "Accordance"]];
+const BIBLES_THAT_WORK = _t("E-books without a lock (EPUB). Word files and plain text. Bibles from e-Sword or MySword or MyBible. These formats also work: USFM, USX, OSIS, Zefania, theWord, JSON, CSV.");
+// Why a file can't be used as a Bible, and what to do instead.
+function whyNoBible(f, e) {
+  const app = ONLY_THERE.find(([re]) => re.test(f.name))?.[1], lost = lostBooks();
+  if (app) return _t("{0} opens only in {1}. {2} doesn't let other programs read its Bibles.", f.name, app, app);
+  if (e instanceof Locked) return _t("{0} is locked by the store it came from. It opens only in the store's own app.", f.name);
+  if (e instanceof PlainError) return e.message;
+  if (PDF.test(f.name)) return _t("A PDF can't be used as a Bible. Its verses can't be told apart. You can read it as a book under “Add books and files”.");
+  if (lost.length > 2) return _t("This looks like a Bible, but the names of its books weren't understood: {0}. {1}", lostList(lost), BOOK_NAMES_THAT_WORK);
+  return _t("No Bible was found in {0}. Each verse needs its number. Each chapter needs its book and number.", f.name);
+}
+class OwnBibleModal extends (Modal || class {}) {
+  constructor(plugin, done, files) { super(plugin.app); this.plugin = plugin; this.done = done; this.files = files; }
+  onOpen() {
+    const { contentEl, plugin } = this, note = h("p.lib-own-said", { role: "status" }), file = h("input", { type: "file", multiple: "" }), folder = h("input", { type: "file", webkitdirectory: "" }); let run = 0;
+    const take = async (list) => {
+      const files = [...list], mine = ++run; file.value = ""; folder.value = ""; if (!files.length) return;
+      note.classList.add("lib-busy"); note.textContent = _t("Reading…"); await new Promise((r) => setTimeout(r, 30));
+      let got = null, wrong = null; try { got = await bibleInFiles(files, true); } catch (e) { wrong = e; console.error("Library: not a Bible", e); }
+      if (mine !== run || !contentEl.isConnected) return;
+      note.classList.remove("lib-busy"); if (!got) { note.textContent = files.length > 1 && !(wrong instanceof PlainError || wrong instanceof Locked) && !lostBooks().length ? _t("No Bible was found in those files.") : whyNoBible(files[0], wrong); return; }
+      this.close(); new BibleModal(plugin, got, (id) => openOwnBible(plugin, id, got, this.done)).open();
+    };
+    file.addEventListener("change", () => take(file.files)); folder.addEventListener("change", () => take(folder.files));
+    contentEl.addEventListener("dragover", (e) => e.preventDefault()); contentEl.addEventListener("drop", (e) => { if (e.dataTransfer?.files.length) { e.preventDefault(); take(e.dataTransfer.files); } });
+    contentEl.classList.add("lib-root", "lib-copy", "lib-own", "lib-own-bible");
+    contentEl.append(h("h2", { text: _t("Add your own Bible") }), h("p.lib-own-p", { text: _t("Choose the file your Bible is in. You can then read it here like the others.") }),
+      h("div.lib-own-put", null, h("button.lib-btn.lib-main", { type: "button", text: _t("Choose the file"), onclick: () => file.click() }), onTouch() ? "" : h("button.lib-btn", { type: "button", text: _t("Choose a folder"), onclick: () => folder.click() }), file, folder), note,
+      h("h3.lib-h", { text: _t("What works") }), h("p.lib-own-p", { text: _t("{0} A Bible kept in Obsidian as notes is found by itself.", BIBLES_THAT_WORK) }),
+      h("h3.lib-h", { text: _t("A Bible you bought in an app") }), h("p.lib-own-p", { text: _t("Logos and Kindle and Olive Tree keep their Bibles locked. They open only there. You may be able to read the same version here over the internet. That takes a key from a Bible service.") }),
+      h("div.lib-own-put", null, h("button.lib-btn", { type: "button", text: _t("Connect a Bible service"), onclick: () => { this.close(); new ServiceModal(plugin, (id) => this.done?.(id)).open(); } })),
+      h("p.lib-own-safe", { text: _t("Everything is read on this {0}. Nothing is sent anywhere.", device()) }));
+    if (this.files?.length) take(this.files);
+  }
+  onClose() { this.contentEl.replaceChildren(); }
+}
+// `done` says true when it has put the new Bible where it belongs itself.
+function openOwnBible(plugin, id, got, done) {
+  if (done?.(id) === true) return;
+  plugin.app.workspace.getLeavesOfType(VIEW)[0]?.view?.go?.({ kind: "bible", ...firstIn(got.books, strip(plugin.data.last || { book: 42, chapter: 1, from: 0, to: 0 })), bibles: [id] });
+}
+Object.assign(module.exports.test, { unhideText: (t) => unhide(t), TableFile, bibleFromBook, versesRunning, htmlBlocks, lineBlocks, soundBible, longBook, whyNoBible, OwnBibleModal });
 // ---------------------------------------------------------------- a free Bible as notes
 // Some people want the Bible itself in their vault: a note for each chapter, to link to, to search and to see in the graph.
 // The notes are plain Markdown and stay when this plugin goes. Only the free Bibles are written, a note that is there already
@@ -12391,33 +12771,129 @@ Object.assign(module.exports.test, { wordForms, Webster });
 const PDF = /\.pdf$/i, PDF_MOST = 2e8;
 // Page by page to paragraphs, without the running heads and page numbers.
 function pdfPages(pages) {
-  const bare = (t) => t.replace(/[\divxlc]+\b/gi, "").replace(/\W+/g, "").toLowerCase(), seen = new Map(), edge = (p) => [...p.slice(0, 2), ...p.slice(-2)];
+  const bare = (t) => t.replace(/[\divxlc]+\b/gi, "").replace(/\W+/g, "").toLowerCase(), seen = new Map(), edge = (p) => (p.some((l) => l.edge !== undefined) ? p.filter((l) => l.edge) : [...p.slice(0, 2), ...p.slice(-2)]);
   for (const p of pages) for (const k of new Set(edge(p).map((l) => bare(l.text)))) seen.set(k, (seen.get(k) || 0) + 1);
-  const often = Math.max(3, pages.length * 0.12), out = [];
+  const often = Math.max(3, pages.length * 0.12), out = [], body = usualSize(pages.flat().map((l) => [l.size, l.text.length]));
   pages.forEach((p, i) => {
-    const ends = new Set(edge(p)), lines = p.filter((l) => !(ends.has(l) && (!bare(l.text) || seen.get(bare(l.text)) >= often)));
-    const gaps = lines.slice(1).map((l, k) => Math.abs(lines[k].y - l.y)).filter((g) => g > 1).sort((a, b) => a - b), gap = gaps[gaps.length >> 1] || 12, left = [...lines.map((l) => l.x)].sort((a, b) => a - b)[lines.length >> 2] || 0;
-    let text = "";
+    const ends = new Set(edge(p)), lines = p.filter((l) => l.text.trim() && !(ends.has(l) && (!bare(l.text) || seen.get(bare(l.text)) >= often)));
+    const gaps = lines.slice(1).map((l, k) => Math.abs(lines[k].y - l.y)).filter((g) => g > 1).sort((a, b) => a - b), gap = gaps[gaps.length >> 1] || 12, side = [...lines.map((l) => l.x)].sort((a, b) => a - b)[lines.length >> 2] || 0;
+    const paras = [];
     lines.forEach((l, k) => {
-      const t = l.text.replace(/\s+/g, " ").trim(), was = lines[k - 1]; if (!t) return;
-      const fresh = was && (Math.abs(was.y - l.y) > gap * 1.45 || (l.x - left > 7 && l.x - left < 60 && was.x - left < 7) || Math.abs(was.size - l.size) > 1.6);
-      if (!text) text = t; else if (fresh) text += `\n\n${t}`; else if (/\p{Ll}[-\u00ad\u2010]$/u.test(text) && /^\p{Ll}/u.test(t)) text = text.slice(0, -1) + t; else text += ` ${t}`;
+      const t = l.text.replace(/\s+/g, " ").trim(), was = lines[k - 1], now = paras[paras.length - 1], left = l.left ?? side;
+      const fresh = was && !l.join && (l.left !== was.left || Math.abs(was.y - l.y) > Math.max(gap * 1.4, l.size * 1.35) || (l.x - left > 7 && l.x - left < 60 && was.x - left < 7) || Math.abs(was.size - l.size) > 1.6);
+      if (!now || fresh) paras.push({ text: t, big: l.size > body * 1.18 }); else { now.big &&= l.size > body * 1.18; if (/\p{Ll}[-\u00ad\u2010]$/u.test(now.text) && /^\p{Ll}/u.test(t)) now.text = now.text.slice(0, -1) + t; else now.text += ` ${t}`; }
     });
-    if (text) out.push(`###### Page ${i + 1}\n\n${text.replace(/([\\*_`<[\]~])/g, "\\$1").replace(/^([#>|])/gm, "\\$1").replace(/^(\d{1,3})([.)])(?= )/gm, "$1\\$2")}`);
+    const text = paras.map((x) => { const t = x.text.replace(/([\\*_`<[\]~])/g, "\\$1").replace(/^([#>|])/, "\\$1").replace(/^(\d{1,3})([.)])(?= )/, "$1\\$2"); return x.big && x.text.length < 120 && /\p{L}/u.test(t) ? `**${t}**` : t; }).join("\n\n");
+    if (text) out.push(`###### Page ${i + 1}\n\n${text}`);
   });
   return out.join("\n\n");
 }
+// The size of letter that most of the text has. pairs: [size, how many letters].
+function usualSize(pairs) { let half = pairs.reduce((s, [, n]) => s + n, 0) / 2; for (const [size, n] of pairs.sort((a, b) => a[0] - b[0])) if ((half -= n) <= 0) return size; return 10; }
+
+// The lines of one page in the order a person reads them. bits: { x, y, end, size, str }, as they stand in the file, which is
+// often not that order: with two columns some files give the left and the right line in turn.
+const RAISED = Object.fromEntries([..."0123456789abcdefghijklmnoprstuvwxyz"].map((c, i) => [c, [..."⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"][i]]));
+function pdfLines(bits) {
+  raise(bits);
+  const size = usualSize(bits.map((x) => [x.size, x.str.length])), rows = setRows(bits, size), white = whiteOf(rows, size), runs = runsOf(rows, white), split = gutter(runs, size, white), lines = split ? inColumns(runs, split, size, white) : flow(bits);
+  if (split) { // what stands highest and lowest may be a running head or a page number
+    const ys = []; for (const y of lines.map((l) => l.y).sort((a, b) => b - a)) if (!ys.length || ys[ys.length - 1] - y > size * 0.5) ys.push(y);
+    for (const l of lines) l.edge = ys.length > 6 && (l.y > ys[1] - size * 0.4 || l.y < ys[ys.length - 2] + size * 0.4);
+  }
+  return lines;
+}
+// The small raised figure of a note belongs to the line it stands over.
+function raise(bits) {
+  const at = new Map(), key = (y) => Math.floor(y / 6);
+  for (const x of bits) { const k = key(x.y); if (!at.has(k)) at.set(k, []); at.get(k).push(x); }
+  for (const x of bits) {
+    if (x.str.trim().length > 7) continue;
+    let host = null;
+    for (let k = key(x.y); k >= key(x.y - x.size * 2); k--) for (const o of at.get(k) || []) {
+      const up = x.y - o.y; if (o === x || x.size > o.size * 0.85 || up < o.size * 0.12 || up > o.size * 0.75) continue;
+      if ((x.x > o.end - o.size * 0.5 && x.x < o.end + o.size * 0.6) || (o.x > x.end - o.size * 0.3 && o.x < x.end + o.size * 0.6)) { if (!host || o.size > host.size) host = o; }
+    }
+    if (host) x.host = host;
+  }
+  for (const x of bits) if (x.host) { x.y = x.host.y; x.size = x.host.size; x.raised = true; if (!/^(?:st|nd|rd|th)$/i.test(x.str.trim())) x.str = [...x.str].map((c) => RAISED[c] || c).join(""); delete x.host; }
+}
+// Bits on one line set together.
+function flow(bits) {
+  const lines = []; let now = null;
+  for (const x of bits) {
+    if (now && Math.abs(now.y - x.y) < Math.max(3, x.size * 0.45) && x.x > now.end - x.size * 2) { now.text += (x.x - now.end > x.size * (x.raised ? 0.3 : 0.12) && !/\s$/.test(now.text) ? " " : "") + x.str; now.end = Math.max(now.end, x.end); } else lines.push(now = { y: x.y, x: x.x, size: x.size, text: x.str, end: x.end });
+  }
+  return lines;
+}
+// Bits line under line, each line from left to right.
+function setRows(bits, size) { const rows = []; for (const x of [...bits].sort((a, b) => b.y - a.y)) { const o = rows[rows.length - 1]; if (o && o.y - x.y < size * 0.4) o.xs.push(x); else rows.push({ y: x.y, xs: [x] }); } for (const r of rows) r.xs.sort((a, b) => a.x - b.x); return rows; }
+// How wide the white has to be to part a line: more than there is between its words, where they come one by one.
+function whiteOf(rows, size) { const gaps = rows.flatMap(({ xs }) => xs.slice(1).map((x, i) => x.x - xs[i].end)).filter((g) => g > 0.5).sort((a, b) => a - b); return Math.max(size * 0.7, gaps.length > rows.length * 3 ? gaps[gaps.length >> 1] * 1.6 : 0); }
+// Pieces of lines with no wide white in them.
+function runsOf(rows, white) {
+  const out = [];
+  for (const { y, xs } of rows) { let now = null; for (const x of xs) if (now && x.x - now.end < white) { now.end = Math.max(now.end, x.end); now.n += x.str.length; now.xs.push(x); } else out.push(now = { y, x: x.x, end: x.end, n: x.str.length, xs: [x] }); }
+  return out;
+}
+// Where the white strip between two columns is, or nothing. Few lines cross it, and on both sides the lines are long.
+function gutter(runs, size, wide) {
+  if (runs.length < 10) return null;
+  const L = Math.min(...runs.map((r) => r.x)), R = Math.max(...runs.map((r) => r.end)), W = R - L; if (W < size * 18) return null;
+  const rows = (rs) => { const out = []; for (const r of rs) { const o = out[out.length - 1]; if (o && o.y - r.y < size * 0.4) { o.w += r.end - r.x; o.n += r.n; } else out.push({ y: r.y, w: r.end - r.x, n: r.n }); } return out; };
+  const middle = (xs) => xs.sort((a, b) => a - b)[xs.length >> 1] || 0;
+  let best = null;
+  for (let x = L + W * 0.25; x < L + W * 0.75; x += size / 4) {
+    const over = runs.filter((r) => r.x < x + wide && r.end > x).map((r) => r.y), left = rows(runs.filter((r) => r.end <= x)), right = rows(runs.filter((r) => r.x >= x + wide)), on = [[], []];
+    if (Math.min(left.length, right.length) < 5) continue;
+    let sum = 0;
+    for (let i = 0; i <= over.length; i++) {
+      const top = i ? over[i - 1] : Infinity, low = i < over.length ? over[i] : -Infinity, sides = [left, right].map((s) => s.filter((r) => r.y < top && r.y > low)), n = Math.min(sides[0].length, sides[1].length);
+      if (n >= 3) { sum += n; sides.forEach((s, k) => on[k].push(...s)); }
+    }
+    if (sum < 5 || [x - L, R - x - wide].some((w, k) => middle(on[k].map((r) => r.w)) < w * 0.5 || middle(on[k].map((r) => r.n)) < 12)) continue;
+    if (!best || sum > best.sum) best = { sum, from: x, to: x }; else if (sum === best.sum && x - best.to < size / 3) best.to = x;
+  }
+  return best && [(best.from + best.to) / 2, (best.from + best.to) / 2 + wide];
+}
+// Lines that run over both columns part the page; between two of them the left column comes first. Notes at the foot of a column
+// come after the text of both.
+function inColumns(runs, [x0, x1], size, wide) {
+  const full = runs.filter((r) => r.x < x1 && r.end > x0);
+  for (const f of full) for (const r of runs) if (r.y === f.y && !full.includes(r) && Math.min(Math.abs(r.x - f.end), Math.abs(f.x - r.end)) < wide * 2) full.push(r); // the rest of such a line, set wide
+  const ys = [...new Set(runs.map((r) => r.y))].sort((a, b) => b - a), alone = new Set(full.map((r) => r.y));
+  // The head and the foot of the page, parted from the rest by more white than lines are, stand by themselves.
+  for (const [a, b] of [[0, 1], [ys.length - 1, ys.length - 2]]) if (ys.length > 4 && Math.abs(ys[a] - ys[b]) > size * 1.8) alone.add(ys[a]);
+  const lines = [], notes = [], cuts = [...alone].sort((a, b) => b - a), apart = (r) => alone.has(r.y) && (full.includes(r) || !full.some((f) => f.y === r.y)), rest = runs.filter((r) => !apart(r)), bitsOf = (rs) => rs.flatMap((r) => r.xs);
+  const part = (rs, last) => {
+    if (!rs.length) return;
+    const inner = gutter(rs, size, wide), out = inner ? inColumns(rs, inner, size, wide) : flow(bitsOf(rs)), left = [...out.map((l) => l.x)].sort((a, b) => a - b)[out.length >> 2];
+    if (!inner) for (const l of out) l.left = left;
+    let k = out.length; if (last) while (k > 0 && out[k - 1].size < size * 0.93) k--;
+    if (!k) k = out.length;
+    const was = lines[lines.length - 1], first = out[0];
+    if (was?.left !== undefined && first.left !== undefined && Math.abs(was.size - first.size) < 1 && first.x - first.left < size * 0.5 && !/[.!?:”"’')\]]\s*[⁰¹²³⁴-⁹]*\s*$/.test(was.text)) first.join = true;
+    lines.push(...out.slice(0, k)); notes.push(...out.slice(k));
+  };
+  for (let i = 0; i <= cuts.length; i++) {
+    const top = i ? cuts[i - 1] : Infinity, low = i < cuts.length ? cuts[i] : -Infinity, here = rest.filter((r) => r.y <= top && r.y > low), last = !rest.some((r) => r.y <= low);
+    part(here.filter((r) => r.x < x0), last); part(here.filter((r) => r.x >= x0), last);
+    if (i < cuts.length) lines.push(...flow(bitsOf(runs.filter((r) => r.y === cuts[i] && apart(r)))));
+  }
+  return [...lines, ...notes];
+}
+
 async function pdfText(buf, live = () => true) {
   const pdf = await (await loadPdfJs()).getDocument({ data: buf, isEvalSupported: false }).promise, pages = [];
   try {
     let letters = 0;
     for (let n = 1; n <= pdf.numPages && live(); n++) {
-      const page = await pdf.getPage(n), lines = []; let now = null;
+      const page = await pdf.getPage(n), bits = [];
       for (const x of (await page.getTextContent()).items) {
         const [a, b, , , at, y] = x.transform || []; if (y == null || !x.str?.trim()) continue;
-        const size = Math.hypot(a, b);
-        if (now && Math.abs(now.y - y) < Math.max(3, size * 0.45) && at > now.end - size * 2) { now.text += (at - now.end > size * 0.12 && !/\s$/.test(now.text) ? " " : "") + x.str; now.end = at + x.width; } else lines.push(now = { y, x: at, size, text: x.str, end: at + x.width });
+        bits.push({ x: at, y, end: at + x.width, size: Math.hypot(a, b), str: x.str });
       }
+      const lines = pdfLines(bits);
       letters += lines.reduce((s, l) => s + l.text.length, 0); pages.push(lines); page.cleanup?.();
       if (n === 25 && letters < 400) return ""; // pictures of pages, with no words in them
       if (n % 10 === 0) await pause();
@@ -12425,19 +12901,22 @@ async function pdfText(buf, live = () => true) {
     return letters < Math.min(300, pdf.numPages * 30) ? "" : pdfPages(pages);
   } finally { pdf.destroy?.(); }
 }
-const PDF_TIME = 3e5;
+const PDF_TIME = 3e5, PDF_WAY = 2; // counts up when the words are taken out in a better way: then each PDF is read anew
 class Pdfs {
   constructor(plugin) { this.plugin = plugin; this.here = new Map(); this.kept = null; this.later = new Set(); }
   get dir() { return this.plugin.lib.asset("pdf"); }
-  nameOf(f) { let a = 0x811c9dc5, b = 7; for (const c of f.path) { a = Math.imul(a ^ c.charCodeAt(0), 0x01000193) >>> 0; b = (Math.imul(b, 31) + c.charCodeAt(0)) >>> 0; } return `${a.toString(36)}${b.toString(36)}-${Math.round(f.stat.mtime).toString(36)}`; }
+  nameOf(f) { let a = 0x811c9dc5, b = 7; for (const c of f.path) { a = Math.imul(a ^ c.charCodeAt(0), 0x01000193) >>> 0; b = (Math.imul(b, 31) + c.charCodeAt(0)) >>> 0; } return `${a.toString(36)}${b.toString(36)}-${Math.round(f.stat.mtime).toString(36)}-${PDF_WAY}`; }
+  // The name its words are kept under: until they are read anew, the ones read the older way serve.
+  nameHere(f) { const n = this.nameOf(f), old = n.replace(/-\d+$/, ""); return this.kept.has(n) || !this.kept.has(old) ? n : old; }
+  when(f) { return PDF.test(f.path) && this.kept?.has(this.nameOf(f)) ? f.stat.mtime + PDF_WAY / 10 : undefined; }
   all() { return (this.plugin.app.vault.getFiles?.() || []).filter((f) => PDF.test(f.path) && f.stat.size < PDF_MOST && sourceOf(f.path.replace(PDF, ".md"))); }
   // The ones whose words are here.
-  files() { return this.kept && !this.plugin.data.noPdfs ? this.all().filter((f) => this.kept.get(this.nameOf(f))) : []; }
+  files() { return this.kept && !this.plugin.data.noPdfs ? this.all().filter((f) => this.kept.get(this.nameHere(f))) : []; }
   async start() {
     const { adapter } = this.plugin.app.vault; this.kept = new Map();
     if (await adapter.exists(this.dir)) for (const p of (await adapter.list?.(this.dir))?.files || []) { const m = /([^/]+?)(\.none)?\.txt$/.exec(p); if (m) this.kept.set(m[1], !m[2]); }
   }
-  async read(path) { const f = this.plugin.app.vault.getAbstractFileByPath(path); if (!f) throw new Error(_t("{0} is no longer in the vault", path)); if (!this.kept) await this.start(); return this.plugin.app.vault.adapter.read(`${this.dir}/${this.nameOf(f)}.txt`); }
+  async read(path) { const f = this.plugin.app.vault.getAbstractFileByPath(path); if (!f) throw new Error(_t("{0} is no longer in the vault", path)); if (!this.kept) await this.start(); return this.plugin.app.vault.adapter.read(`${this.dir}/${this.nameHere(f)}.txt`); }
   // Which page of the PDF a place in its words is on.
   static page(text, at) { let n = 1; for (const m of text.matchAll(/^###### Page (\d+)$/gm)) { if (m.index > at + 5) break; n = +m[1]; } return n; }
   // Works through the new ones, small ones first, resting between them. Safe to stop at any time.
@@ -12449,8 +12928,9 @@ class Pdfs {
     const { app, lib } = this.plugin, { adapter } = app.vault;
     try {
       if (!this.kept) await this.start();
-      const names = new Set(this.all().map((f) => this.nameOf(f)));
-      for (const [n, words] of this.kept) if (!names.has(n)) { await adapter.remove(`${this.dir}/${n}${words ? "" : ".none"}.txt`).catch(() => {}); this.kept.delete(n); }
+      const names = new Set(this.all().map((f) => this.nameHere(f)));
+      const drop = async (n) => { await adapter.remove(`${this.dir}/${n}${this.kept.get(n) ? "" : ".none"}.txt`).catch(() => {}); this.kept.delete(n); };
+      for (const n of [...this.kept.keys()]) if (!names.has(n)) await drop(n);
       const todo = this.all().filter((f) => !this.kept.has(this.nameOf(f)) && !this.later.has(this.nameOf(f))).sort((a, b) => a.stat.size - b.stat.size); let fresh = 0;
       if (todo.length && !(await adapter.exists(this.dir))) await adapter.mkdir(this.dir);
       for (const [i, f] of todo.entries()) {
@@ -12458,7 +12938,7 @@ class Pdfs {
         this.progress = todo.length > 2 ? { done: i, of: todo.length } : null; lib.tell();
         // One page may take five minutes and a whole book an hour. One that never finishes, broken or made to be so, is left, and
         // for good after the third time. The time a computer sleeps doesn't count.
-        const name = this.nameOf(f), LATE = {}; let spent = 0, all = 0, was = Date.now(), clock;
+        const name = this.nameOf(f), old = this.nameHere(f), LATE = {}; let spent = 0, all = 0, was = Date.now(), clock;
         const words = app.vault.readBinary(f).then((b) => pdfText(new Uint8Array(b), () => { all += spent; spent = 0; return !this.stopped && !this.plugin.data.noPdfs && all < 12 * PDF_TIME; }));
         const text = await Promise.race([words, new Promise((ok) => { clock = window.setInterval(() => { const now = Date.now(); spent += Math.min(now - was, 5000); was = now; if (spent >= PDF_TIME) ok(LATE); }, 1000); })]).catch((e) => { console.error("Library: PDF not read", f.path, e); return ""; });
         window.clearInterval(clock);
@@ -12469,7 +12949,7 @@ class Pdfs {
           console.error("Library: PDF not read, it took too long", f.path); if (late[name] < 3) { this.later.add(name); continue; } delete late[name];
           await adapter.write(`${this.dir}/${name}.none.txt`, ""); this.kept.set(name, false); continue;
         }
-        await adapter.write(`${this.dir}/${name}${text ? "" : ".none"}.txt`, text); this.kept.set(name, !!text);
+        await adapter.write(`${this.dir}/${name}${text ? "" : ".none"}.txt`, text); this.kept.set(name, !!text); if (old !== name) await drop(old);
         if (text && ++fresh % 8 === 0) await lib.refresh();
         await new Promise((r) => setTimeout(r, 150));
       }
@@ -12503,7 +12983,7 @@ function setUpPdfs(plugin) {
   let soon; const again = (f) => { if (f && PDF.test(f.path)) { clearTimeout(soon); soon = setTimeout(() => plugin.pdfs.run(), 4000); } };
   plugin.app.workspace.onLayoutReady(() => { soon = setTimeout(() => plugin.pdfs.run(), 15000); for (const ev of ["create", "modify", "delete", "rename"]) plugin.registerEvent(plugin.app.vault.on(ev, again)); });
 }
-Object.assign(module.exports.test, { pdfPages, pdfText });
+Object.assign(module.exports.test, { pdfPages, pdfLines, pdfText });
 // ---------------------------------------------------------------- your own copy first
 // When a book of the open library is also in the vault, the vault's copy opens, at the same words. A copy is known by its
 // writer or title and then by its words, so a book that only has a like name is never opened by mistake.
@@ -12685,7 +13165,14 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.10", () => [
+const NEWS = [["0.9.12", () => [
+  [_t("Add your own Bible"), _t("Bibles have a window of their own now. Choose the file and the Bible opens here. It works with e-books that have no lock. It also works with Word files and plain text. Bibles from e-Sword or MySword or MyBible work too. You are told why if a file can't be used. Open the list of Bibles and choose \"Your own Bible\".")],
+  [_t("Your Logos library"), _t("Some lists saved from Logos were taken for a Bible and no titles came in. That is fixed. CSV and XML both work now. Big libraries work too. Logos has its own button and steps in the setup guide.")],
+  [_t("The right name for your own Bible"), _t("A Bible in your vault could get the name of another version. One verse in common was enough. More verses are compared now. Wrong names are corrected. You can also change the name in the settings.")],
+  ...(onPhone() ? [] : [[_t("More than one commentary at once"), onTouch() ? _t("Press the small button with two columns on a commentary in the menu. It opens beside the one you have open. Both follow your Bible.") : _t("Point at a commentary in the menu at the left and press the small button with two columns. It opens beside the one you have open. Both follow your Bible.")]]),
+  [_t("PDFs in two columns"), onTouch() ? _t("The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.") : _t("The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update. The button \"PDF page\" opens the PDF itself at the page you are on.")],
+  [_t("Your version number"), _t("It stands at the top of the plugin's settings now.")],
+]], ["0.9.10", () => [
   [_t("Your own template for sermon notes"), _t("A sermon note can start from a note of yours, such as a worksheet. Choose it under \"Your own template for sermon notes\" in the settings.")],
   [_t("Your own folders for sermon notes"), _t("Choose where new sermon notes go. With more than one folder you are asked each time. Each book of the Bible can have a folder of its own.")],
 ]], ["0.9.9", () => [
@@ -12738,9 +13225,14 @@ const News = {
     read.closest(".notice")?.addEventListener("click", () => this.seen(plugin)); // closed unread is an answer too
   },
 };
+// At the top of the settings: which version this is. BRAT looks for a newer one once, about a minute after Obsidian starts.
+function versionSetting(el, plugin) {
+  const s = new Setting(el).setName(_t("Version {0}", plugin.manifest?.version || NEWS[0][0])).addButton((b) => b.setButtonText(_t("What's new")).onClick(() => News.open(plugin)));
+  if (plugin.app.plugins?.enabledPlugins?.has("obsidian42-brat")) s.setDesc(_t("A new version arrives about a minute after you open Obsidian. Has it been open for days? Close it and open it again."));
+}
 EDITION.parts.push({
   setUp(plugin) { News.told = false; plugin.addCommand({ id: "news", name: _t("What's new"), callback: () => News.open(plugin) }); },
-  settings(el, tab) { new Setting(el).setName(_t("What's new")).setDesc(_t("You have version {0}.", tab.plugin.manifest?.version || NEWS[0][0])).addButton((b) => b.setButtonText("Read").onClick(() => News.open(tab.plugin))); },
+  settings() {},
 });
 Object.assign(module.exports.test, { News, NEWS, NewsModal, laterThan });
 // ------------------------------------------------------------ one vault on two computers
@@ -12905,7 +13397,7 @@ Object.assign(LibraryView.prototype, {
     // The Berean Standard Bible is always there: it is the one whose verses are counted.
     const need = () => [...new Set([setup.bible, ...(plugin.bare ? ["bsb"] : [])])].filter((x) => PACKS[x] && !had.has(x) && !mine.has(x)), label = () => { const x = need(); go.textContent = x.length ? _t("Download and go on ({0})", megabytes(x)) : _t("Next"); };
     title(_t("Choose your Bible"), _t("{0} without the internet. {1}", onlineBibles(plugin, []).length ? _t("The ones you download stay on this {0} and work", device()) : _t("It stays on this {0} and works", device()), more.length ? _t("You can add the others later.") : _t("You can switch between them any time.")));
-    const names = choice(rows, setup.bible, (id) => { setup.bible = id; label(); }), other = link(_t("Use a Bible file you already have"), () => new OwnedModal(plugin, () => this.welcome()).open());
+    const names = choice(rows, setup.bible, (id) => { setup.bible = id; label(); }), other = link(_t("Add your own Bible from a file"), () => new OwnBibleModal(plugin, (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); return true; }).open());
     body.append(other);
     for (const x of onlineToAdd(plugin)) body.append(link(_t("Read the {0} with a free key of your own", x.tag), () => new OnlineModal(plugin, plugin.lib.online.get(x.id), (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); }).open()));
     body.append(link(_t("Connect another Bible service"), () => new ServiceModal(plugin, (id) => { setup.bible = id; this.contentEl.querySelector(".lib-welcome")?.remove(); this.welcome(); }).open()));
@@ -12973,12 +13465,13 @@ Object.assign(LibraryView.prototype, {
       go.textContent = n ? _t("Next") : _t("Not now"); go.classList.toggle("lib-main", !!n);
     };
     const row = (ic, name, about, onclick) => h("button.lib-mine-at", { type: "button", onclick }, h("span.lib-mine-i", null, icon(ic)), h("span", null, h("b", { text: name }), h("i", { text: about })));
-    title(_t("Add the books you own"), _t("They show up beside the verses they are about, with where to find each one. Add as many as you like now, and more whenever you want."));
+    title(_t("Add the books you own"), _t("They show up beside the verses they are about. You also see where to find each one. You can add more at any time."));
     body.append(h("div.lib-setup-rows", null,
       row("camera", _t("Scan your bookshelf"), onTouch() ? _t("Take a photo of a shelf, or choose one you have. The titles are read from the spines.") : _t("Take photos with your phone and get them onto this computer. The titles are read from the spines."), add("photo")),
       Platform.isDesktopApp && !onTouch() ? row("folder-search", _t("Find books on this computer"), _t("Looks for e-books and long PDFs in Documents, Downloads and other usual places. You choose which to add."), add("look")) : "",
-      row("tablet-smartphone", _t("Kindle, Logos, Accordance and other apps"), _t("Shows how to bring in the list from each one."), add("Kindle")),
-      row("file-plus-2", _t("Files, or a list you already have"), _t("E-books, PDFs, Word, Excel, or titles you paste in."), add("files"))), count, h("p.lib-own-safe", { text: _t("Everything is read on this {0}. Nothing is sent anywhere.", device()) }));
+      row("library", "Logos", _t("Logos can save your library as a file. See how to do it and add the file here."), add("Logos")),
+      row("tablet-smartphone", _t("Kindle and other apps"), _t("Shows how to bring in the list from each one."), add()),
+      row("file-plus-2", _t("Files or a list you already have"), _t("Add e-books or PDFs or Word files. You can also paste in a list of titles."), add("files"))), count, h("p.lib-own-safe", { text: _t("Everything is read on this {0}. Nothing is sent anywhere.", device()) }));
     go.addEventListener("click", () => this.step(3));
     tell();
   },

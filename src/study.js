@@ -20,11 +20,14 @@ Object.assign(LibraryView.prototype, {
   async goToUse(u) {
     const r = this.fronts().find((x) => x.place?.kind === "bible" && !x.link) || this.leader();
     if (!r || r.el.hidden) return this.go({ kind: "bible", book: u.book, chapter: u.chapter, from: u.v, to: u.v });
-    if (!r.sections.some((s) => s.book === u.book && s.chapter === u.chapter)) await r.go({ kind: "bible", book: u.book, chapter: u.chapter, from: 0, to: 0, at: u.v || 1 });
-    const sec = r.sections.find((s) => s.book === u.book && s.chapter === u.chapter);
-    if (!sec) return null;
-    r.nearTo(sec, u.v);
-    return r.selectVerse(sec, u.v, "", [u.i], undefined, true);
+    const late = this.toUse, mine = (this.toUse = {}); // pressed again before the page was there: only the last one counts
+    try {
+      if (late || !r.sections.some((s) => s.book === u.book && s.chapter === u.chapter)) await r.go({ kind: "bible", book: u.book, chapter: u.chapter, from: 0, to: 0, at: u.v || 1 });
+      const sec = r.sections.find((s) => s.book === u.book && s.chapter === u.chapter);
+      if (!sec || this.toUse !== mine) return null;
+      r.nearTo(sec, u.v);
+      return await r.selectVerse(sec, u.v, "", [u.i], undefined, true);
+    } finally { if (this.toUse === mine) this.toUse = null; }
   },
 
   // How wide each page is: two share the width by one number, three by two.
@@ -146,7 +149,7 @@ Object.assign(Reader.prototype, {
   onStudyKey(e) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return false;
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], kind = this.place?.kind;
-    if (step && this.view.wordPage() && (kind === "word" || (kind === "bible" && this.sel?.toks))) { this.view.stepUse(step); return true; }
+    if (step && this.view.wordPage() && (kind === "word" || (kind === "bible" && (this.sel?.toks || this.view.toUse)))) { this.view.stepUse(step); return true; }
     if (kind === "bible" && (e.key === "j" || e.key === "k")) { this.stepVerse(e.key === "j" ? 1 : -1); return true; }
     return false;
   },

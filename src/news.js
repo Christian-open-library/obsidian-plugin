@@ -2,7 +2,14 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.10", () => [
+const NEWS = [["0.9.12", () => [
+  [_t("Add your own Bible"), _t("Bibles have a window of their own now. Choose the file and the Bible opens here. It works with e-books that have no lock. It also works with Word files and plain text. Bibles from e-Sword or MySword or MyBible work too. You are told why if a file can't be used. Open the list of Bibles and choose \"Your own Bible\".")],
+  [_t("Your Logos library"), _t("Some lists saved from Logos were taken for a Bible and no titles came in. That is fixed. CSV and XML both work now. Big libraries work too. Logos has its own button and steps in the setup guide.")],
+  [_t("The right name for your own Bible"), _t("A Bible in your vault could get the name of another version. One verse in common was enough. More verses are compared now. Wrong names are corrected. You can also change the name in the settings.")],
+  ...(onPhone() ? [] : [[_t("More than one commentary at once"), onTouch() ? _t("Press the small button with two columns on a commentary in the menu. It opens beside the one you have open. Both follow your Bible.") : _t("Point at a commentary in the menu at the left and press the small button with two columns. It opens beside the one you have open. Both follow your Bible.")]]),
+  [_t("PDFs in two columns"), onTouch() ? _t("The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.") : _t("The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update. The button \"PDF page\" opens the PDF itself at the page you are on.")],
+  [_t("Your version number"), _t("It stands at the top of the plugin's settings now.")],
+]], ["0.9.10", () => [
   [_t("Your own template for sermon notes"), _t("A sermon note can start from a note of yours, such as a worksheet. Choose it under \"Your own template for sermon notes\" in the settings.")],
   [_t("Your own folders for sermon notes"), _t("Choose where new sermon notes go. With more than one folder you are asked each time. Each book of the Bible can have a folder of its own.")],
 ]], ["0.9.9", () => [
@@ -55,8 +62,13 @@ const News = {
     read.closest(".notice")?.addEventListener("click", () => this.seen(plugin)); // closed unread is an answer too
   },
 };
+// At the top of the settings: which version this is. BRAT looks for a newer one once, about a minute after Obsidian starts.
+function versionSetting(el, plugin) {
+  const s = new Setting(el).setName(_t("Version {0}", plugin.manifest?.version || NEWS[0][0])).addButton((b) => b.setButtonText(_t("What's new")).onClick(() => News.open(plugin)));
+  if (plugin.app.plugins?.enabledPlugins?.has("obsidian42-brat")) s.setDesc(_t("A new version arrives about a minute after you open Obsidian. Has it been open for days? Close it and open it again."));
+}
 EDITION.parts.push({
   setUp(plugin) { News.told = false; plugin.addCommand({ id: "news", name: _t("What's new"), callback: () => News.open(plugin) }); },
-  settings(el, tab) { new Setting(el).setName(_t("What's new")).setDesc(_t("You have version {0}.", tab.plugin.manifest?.version || NEWS[0][0])).addButton((b) => b.setButtonText("Read").onClick(() => News.open(tab.plugin))); },
+  settings() {},
 });
 Object.assign(module.exports.test, { News, NEWS, NewsModal, laterThan });
