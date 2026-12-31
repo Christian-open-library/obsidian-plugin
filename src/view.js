@@ -1610,7 +1610,7 @@ class LibraryPlugin extends Plugin {
     const there = async (name) => (await this.app.vault.adapter.exists(this.lib.asset(name)).catch(() => false)), gone = [];
     const bibles = new Set();
     for (const b of ALL_BIBLES) if (!b.orig && b !== HOME && (await there(`bibles/${b.id}.json`))) bibles.add(b.id);
-    const study = await there("words/lexicon.json"); this.lib.spanishHere = await there("spanish/lexicon.json");
+    const study = await there("words/lexicon.json"); this.lib.spanishHere = await there("spanish/lexicon.json"); this.lib.websterHere = await there("dictionary/names.json");
     // Someone's own Bibles stand before the Greek and Hebrew.
     for (let i = ALL_BIBLES.length - 1; i >= 0; i--) if (ALL_BIBLES[i].own) ALL_BIBLES.splice(i, 1);
     const mine = []; for (const x of this.data.myBibles || []) if (await there(`bibles/${x.id}.json`)) mine.push({ id: x.id, name: x.name, tag: x.tag, own: true, lang: x.lang || "" });

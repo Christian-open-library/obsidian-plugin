@@ -299,6 +299,9 @@ body:not(.is-mobile) .lib-grip::after { content: ""; position: absolute; inset: 
 .lib-root .lib-def p { margin-bottom: .3em; }
 .lib-root .lib-def .lib-more { margin-inline-start: 0; font-family: var(--font-interface); font-size: 14px; }
 .lib-word .lib-h { padding: 20px 0 6px; }
+.lib-root .lib-see { text-decoration: underline; text-decoration-color: var(--text-faint); text-underline-offset: 3px; color: inherit; cursor: pointer; }
+.lib-webster-add { margin-top: 26px; padding-top: 14px; border-top: 1px solid var(--rule); }
+.lib-root .lib-webster-add p { margin: 0 0 10px; color: var(--text-muted); }
 .lib-root .lib-card-o { display: block; width: 100%; height: auto; margin: 9px 0 11px; padding: 2px 0 2px 12px; border: 0; border-left: 2px solid var(--rule); border-radius: 0; background: none; box-shadow: none; font: inherit; line-height: 1.45; text-align: start; white-space: normal; color: var(--text-normal); cursor: pointer; }
 .lib-card-o b { display: block; font-weight: 600; }
 .lib-card-o span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; color: var(--text-muted); }

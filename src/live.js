@@ -784,6 +784,7 @@ function setUpLive(plugin) {
   }
   const here = (view) => { const lead = view.reader?.place?.kind === "bible" ? view.reader : view.leader(); return spotOf(lead?.place || plugin.data.last || HERE); };
   plugin.addCommand({ id: "old-writers", name: _t("Old writers on this verse"), callback: async () => { const view = await plugin.show(); return view.writers(here(view)); } });
+  plugin.addCommand({ id: "look-up", name: _t("Look up a word or a name"), callback: async () => (await plugin.show()).askWord(plugin.catalog.byId(669)) });
   plugin.addCommand({ id: "open-library", name: _t("Open the shelves"), callback: async () => (await plugin.show()).go({ kind: "library" }) });
 }
 Object.assign(LibraryView.prototype, {

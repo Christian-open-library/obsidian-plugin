@@ -209,7 +209,7 @@ Object.assign(LibraryView.prototype, {
       this.goRow("message-square-text", _t("A commentary beside it"), "", () => this.commentary(), { leaves: true }),
       compared().length > 1 && this.goRow("arrow-left-right", _t("Bibles side by side"), "", (mod) => this.go({ kind: "bible", ...strip(here), bibles: compared() }, { newTab: mod }), { leaves: true }),
       BIBLE.has("inter") && this.goRow("languages", _t("{0} word by word", origName(here.book)), "", (mod) => this.go({ kind: "bible", ...strip(here), bibles: ["inter"] }, { newTab: mod }), { leaves: true }),
-      words && this.goRow("case-sensitive", _t("Look in a Bible dictionary"), "", (mod) => (onTouch() ? this.askWord(words) : this.openBook(words, null, { newTab: mod })), { leaves: true }),
+      words && this.goRow("case-sensitive", _t("Look in a dictionary"), "", (mod) => (mod ? this.openBook(words, null, { newTab: mod }) : this.askWord(words)), { leaves: true }),
       this.goRow("plus", _t("Add books and files"), "", () => new OwnedModal(this.plugin, () => this.refreshStart()).open(), { leaves: true }),
     ], "lib-small");
     out.push(h("hr.lib-rule"));

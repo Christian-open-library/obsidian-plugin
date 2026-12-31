@@ -2,7 +2,7 @@
 // A word study also opens what the owner has on that word: a note about it, or its entry in a lexicon or dictionary kept
 // in the vault. They are looked for each time by their names, so a new one is used as soon as it is there.
 
-const HELP_NAME = /lexicon|strong'?s?\b|concordance|dictionar|glossar|\bvocab|word[ -]?stud|\bgreek\b|\bhebrew\b|\baramaic\b|\bbdag\b|\bbdb\b|thayer|gesenius|\bhalot\b|\btdnt\b|\btwot\b|\bvine'?s?\b|louw|encyclop|easton|hastings|\bisbe\b/i;
+const HELP_NAME = /lexicon|strong'?s?\b|concordance|dictionar|glossar|\bvocab|word[ -]?stud|\bgreek\b|\bhebrew\b|\baramaic\b|\bbdag\b|\bbdb\b|thayer|gesenius|\bhalot\b|\btdnt\b|\btwot\b|\bvine'?s?\b|louw|encyclop|easton|hastings|\bisbe\b|webster'?s?[ _-]*(?:18(?!33)|19)\d\d|webster'?s?[ _-]+(?:american|unabridged)|\bnoah[ _-]webster|\bdict\b/i;
 const HELP_FILE = /\.(?:md|markdown|txt|json|csv|tsv|xml)$/i;
 const bareGreek = (s) => String(s).normalize("NFD").replace(/[^\u0370-\u03ff\u05d0-\u05ea]/g, "").toLowerCase().replace(/ς/g, "σ");
 const inScript = (s) => String(s).match(/[\u0370-\u03ff\u1f00-\u1fff][\u0300-\u036f\u0370-\u03ff\u1f00-\u1fff]*|[\u05d0-\u05ea][\u0591-\u05ea]*/g) || [];
@@ -29,8 +29,8 @@ function helpEntries(path, raw) {
   }
   if (/\.(?:csv|tsv)$/i.test(path) || (/\.txt$/i.test(path) && (raw.slice(0, 4000).match(/^[^\t\n]+\t[^\t\n]+\t/gm) || []).length > 3)) {
     const rows = readCsv(raw); let head = rows[0] || [];
-    if (!head.some((x) => /def|mean|gloss|lemma|word|strong|entry/i.test(x)) || head.some((x) => strongIn(x))) head = null;
-    for (const r of head ? rows.slice(1) : rows) { if (head) row("", Object.fromEntries(head.map((k, i) => [k || `c${i}`, r[i] ?? ""]))); else { const i = r.findIndex((x) => strongIn(x)), w = r.find((x) => inScript(x).length), long = r.filter((x, k) => k !== i && x !== w); add([...(i >= 0 ? [strongIn(r[i])] : keysOf(r[0])), ...(w ? keysOf(w, "") : [])], w || r[0], long.map(textOf).join("\n")); } }
+    if (!head.some((x) => /def|mean|gloss|lemma|word|strong|entry/i.test(x)) || head.some((x) => x.length > 40 || strongIn(x))) head = null; // many have no names over their columns
+    for (const r of head ? rows.slice(1) : rows) { if (head) row("", Object.fromEntries(head.map((k, i) => [k || `c${i}`, r[i] ?? ""]))); else { const i = r.findIndex((x) => x.length < 20 && strongIn(x)), w = r.find((x) => x.length < 60 && inScript(x).length), long = r.filter((x, k) => k !== i && x !== w); add([...(i >= 0 ? [strongIn(r[i])] : keysOf(r[0])), ...(w ? keysOf(w, "") : [])], w || r[0], long.map(textOf).join("\n")); } }
     return out;
   }
   if (/\.xml$/i.test(path)) {

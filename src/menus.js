@@ -210,7 +210,7 @@ Object.assign(Copying.prototype, {
     if (file) await app.vault.append(file, `\n${x.out.note}\n`); else await app.vault.create(path, `${x.out.note}\n`);
     await app.workspace.openLinkText(path.replace(/\.md$/, ""), "", "split");
   },
-  lookUp(term) { return this.reader.view.go({ kind: "define", term }); },
+  lookUp(term, name) { return this.reader.view.go({ kind: "define", term, ...(name ? { name: true } : {}) }); },
 
   // ---- the rows at the left
 
@@ -218,9 +218,9 @@ Object.assign(Copying.prototype, {
     const add = OpenNote.file(), few = t.text.split(" ").length < 5;
     return { ic: "text-select", name: _t("Selection"), say: t.text, title: _t("Selection"), acts: () => (c ? [
       [_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyChosen("text", c)], [_t("Copy with {0}", t.name), "book-open", () => this.copyChosen("rich", c, true)], [_t("Copy as a quote for a note"), "quote", () => this.copyChosen("note", c, true)], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyChosen("add", c, true)], null,
-      t.ask, { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(t.text)]]
+      t.ask, { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]
       : [[_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyQuote("text", true)], [_t("Copy with its source"), "book-open", () => this.copyQuote("rich")], [_t("Copy as a quote for a note"), "quote", () => this.copyQuote("note")], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyQuote("add")], null,
-        t.ask, { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
+        t.ask, { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
   },
   passageRow(t) {
     const { view, opts } = this.reader, he = origName(t.ref.book), go = (k) => () => view.guide(k, t.ref);
@@ -249,13 +249,13 @@ Object.assign(Copying.prototype, {
       out.push({ ic: "book-type", in: true, name: x[0], say: `${x[1]}, ${x[2]}`, lang, under: `${x[1]}, “${x[2]}”`, acts: () => [study, entries, null, [_t("Copy the word"), "copy", copyIt(x[0])]] });
       if (parse) out.push({ ic: "at-sign", in: true, name: parse.replace(/^./, (x) => x.toUpperCase()), long: true, title: _t("Grammar"), under: form, acts: () => [{ words: parse }, null, [_t("{0} word by word", tongueName), "table-2", () => view.go({ kind: "bible", book: sec.book, chapter: sec.chapter, from: v, to: v, bibles: ["inter"] })], [_t("Exegesis guide"), "scan-search", () => view.guide("exegesis", { book: sec.book, chapter: sec.chapter, from: v || 1, to: v || 1 })], [_t("Copy it"), "copy", copyIt(`${form}: ${parse}`)]] });
       out.push({ ic: "hash", in: true, name: num, say: _t("Strong's number"), title: num, under: _t("Strong's number"), acts: () => [study, entries, [_t("Copy the number"), "copy", copyIt(num)]] });
-      if (x[3] === "name") out.push(null, { ic: "user-round", name: x[2].replace(/[[\]]/g, ""), say: _t("Name"), title: x[2], under: _t("Name"), acts: () => [[_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(x[2].replace(/[[\]]/g, "").replace(/\s*\(.*\)$/, ""))], [x[6] > 1 ? _t("Every mention: {0}", nf.format(x[6])) : _t("Its only mention"), "list", () => view.go({ kind: "word", id: f[2] })], this.askWith(async () => ({ what: _t("who or what “{0}” is in {1}", x[2], at), text: await this.plainVerses([{ lo: code(sec.book, sec.chapter, v || 1), hi: code(sec.book, sec.chapter, v || 1) }], this.version()) }))] });
+      if (x[3] === "name") out.push(null, { ic: "user-round", name: x[2].replace(/[[\]]/g, ""), say: _t("Name"), title: x[2], under: _t("Name"), acts: () => [[_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(x[2].replace(/[[\]]/g, "").replace(/\s*\(.*\)$/, ""), true)], [x[6] > 1 ? _t("Every mention: {0}", nf.format(x[6])) : _t("Its only mention"), "list", () => view.go({ kind: "word", id: f[2] })], this.askWith(async () => ({ what: _t("who or what “{0}” is in {1}", x[2], at), text: await this.plainVerses([{ lo: code(sec.book, sec.chapter, v || 1), hi: code(sec.book, sec.chapter, v || 1) }], this.version()) }))] });
     });
     return out;
   },
   printedRow(word, lang) {
     if (!word || word.length < 3) return null;
-    return { ic: "case-sensitive", name: word, say: _t("Word"), title: `“${word}”`, under: " ", lang, acts: () => [[_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(word)], [_t("Search the Bible for it"), "search", () => this.searchFor(word)], [_t("Copy the word"), "copy", () => putOnClipboard({ html: escHtml(word), text: word, note: word }, "rich", `“${word}”`)]] };
+    return { ic: "case-sensitive", name: word, say: _t("Word"), title: `“${word}”`, under: " ", lang, acts: () => [[_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(word)], [_t("Search the Bible for it"), "search", () => this.searchFor(word)], [_t("Copy the word"), "copy", () => putOnClipboard({ html: escHtml(word), text: word, note: word }, "rich", `“${word}”`)]] };
   },
   pageRow() {
     const { reader } = this, { view } = reader, b = reader.quoteFrom(), scan = leafOf(b?.scan) || inArchive(b?.scan);
@@ -321,9 +321,10 @@ Object.assign(Copying.prototype, {
     if (!t) return;
     const hide = () => { this.hideBar(); this.regain(); }, b = (text, run) => h("button.lib-btn", { type: "button", text, onclick: () => { hide(); Promise.resolve(run()).catch((err) => console.error("Library: bar", err)); } }), tool = (ic, label, run) => iconButton(ic, label, (e) => run(e));
     const inter = kind === "bible" && BIBLE.has("orig") ? tool("languages", _t("The {0} behind it", origName(t.ref.book)), async () => { hide(); const id = await this.barWord(t, c); return view.go(id ? { kind: "word", id } : { kind: "bible", ...t.ref, bibles: ["inter"] }); }) : "";
+    const few = !verses && t.text && t.text.split(" ").length < 4 && /[a-z]/i.test(t.text) ? tool("book-a", _t("Look it up in the dictionaries"), () => { hide(); return this.lookUp(t.text); }) : "";
     const more = (onTouch() ? (_, text, run) => h("button.lib-btn", { type: "button", text, onclick: run }) : tool)("ellipsis", _t("More"), (e) => { const r = e.currentTarget.getBoundingClientRect(); if (onTouch()) this.regain(); if (onTouch() && kind === "bible") this.wordMenu(c, r.left, r.bottom + 6); else if (kind === "bible") this.showMenu(c, [], null, r.left, r.bottom + 6); else this.openMenu([this.selectionRow(t), kind === "live" && this.pageRow()].filter(Boolean), null, r.left, r.bottom + 6); });
     this.barEl = h("div.lib-copybar", { role: "toolbar" },
-      h("div", null, b(_t("Copy"), t.copy), t.ask ? t.ask.ask.map(([text, run]) => b(text, run)) : "", b(c || kind !== "bible" ? _t("tool|Search") : _t("Passage guide"), c || kind !== "bible" ? t.search : () => view.guide("passage", t.ref)), inter, more),
+      h("div", null, b(_t("Copy"), t.copy), t.ask ? t.ask.ask.map(([text, run]) => b(text, run)) : "", b(c || kind !== "bible" ? _t("tool|Search") : _t("Passage guide"), c || kind !== "bible" ? t.search : () => view.guide("passage", t.ref)), few, inter, more),
       h("div", null, tool("notebook-pen", t.live ? _t("Save it to my notes") : _t("Write a note"), () => { hide(); return t.note(); }), h("i"), markButtons(t.mark, t.had(), hide, t.one)));
     this.barEl.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the words chosen
     const root = view.contentEl, box = root.getBoundingClientRect(), page = reader.pageEl.getBoundingClientRect(), rects = verses ? [...reader.pageEl.querySelectorAll(".lib-v.lib-sel, .lib-row.lib-sel")].flatMap((x) => [...x.getClientRects()]) : [...winNow().getSelection().getRangeAt(0).getClientRects()];
@@ -350,17 +351,21 @@ const putAdd = (copying, t) => copying.copyVerses("add", t.id, t.runs);
 Object.assign(Reader.prototype, {
   async showDefine(p, live) {
     this.pane.drawStrip();
-    this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), h("div.lib-doc-title", null, h("b", { text: `“${p.term}”` }), h("span", { text: _t("Bible dictionaries") }))));
+    this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), h("div.lib-doc-title", null, h("b", { text: `“${p.term}”` }), h("span", { text: _t("Dictionaries") }))));
     this.liveWait(_t("Looking it up…"));
     const asked = this.live.ask("define_term", { term: p.term.slice(0, 100), limit: 8 }).then((x) => ({ text: x.text }), (error) => ({ error }));
     // The reader's own dictionaries first: they are here, and need neither the internet nor a sign-in.
     const mine = await this.view.plugin.helps.named(p.term).catch((e) => { console.error("Library: own dictionaries", e); return []; });
+    const old = await this.lib.webster1828().find(p.term).catch((e) => { console.error("Library: Webster", e); return []; });
     if (!live()) return;
+    const look = (term) => this.go({ kind: "define", term }), webster = old.map((x) => websterEntry(x, p.term, look)), offer = () => websterOffer(this.view.plugin, () => { if (this.place?.kind === "define") this.go({ ...this.place }, { keep: true }); });
+    // A name is found first in the library's dictionaries: Webster's "job" is a piece of work.
+    const first = p.name ? [] : webster, last = p.name ? webster : [], here = mine.length + first.length;
     const part = h("div", null, h("p.lib-empty.lib-busy", { text: _t("Looking in the library’s dictionaries…") }));
-    if (mine.length) { this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), helpBox(mine, (path, at) => this.view.go({ kind: "doc", path, at })), part)); this.pageEl.scrollTop = 0; }
+    if (here) { this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), mine.length ? helpBox(mine, (path, at) => this.view.go({ kind: "doc", path, at })) : "", first, part, last)); this.pageEl.scrollTop = 0; }
     const { text, error } = await asked;
     if (!live()) return;
-    if (error) { const el = this.liveTrouble(error, () => this.go({ ...this.place }, { keep: true })); return void (mine.length ? part : this.pageEl).replaceChildren(el); }
+    if (error) { const el = this.liveTrouble(error, () => this.go({ ...this.place }, { keep: true })); if (!here && last.length) this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), part, last)); return void (here || last.length ? part : this.pageEl).replaceChildren(el, navigator.onLine === false ? "" : offer()); }
     const found = readEntries(text), rows = found.map((x) => {
       const body = h("div.lib-def", null, passageBody(x.text, true)), long = x.text.length > 1400;
       linkRefs(body, true);
@@ -368,8 +373,8 @@ Object.assign(Reader.prototype, {
       const more = long ? h("button.lib-more", { type: "button", text: _t("Show the whole entry"), onclick: () => { body.classList.remove("lib-def-cut"); more.remove(); } }) : "";
       return h("section", null, h("h3.lib-h", { text: x.head === p.term ? x.from : `${x.head} · ${x.from}` }), body, more, x.scan ? h("p", null, h("a", { href: x.scan, text: _t("Printed page") })) : "");
     });
-    if (mine.length) return void part.replaceWith(...(rows.length ? rows : [h("p.lib-empty", { text: _t("The library’s dictionaries have no entry for “{0}”.", p.term) })]));
-    this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), rows.length ? rows : h("p.lib-empty", { text: _t("The dictionaries have no entry for “{0}”.", p.term) })));
+    if (here) return void part.replaceWith(...(rows.length ? rows : [h("p.lib-empty", { text: _t("The library’s dictionaries have no entry for “{0}”.", p.term) })]), offer());
+    this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), rows.length || last.length ? rows : h("p.lib-empty", { text: _t("The dictionaries have no entry for “{0}”.", p.term) }), last, offer()));
     this.pageEl.scrollTop = 0;
   },
 });

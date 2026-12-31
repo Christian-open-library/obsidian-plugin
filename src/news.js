@@ -2,7 +2,10 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.8", () => [
+const NEWS = [["0.9.9", () => [
+  [_t("Webster's Dictionary of 1828"), _t("62,000 English words with the meanings they had then. Select a word and press the dictionary button. The first time you can add Webster's there ({0}). It is free and works without the internet.", megabytes(["dictionary"]))],
+  [_t("Dictionaries of your own"), _t("A dictionary file such as webster1828.csv is now found wherever it is in your vault.")],
+]], ["0.9.8", () => [
   [_t("Check boxes in your notes"), _t("When you tick a box in one of your notes here, it is now ticked in the note too.")],
   [_t("My highlights works both ways"), _t("Take a line out of the note \"My highlights\" and the highlight goes off the page. Change the color there and the page changes too. Undo brings it back.")],
   ...(onTouch() ? [] : [[_t("Drag into a note"), _t("Choose some words or verses and drag them into a note that is open beside the Library. They come with their source.")]]),

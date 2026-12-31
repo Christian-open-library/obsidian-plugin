@@ -187,7 +187,7 @@ const ES = {
   "{0} files. It updates by itself; rebuild it only if a search seems to miss something.": "{0} archivos. Se actualiza solo; reconstrúyelo únicamente si parece que a una búsqueda le falta algo.",
   "Rebuild": "Reconstruir",
   "Credits": "Créditos",
-  "Berean Standard Bible: in the public domain, berean.bible. The other Bibles but the Nueva Biblia Viva are in the public domain; in the United Kingdom the rights in the King James Version belong to the Crown. The BSB, King James, American Standard and Spanish texts come from eBible.org, the others from CrossWire. Greek and Hebrew texts and lexicons by Tyndale House, Cambridge, and STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted for this plugin. The links between the words of the Berean and Young's Bibles and the Greek and Hebrew from Clear Bible's Alignments (github.com/Clear-Bible/Alignments), CC BY 4.0, reworked for this plugin. Hebrew definitions from James Strong's dictionary (1890), as prepared by OpenScriptures (CC BY 4.0). Cross-references from openbible.info, CC BY. Spanish word meanings from the dictionaries of Biblical Greek and Hebrew © United Bible Societies (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, shortened and joined with the wording of the Reina-Valera of 1909 for this plugin, under the same license.": "Berean Standard Bible: de dominio público, berean.bible. Las otras Biblias, salvo la Nueva Biblia Viva, son de dominio público; en el Reino Unido los derechos de la King James Version pertenecen a la Corona. Los textos de la BSB, la King James, la American Standard y las dos Biblias en español vienen de eBible.org, y los demás de CrossWire. Textos y léxicos griegos y hebreos de Tyndale House, Cambridge, y STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, con otro formato para este complemento. Los enlaces entre las palabras de las Biblias Berean y Young y el griego y el hebreo vienen de Alignments, de Clear Bible (github.com/Clear-Bible/Alignments), CC BY 4.0, adaptados para este complemento. Definiciones hebreas del diccionario de James Strong (1890), preparadas por OpenScriptures (CC BY 4.0). Referencias cruzadas de openbible.info, CC BY. Los significados en español vienen de los diccionarios de griego y hebreo bíblicos © Sociedades Bíblicas Unidas (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, abreviados y unidos a las palabras de la Reina-Valera de 1909 para este complemento, bajo la misma licencia.",
+  "Berean Standard Bible: in the public domain, berean.bible. The other Bibles but the Nueva Biblia Viva are in the public domain; in the United Kingdom the rights in the King James Version belong to the Crown. The BSB, King James, American Standard and Spanish texts come from eBible.org, the others from CrossWire. Greek and Hebrew texts and lexicons by Tyndale House, Cambridge, and STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted for this plugin. The links between the words of the Berean and Young's Bibles and the Greek and Hebrew from Clear Bible's Alignments (github.com/Clear-Bible/Alignments), CC BY 4.0, reworked for this plugin. Hebrew definitions from James Strong's dictionary (1890), as prepared by OpenScriptures (CC BY 4.0). Cross-references from openbible.info, CC BY. Spanish word meanings from the dictionaries of Biblical Greek and Hebrew © United Bible Societies (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, shortened and joined with the wording of the Reina-Valera of 1909 for this plugin, under the same license. Webster's Dictionary: Noah Webster, An American Dictionary of the English Language (1828), typed by Akai Tsurugi (github.com/akaitsurugi/webster1828), CC BY-SA 4.0, corrected and completed from the printed book for this plugin, under the same license.": "Berean Standard Bible: de dominio público, berean.bible. Las otras Biblias, salvo la Nueva Biblia Viva, son de dominio público; en el Reino Unido los derechos de la King James Version pertenecen a la Corona. Los textos de la BSB, la King James, la American Standard y las dos Biblias en español vienen de eBible.org, y los demás de CrossWire. Textos y léxicos griegos y hebreos de Tyndale House, Cambridge, y STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, con otro formato para este complemento. Los enlaces entre las palabras de las Biblias Berean y Young y el griego y el hebreo vienen de Alignments, de Clear Bible (github.com/Clear-Bible/Alignments), CC BY 4.0, adaptados para este complemento. Definiciones hebreas del diccionario de James Strong (1890), preparadas por OpenScriptures (CC BY 4.0). Referencias cruzadas de openbible.info, CC BY. Los significados en español vienen de los diccionarios de griego y hebreo bíblicos © Sociedades Bíblicas Unidas (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, abreviados y unidos a las palabras de la Reina-Valera de 1909 para este complemento, bajo la misma licencia. El diccionario de Webster: Noah Webster, An American Dictionary of the English Language (1828), transcrito por Akai Tsurugi (github.com/akaitsurugi/webster1828), CC BY-SA 4.0, corregido y completado con el libro impreso para este complemento, bajo la misma licencia.",
   "Recent searches": "Búsquedas recientes",
   "Clear": "Borrar",
   "Recent searches cleared": "Se borraron las búsquedas recientes",
@@ -451,7 +451,7 @@ const ES = {
   "Read {0} in {1}.": "Para leer en {1}.",
   "Add books": "Añadir libros",
   "Opens here": "Se abren aquí",
-  "Old Christian books. They come from christianopenlibrary.org as you open them.": "Libros cristianos antiguos, casi todos en inglés. Vienen de christianopenlibrary.org cuando los abres.",
+  "Christian books. They come from christianopenlibrary.org as you open them.": "Libros cristianos, casi todos en inglés. Vienen de christianopenlibrary.org cuando los abres.",
   "Bibles": "Biblias",
   "{0} on this {1}. No internet needed.": "{0} en este {1}. No hace falta internet.",
   "{0} of your own in this vault. No internet needed.": "{0} en esta bóveda. No hace falta internet.",
@@ -825,7 +825,7 @@ const ES = {
   "A commentary beside it": "Un comentario al lado",
   "Bibles side by side": "Biblias lado a lado",
   "{0} word by word": "{0} palabra por palabra",
-  "Look in a Bible dictionary": "Buscar en un diccionario bíblico",
+  "Look in a dictionary": "Buscar en un diccionario",
   "Commentary on {0}": "Comentarios sobre {0}",
   "Reading your notes…": "Leyendo tus notas…",
   "Nothing on this chapter yet.": "Todavía no hay nada sobre este capítulo.",
@@ -1063,7 +1063,7 @@ const ES = {
   "Copy as a quote for a note": "Copiar como cita para una nota",
   "Add to “{0}”": "Añadir a «{0}»",
   "Search the Bible for these words": "Buscar estas palabras en la Biblia",
-  "Look it up in the library’s dictionaries": "Buscarlo en los diccionarios de la biblioteca",
+  "Look it up in the dictionaries": "Buscarlo en los diccionarios",
   "Copy with its source": "Copiar con su fuente",
   "Save it to my notes": "Guardarlo en mis notas",
   "Search this book for them": "Buscarlas en este libro",
@@ -1090,7 +1090,7 @@ const ES = {
   "a link": "un enlace",
   "See the printed page": "Ver la página impresa",
   "The {0} behind it": "El {0:l} original",
-  "Bible dictionaries": "Diccionarios bíblicos",
+  "Dictionaries": "Diccionarios",
   "Looking it up…": "Buscándolo…",
   "Looking in the library’s dictionaries…": "Buscando en los diccionarios de la biblioteca…",
   "The library’s dictionaries have no entry for “{0}”.": "Los diccionarios de la biblioteca no tienen ningún artículo sobre «{0}».",
@@ -1133,7 +1133,7 @@ const ES = {
   "Where it stands": "Dónde aparece",
   // tablet.js: tablets
   "A word or a name": "Una palabra o un nombre",
-  "Look in the Bible dictionaries": "Buscar en los diccionarios bíblicos",
+  "Look up a word or a name": "Buscar una palabra o un nombre",
   "Look it up": "Buscarlo",
   "Open Easton's Bible Dictionary": "Abrir el Easton's Bible Dictionary",
   "Text size": "Tamaño del texto",
@@ -1159,6 +1159,12 @@ const ES = {
   "This {0} needs a newer system for that: iOS 16.4 or later. Update it in its Settings": "Para eso, este {0} necesita un sistema más nuevo: iOS 16.4 o posterior. Actualízalo en Ajustes",
   "Check your internet connection": "Revisa tu conexión a internet",
   "the Greek and Hebrew": "el griego y el hebreo",
+  "Add it ({0})": "Añadirlo ({0})",
+  "Webster's Dictionary of 1828 has 62,000 more English words, with the meanings they had then. It is free and works without the internet.": "El diccionario de Webster de 1828 tiene 62.000 palabras inglesas más, con el significado que tenían entonces. Es gratis y funciona sin internet.",
+  "Webster's Dictionary": "el diccionario de Webster",
+  "Webster's Dictionary, 1828": "Diccionario de Webster, 1828 (en inglés)",
+  "Webster's Dictionary is ready.": "El diccionario de Webster está listo.",
+  "62,000 English words with the meanings they had then. It opens when you look a word up. Typed by Akai Tsurugi, with corrections from the printed book, CC BY-SA 4.0.": "62.000 palabras inglesas con el significado que tenían entonces. Se abre cuando buscas una palabra. Transcrito por Akai Tsurugi, con correcciones del libro impreso, CC BY-SA 4.0.",
   "Getting {0}…": "Descargando {0}…",
   "{0}{1} couldn't be added. {2}, then try again.": "No se pudo añadir: {0}{1}. {2} e inténtalo de nuevo.",
   "Adding the Greek and Hebrew": "Añadiendo el griego y el hebreo",
@@ -1306,6 +1312,10 @@ const ES = {
   "Puts a free Bible in your vault with a note for each chapter. You can link to it and search it like any other note.": "Pone una Biblia gratuita en tu bóveda, con una nota para cada capítulo. Puedes enlazarla y buscar en ella como en cualquier otra nota.",
   "Choose a Bible": "Elegir una Biblia",
   "What you highlight in the Library is kept here too. You can write in this note, and what you write stays. Take a line out, or change its color, and the page follows.\n": "Lo que resaltas en Biblioteca también se guarda aquí. Puedes escribir en esta nota, y lo que escribas se queda. Si quitas una línea o cambias su color, la página también cambia.\n",
+  "Webster's Dictionary of 1828": "El diccionario de Webster de 1828",
+  "62,000 English words with the meanings they had then. Select a word and press the dictionary button. The first time you can add Webster's there ({0}). It is free and works without the internet.": "62.000 palabras inglesas con el significado que tenían entonces. Selecciona una palabra y pulsa el botón del diccionario. La primera vez puedes añadir el de Webster allí mismo ({0}). Es gratis y funciona sin internet.",
+  "Dictionaries of your own": "Tus propios diccionarios",
+  "A dictionary file such as webster1828.csv is now found wherever it is in your vault.": "Un archivo de diccionario, como webster1828.csv, ahora se encuentra esté donde esté en tu bóveda.",
   "Check boxes in your notes": "Casillas en tus notas",
   "When you tick a box in one of your notes here, it is now ticked in the note too.": "Cuando marcas aquí una casilla de una de tus notas, ahora también queda marcada en la nota.",
   "My highlights works both ways": "Mis resaltados funciona en los dos sentidos",
@@ -1353,7 +1363,7 @@ const EDITION = {
     { id: "other", label: _t("Other notes"), short: _t("edition|Other"), folders: [""] }, // "" is a note in no folder
   ],
   packs: "https://github.com/Christian-open-library/obsidian-plugin/releases/download/bibles", // where Bibles are added from
-  credits: _t("Berean Standard Bible: in the public domain, berean.bible. The other Bibles but the Nueva Biblia Viva are in the public domain; in the United Kingdom the rights in the King James Version belong to the Crown. The BSB, King James, American Standard and Spanish texts come from eBible.org, the others from CrossWire. Greek and Hebrew texts and lexicons by Tyndale House, Cambridge, and STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted for this plugin. The links between the words of the Berean and Young's Bibles and the Greek and Hebrew from Clear Bible's Alignments (github.com/Clear-Bible/Alignments), CC BY 4.0, reworked for this plugin. Hebrew definitions from James Strong's dictionary (1890), as prepared by OpenScriptures (CC BY 4.0). Cross-references from openbible.info, CC BY. Spanish word meanings from the dictionaries of Biblical Greek and Hebrew © United Bible Societies (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, shortened and joined with the wording of the Reina-Valera of 1909 for this plugin, under the same license."),
+  credits: _t("Berean Standard Bible: in the public domain, berean.bible. The other Bibles but the Nueva Biblia Viva are in the public domain; in the United Kingdom the rights in the King James Version belong to the Crown. The BSB, King James, American Standard and Spanish texts come from eBible.org, the others from CrossWire. Greek and Hebrew texts and lexicons by Tyndale House, Cambridge, and STEPBible.org (github.com/STEPBible/STEPBible-Data), CC BY 4.0, reformatted for this plugin. The links between the words of the Berean and Young's Bibles and the Greek and Hebrew from Clear Bible's Alignments (github.com/Clear-Bible/Alignments), CC BY 4.0, reworked for this plugin. Hebrew definitions from James Strong's dictionary (1890), as prepared by OpenScriptures (CC BY 4.0). Cross-references from openbible.info, CC BY. Spanish word meanings from the dictionaries of Biblical Greek and Hebrew © United Bible Societies (github.com/ubsicap/ubs-open-license), CC BY-SA 4.0, shortened and joined with the wording of the Reina-Valera of 1909 for this plugin, under the same license. Webster's Dictionary: Noah Webster, An American Dictionary of the English Language (1828), typed by Akai Tsurugi (github.com/akaitsurugi/webster1828), CC BY-SA 4.0, corrected and completed from the printed book for this plugin, under the same license."),
   meaning: false, // searching by meaning, through Miyo: off until someone who has it turns it on
   setup: true, // the setup guide opens by itself the first time
   parts: [],
@@ -1374,6 +1384,7 @@ const PACKS = {
   "ylt": { "size": 1796361, "sha": "81963da0c14111131470d0bc03d5716a396711a3d33df2f5223ea1d235642060" },
   "study": { "size": 6607362, "sha": "e822e5f9334cccd59b4012159c5498a48730af9abdbebcaecc5de9d68cdce33b" },
   "spanish": { "size": 2239587, "sha": "ac07ff5de03d7fa323448c0b843b57ffc327e4d46c8ad611409e4720526b3d9c" },
+  "dictionary": { "size": 5046648, "sha": "770a4b3d8965f40d7398383bfd21306de8d9cd9fb8ece36946c60e96f9681e03" },
   "photo": { "size": 19527900, "sha": "e7e1a8a6b6b7a2ccadb0489f05bd1a1578b8d75f71138bfaa82c52ddd5155e6b" }
 };
 // Library: Scripture with its Greek and Hebrew, translations side by side, and one search over the notes and books of the
@@ -4915,7 +4926,7 @@ class LibraryPlugin extends Plugin {
     const there = async (name) => (await this.app.vault.adapter.exists(this.lib.asset(name)).catch(() => false)), gone = [];
     const bibles = new Set();
     for (const b of ALL_BIBLES) if (!b.orig && b !== HOME && (await there(`bibles/${b.id}.json`))) bibles.add(b.id);
-    const study = await there("words/lexicon.json"); this.lib.spanishHere = await there("spanish/lexicon.json");
+    const study = await there("words/lexicon.json"); this.lib.spanishHere = await there("spanish/lexicon.json"); this.lib.websterHere = await there("dictionary/names.json");
     // Someone's own Bibles stand before the Greek and Hebrew.
     for (let i = ALL_BIBLES.length - 1; i >= 0; i--) if (ALL_BIBLES[i].own) ALL_BIBLES.splice(i, 1);
     const mine = []; for (const x of this.data.myBibles || []) if (await there(`bibles/${x.id}.json`)) mine.push({ id: x.id, name: x.name, tag: x.tag, own: true, lang: x.lang || "" });
@@ -5212,7 +5223,7 @@ Object.assign(LibraryView.prototype, {
       this.goRow("message-square-text", _t("A commentary beside it"), "", () => this.commentary(), { leaves: true }),
       compared().length > 1 && this.goRow("arrow-left-right", _t("Bibles side by side"), "", (mod) => this.go({ kind: "bible", ...strip(here), bibles: compared() }, { newTab: mod }), { leaves: true }),
       BIBLE.has("inter") && this.goRow("languages", _t("{0} word by word", origName(here.book)), "", (mod) => this.go({ kind: "bible", ...strip(here), bibles: ["inter"] }, { newTab: mod }), { leaves: true }),
-      words && this.goRow("case-sensitive", _t("Look in a Bible dictionary"), "", (mod) => (onTouch() ? this.askWord(words) : this.openBook(words, null, { newTab: mod })), { leaves: true }),
+      words && this.goRow("case-sensitive", _t("Look in a dictionary"), "", (mod) => (mod ? this.openBook(words, null, { newTab: mod }) : this.askWord(words)), { leaves: true }),
       this.goRow("plus", _t("Add books and files"), "", () => new OwnedModal(this.plugin, () => this.refreshStart()).open(), { leaves: true }),
     ], "lib-small");
     out.push(h("hr.lib-rule"));
@@ -6563,6 +6574,7 @@ function setUpLive(plugin) {
   }
   const here = (view) => { const lead = view.reader?.place?.kind === "bible" ? view.reader : view.leader(); return spotOf(lead?.place || plugin.data.last || HERE); };
   plugin.addCommand({ id: "old-writers", name: _t("Old writers on this verse"), callback: async () => { const view = await plugin.show(); return view.writers(here(view)); } });
+  plugin.addCommand({ id: "look-up", name: _t("Look up a word or a name"), callback: async () => (await plugin.show()).askWord(plugin.catalog.byId(669)) });
   plugin.addCommand({ id: "open-library", name: _t("Open the shelves"), callback: async () => (await plugin.show()).go({ kind: "library" }) });
 }
 Object.assign(LibraryView.prototype, {
@@ -8320,7 +8332,7 @@ Object.assign(Reader.prototype, {
       if (!at && !q.length) {
         const bibles = BIBLES.filter((b) => !["orig", "inter"].includes(b.id)).length, to = (x) => () => { at = x; draw(); this.pageEl.scrollTop = 0; }, others = places.filter((x) => x !== IN_VAULT);
         rows.push(h("h3.lib-h", { text: _t("Opens here") }),
-          spot("landmark", "Christian Open Library", _t("Old Christian books. They come from christianopenlibrary.org as you open them."), () => this.view.go({ kind: "library" })),
+          spot("landmark", "Christian Open Library", _t("Christian books. They come from christianopenlibrary.org as you open them."), () => this.view.go({ kind: "library" })),
           spot("book-open", bibles === 1 ? _t("Bible") : _t("Bibles"), _t("{0} on this {1}. No internet needed.", plural(bibles, _t("plural|Bible")), device()), () => this.view.go({ kind: "bible", ...strip(last || { book: 42, chapter: 1, from: 0, to: 0 }) })),
           count(IN_VAULT) ? spot("library", IN_VAULT, _t("{0} of your own in this vault. No internet needed.", plural(count(IN_VAULT), _t("plural|book"))), to(IN_VAULT)) : "");
         if (others.length) rows.push(h("h3.lib-h", { text: _t("Yours, somewhere else") }), ...others.map((x) => spot(picture(x), x, does(x, count(x)), to(x))));
@@ -9564,7 +9576,7 @@ Object.assign(Copying.prototype, {
     if (file) await app.vault.append(file, `\n${x.out.note}\n`); else await app.vault.create(path, `${x.out.note}\n`);
     await app.workspace.openLinkText(path.replace(/\.md$/, ""), "", "split");
   },
-  lookUp(term) { return this.reader.view.go({ kind: "define", term }); },
+  lookUp(term, name) { return this.reader.view.go({ kind: "define", term, ...(name ? { name: true } : {}) }); },
 
   // ---- the rows at the left
 
@@ -9572,9 +9584,9 @@ Object.assign(Copying.prototype, {
     const add = OpenNote.file(), few = t.text.split(" ").length < 5;
     return { ic: "text-select", name: _t("Selection"), say: t.text, title: _t("Selection"), acts: () => (c ? [
       [_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyChosen("text", c)], [_t("Copy with {0}", t.name), "book-open", () => this.copyChosen("rich", c, true)], [_t("Copy as a quote for a note"), "quote", () => this.copyChosen("note", c, true)], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyChosen("add", c, true)], null,
-      t.ask, { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(t.text)]]
+      t.ask, { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]
       : [[_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyQuote("text", true)], [_t("Copy with its source"), "book-open", () => this.copyQuote("rich")], [_t("Copy as a quote for a note"), "quote", () => this.copyQuote("note")], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyQuote("add")], null,
-        t.ask, { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
+        t.ask, { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
   },
   passageRow(t) {
     const { view, opts } = this.reader, he = origName(t.ref.book), go = (k) => () => view.guide(k, t.ref);
@@ -9603,13 +9615,13 @@ Object.assign(Copying.prototype, {
       out.push({ ic: "book-type", in: true, name: x[0], say: `${x[1]}, ${x[2]}`, lang, under: `${x[1]}, “${x[2]}”`, acts: () => [study, entries, null, [_t("Copy the word"), "copy", copyIt(x[0])]] });
       if (parse) out.push({ ic: "at-sign", in: true, name: parse.replace(/^./, (x) => x.toUpperCase()), long: true, title: _t("Grammar"), under: form, acts: () => [{ words: parse }, null, [_t("{0} word by word", tongueName), "table-2", () => view.go({ kind: "bible", book: sec.book, chapter: sec.chapter, from: v, to: v, bibles: ["inter"] })], [_t("Exegesis guide"), "scan-search", () => view.guide("exegesis", { book: sec.book, chapter: sec.chapter, from: v || 1, to: v || 1 })], [_t("Copy it"), "copy", copyIt(`${form}: ${parse}`)]] });
       out.push({ ic: "hash", in: true, name: num, say: _t("Strong's number"), title: num, under: _t("Strong's number"), acts: () => [study, entries, [_t("Copy the number"), "copy", copyIt(num)]] });
-      if (x[3] === "name") out.push(null, { ic: "user-round", name: x[2].replace(/[[\]]/g, ""), say: _t("Name"), title: x[2], under: _t("Name"), acts: () => [[_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(x[2].replace(/[[\]]/g, "").replace(/\s*\(.*\)$/, ""))], [x[6] > 1 ? _t("Every mention: {0}", nf.format(x[6])) : _t("Its only mention"), "list", () => view.go({ kind: "word", id: f[2] })], this.askWith(async () => ({ what: _t("who or what “{0}” is in {1}", x[2], at), text: await this.plainVerses([{ lo: code(sec.book, sec.chapter, v || 1), hi: code(sec.book, sec.chapter, v || 1) }], this.version()) }))] });
+      if (x[3] === "name") out.push(null, { ic: "user-round", name: x[2].replace(/[[\]]/g, ""), say: _t("Name"), title: x[2], under: _t("Name"), acts: () => [[_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(x[2].replace(/[[\]]/g, "").replace(/\s*\(.*\)$/, ""), true)], [x[6] > 1 ? _t("Every mention: {0}", nf.format(x[6])) : _t("Its only mention"), "list", () => view.go({ kind: "word", id: f[2] })], this.askWith(async () => ({ what: _t("who or what “{0}” is in {1}", x[2], at), text: await this.plainVerses([{ lo: code(sec.book, sec.chapter, v || 1), hi: code(sec.book, sec.chapter, v || 1) }], this.version()) }))] });
     });
     return out;
   },
   printedRow(word, lang) {
     if (!word || word.length < 3) return null;
-    return { ic: "case-sensitive", name: word, say: _t("Word"), title: `“${word}”`, under: " ", lang, acts: () => [[_t("Look it up in the library’s dictionaries"), "book-a", () => this.lookUp(word)], [_t("Search the Bible for it"), "search", () => this.searchFor(word)], [_t("Copy the word"), "copy", () => putOnClipboard({ html: escHtml(word), text: word, note: word }, "rich", `“${word}”`)]] };
+    return { ic: "case-sensitive", name: word, say: _t("Word"), title: `“${word}”`, under: " ", lang, acts: () => [[_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(word)], [_t("Search the Bible for it"), "search", () => this.searchFor(word)], [_t("Copy the word"), "copy", () => putOnClipboard({ html: escHtml(word), text: word, note: word }, "rich", `“${word}”`)]] };
   },
   pageRow() {
     const { reader } = this, { view } = reader, b = reader.quoteFrom(), scan = leafOf(b?.scan) || inArchive(b?.scan);
@@ -9675,9 +9687,10 @@ Object.assign(Copying.prototype, {
     if (!t) return;
     const hide = () => { this.hideBar(); this.regain(); }, b = (text, run) => h("button.lib-btn", { type: "button", text, onclick: () => { hide(); Promise.resolve(run()).catch((err) => console.error("Library: bar", err)); } }), tool = (ic, label, run) => iconButton(ic, label, (e) => run(e));
     const inter = kind === "bible" && BIBLE.has("orig") ? tool("languages", _t("The {0} behind it", origName(t.ref.book)), async () => { hide(); const id = await this.barWord(t, c); return view.go(id ? { kind: "word", id } : { kind: "bible", ...t.ref, bibles: ["inter"] }); }) : "";
+    const few = !verses && t.text && t.text.split(" ").length < 4 && /[a-z]/i.test(t.text) ? tool("book-a", _t("Look it up in the dictionaries"), () => { hide(); return this.lookUp(t.text); }) : "";
     const more = (onTouch() ? (_, text, run) => h("button.lib-btn", { type: "button", text, onclick: run }) : tool)("ellipsis", _t("More"), (e) => { const r = e.currentTarget.getBoundingClientRect(); if (onTouch()) this.regain(); if (onTouch() && kind === "bible") this.wordMenu(c, r.left, r.bottom + 6); else if (kind === "bible") this.showMenu(c, [], null, r.left, r.bottom + 6); else this.openMenu([this.selectionRow(t), kind === "live" && this.pageRow()].filter(Boolean), null, r.left, r.bottom + 6); });
     this.barEl = h("div.lib-copybar", { role: "toolbar" },
-      h("div", null, b(_t("Copy"), t.copy), t.ask ? t.ask.ask.map(([text, run]) => b(text, run)) : "", b(c || kind !== "bible" ? _t("tool|Search") : _t("Passage guide"), c || kind !== "bible" ? t.search : () => view.guide("passage", t.ref)), inter, more),
+      h("div", null, b(_t("Copy"), t.copy), t.ask ? t.ask.ask.map(([text, run]) => b(text, run)) : "", b(c || kind !== "bible" ? _t("tool|Search") : _t("Passage guide"), c || kind !== "bible" ? t.search : () => view.guide("passage", t.ref)), few, inter, more),
       h("div", null, tool("notebook-pen", t.live ? _t("Save it to my notes") : _t("Write a note"), () => { hide(); return t.note(); }), h("i"), markButtons(t.mark, t.had(), hide, t.one)));
     this.barEl.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the words chosen
     const root = view.contentEl, box = root.getBoundingClientRect(), page = reader.pageEl.getBoundingClientRect(), rects = verses ? [...reader.pageEl.querySelectorAll(".lib-v.lib-sel, .lib-row.lib-sel")].flatMap((x) => [...x.getClientRects()]) : [...winNow().getSelection().getRangeAt(0).getClientRects()];
@@ -9704,17 +9717,21 @@ const putAdd = (copying, t) => copying.copyVerses("add", t.id, t.runs);
 Object.assign(Reader.prototype, {
   async showDefine(p, live) {
     this.pane.drawStrip();
-    this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), h("div.lib-doc-title", null, h("b", { text: `“${p.term}”` }), h("span", { text: _t("Bible dictionaries") }))));
+    this.barEl.replaceChildren(h("div.lib-bar1", null, this.nav(), h("div.lib-doc-title", null, h("b", { text: `“${p.term}”` }), h("span", { text: _t("Dictionaries") }))));
     this.liveWait(_t("Looking it up…"));
     const asked = this.live.ask("define_term", { term: p.term.slice(0, 100), limit: 8 }).then((x) => ({ text: x.text }), (error) => ({ error }));
     // The reader's own dictionaries first: they are here, and need neither the internet nor a sign-in.
     const mine = await this.view.plugin.helps.named(p.term).catch((e) => { console.error("Library: own dictionaries", e); return []; });
+    const old = await this.lib.webster1828().find(p.term).catch((e) => { console.error("Library: Webster", e); return []; });
     if (!live()) return;
+    const look = (term) => this.go({ kind: "define", term }), webster = old.map((x) => websterEntry(x, p.term, look)), offer = () => websterOffer(this.view.plugin, () => { if (this.place?.kind === "define") this.go({ ...this.place }, { keep: true }); });
+    // A name is found first in the library's dictionaries: Webster's "job" is a piece of work.
+    const first = p.name ? [] : webster, last = p.name ? webster : [], here = mine.length + first.length;
     const part = h("div", null, h("p.lib-empty.lib-busy", { text: _t("Looking in the library’s dictionaries…") }));
-    if (mine.length) { this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), helpBox(mine, (path, at) => this.view.go({ kind: "doc", path, at })), part)); this.pageEl.scrollTop = 0; }
+    if (here) { this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), mine.length ? helpBox(mine, (path, at) => this.view.go({ kind: "doc", path, at })) : "", first, part, last)); this.pageEl.scrollTop = 0; }
     const { text, error } = await asked;
     if (!live()) return;
-    if (error) { const el = this.liveTrouble(error, () => this.go({ ...this.place }, { keep: true })); return void (mine.length ? part : this.pageEl).replaceChildren(el); }
+    if (error) { const el = this.liveTrouble(error, () => this.go({ ...this.place }, { keep: true })); if (!here && last.length) this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), part, last)); return void (here || last.length ? part : this.pageEl).replaceChildren(el, navigator.onLine === false ? "" : offer()); }
     const found = readEntries(text), rows = found.map((x) => {
       const body = h("div.lib-def", null, passageBody(x.text, true)), long = x.text.length > 1400;
       linkRefs(body, true);
@@ -9722,8 +9739,8 @@ Object.assign(Reader.prototype, {
       const more = long ? h("button.lib-more", { type: "button", text: _t("Show the whole entry"), onclick: () => { body.classList.remove("lib-def-cut"); more.remove(); } }) : "";
       return h("section", null, h("h3.lib-h", { text: x.head === p.term ? x.from : `${x.head} · ${x.from}` }), body, more, x.scan ? h("p", null, h("a", { href: x.scan, text: _t("Printed page") })) : "");
     });
-    if (mine.length) return void part.replaceWith(...(rows.length ? rows : [h("p.lib-empty", { text: _t("The library’s dictionaries have no entry for “{0}”.", p.term) })]));
-    this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), rows.length ? rows : h("p.lib-empty", { text: _t("The dictionaries have no entry for “{0}”.", p.term) })));
+    if (here) return void part.replaceWith(...(rows.length ? rows : [h("p.lib-empty", { text: _t("The library’s dictionaries have no entry for “{0}”.", p.term) })]), offer());
+    this.pageEl.replaceChildren(h("article.lib-word.lib-define", null, h("h2", { text: p.term }), rows.length || last.length ? rows : h("p.lib-empty", { text: _t("The dictionaries have no entry for “{0}”.", p.term) }), last, offer()));
     this.pageEl.scrollTop = 0;
   },
 });
@@ -10471,7 +10488,7 @@ const TIGHT = 900, PAGE_LEAST = 290;
       const look = () => { const term = box.value.trim(); if (!term) return box.focus(); m.close(); this.go({ kind: "define", term }); };
       box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); look(); } });
       m.contentEl.classList.add("lib-root", "lib-copy");
-      m.contentEl.append(h("h2", { text: _t("Look in the Bible dictionaries") }), box, h("div.lib-ask-acts", null, h("button.lib-btn.lib-main", { type: "button", text: _t("Look it up"), onclick: look }), h("button.lib-more", { type: "button", text: _t("Open Easton's Bible Dictionary"), onclick: () => { m.close(); this.openBook(book, null, {}); } })));
+      m.contentEl.append(h("h2", { text: _t("Look up a word or a name") }), box, h("div.lib-ask-acts", null, h("button.lib-btn.lib-main", { type: "button", text: _t("Look it up"), onclick: look }), book && h("button.lib-more", { type: "button", text: _t("Open Easton's Bible Dictionary"), onclick: () => { m.close(); this.openBook(book, null, {}); } })));
       m.open(); box.focus();
     },
   });
@@ -10621,7 +10638,7 @@ const FREE = [
 ];
 // Asked for by its license, CC BY-SA 4.0.
 const NBV_CREDIT = _t("Biblica® Open Nueva Biblia Viva™, Copyright © 2006, 2008 by Biblica, Inc., CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). “Biblica” is a trademark registered in the United States Patent and Trademark Office by Biblica, Inc. Used with permission. The original Work by its copyright holders is available for free at www.biblica.com and open.bible. Put into this plugin's own file format, under the same license, which Biblica has not endorsed: the words are unchanged, the tables in Numbers are set as lines and small capitals as capitals.");
-const PACK_FILE = /^(?:(?:bibles|layout|links)\/[a-z]+\.json|(?:words|spanish)\/(?:\d\d|lexicon)\.json|xrefs\.json|photo\/(?:det\.ort|rec\.ort|chars\.txt))$/;
+const PACK_FILE = /^(?:(?:bibles|layout|links)\/[a-z]+\.json|(?:words|spanish)\/(?:\d\d|lexicon)\.json|xrefs\.json|dictionary\/(?:[a-z]|names)\.json|photo\/(?:det\.ort|rec\.ort|chars\.txt))$/;
 const megabytes = (ids) => `${(ids.reduce((n, id) => n + (PACKS[id]?.size || 0), 0) / 1e6).toFixed(1)} MB`;
 
 Object.assign(Library.prototype, {
@@ -10638,7 +10655,7 @@ Object.assign(Library.prototype, {
     const sum = [...new Uint8Array(await crypto.subtle.digest("SHA-256", arrayBuffer))].map((x) => x.toString(16).padStart(2, "0")).join("");
     if (sum !== want.sha) throw wrong("file", _t("the download isn't the file it should be"));
     // The file that says a pack is here is written last, so one that was cut off is fetched again.
-    const last = (f) => /^(?:bibles\/|photo\/chars|(?:words|spanish)\/lexicon)/.test(f.name), files = await openZip(new Uint8Array(arrayBuffer), PACK_FILE);
+    const last = (f) => /^(?:bibles\/|photo\/chars|(?:words|spanish)\/lexicon|dictionary\/names)/.test(f.name), files = await openZip(new Uint8Array(arrayBuffer), PACK_FILE);
     // Earlier versions kept the photo reader's programs here. They come with the plugin now.
     if (id === "photo") for (const f of ["ort.wasm", "heif.wasm", "det.onnx", "rec.onnx"]) if (await adapter.exists(`${dir}/photo/${f}`)) await adapter.remove(`${dir}/photo/${f}`).catch(() => {});
     try { for (const f of files.sort((a, b) => last(a) - last(b))) {
@@ -10648,12 +10665,17 @@ Object.assign(Library.prototype, {
       else await adapter.write(`${dir}/${f.name}`, new TextDecoder().decode(f.data));
     } } catch (e) { console.error("Library: pack not written", id, e); throw wrong("disk", _t("the download couldn't be kept")); }
     (this.plugin.data.packs ??= {})[id] = want.sha.slice(0, 12); this.plugin.keep?.(); // which edition of it is here
-    this.bibles.delete(id); this._set?.delete(id); this._links?.delete(id); this._prime = null; this._xrefs = null; this._lex = null; this._words = null; this.lemmas = null;
+    this.bibles.delete(id); this._set?.delete(id); this._links?.delete(id); this._prime = null; this._xrefs = null; this._lex = null; this._words = null; this.lemmas = null; this._webster = null;
     await this.plugin.findBibles();
   },
-  async dropPack(id) { const { adapter } = this.app.vault; await adapter.remove(this.asset(`bibles/${id}.json`)); for (const d of ["layout", "links"]) if (await adapter.exists(this.asset(`${d}/${id}.json`))) await adapter.remove(this.asset(`${d}/${id}.json`)); this.bibles.delete(id); this._set?.delete(id); this._links?.delete(id); await this.plugin.findBibles(); },
-  has(id) { return id === "study" ? BIBLE.has("orig") : id === "spanish" ? !!this.spanishHere : BIBLE.has(id) || (HOME.file === id && !this.plugin.bare); },
+  async dropPack(id) {
+    const { adapter } = this.app.vault;
+    if (id === "dictionary") { for (const c of ["names", ..."abcdefghijklmnopqrstuvwxyz"]) if (await adapter.exists(this.asset(`dictionary/${c}.json`))) await adapter.remove(this.asset(`dictionary/${c}.json`)); await adapter.rmdir?.(this.asset("dictionary"), false).catch(() => {}); return this.plugin.findBibles(); }
+    await adapter.remove(this.asset(`bibles/${id}.json`)); for (const d of ["layout", "links"]) if (await adapter.exists(this.asset(`${d}/${id}.json`))) await adapter.remove(this.asset(`${d}/${id}.json`)); this.bibles.delete(id); this._set?.delete(id); this._links?.delete(id); await this.plugin.findBibles();
+  },
+  has(id) { return id === "study" ? BIBLE.has("orig") : id === "spanish" ? !!this.spanishHere : id === "dictionary" ? !!this.websterHere : BIBLE.has(id) || (HOME.file === id && !this.plugin.bare); },
   toAdd() { return FREE.filter(([id]) => PACKS[id] && !this.has(id)); },
+  webster1828() { return (this._webster ??= new Webster(this)); },
   // Passages that go with a verse, the best first, voted on by readers of openbible.info.
   async crossRefs(b, c, v) {
     this._xrefs ??= this.app.vault.adapter.read(this.asset("xrefs.json")).then(JSON.parse).catch(() => []);
@@ -10667,7 +10689,7 @@ const whyNot = (e) => ({ file: _t("The file on the internet isn't the one this v
 // Gets what was asked for, and says so. True when it is here.
 async function getPacks(plugin, ids, say = (t) => new Notice(t)) {
   for (const id of ids) {
-    const name = FREE.find((x) => x[0] === id)?.[1] || _t("the Greek and Hebrew");
+    const name = FREE.find((x) => x[0] === id)?.[1] || (id === "dictionary" ? _t("Webster's Dictionary") : _t("the Greek and Hebrew"));
     say(_t("Getting {0}…", name));
     try { await plugin.lib.addPack(id); } catch (e) { console.error("Library: download", id, e); say(_t("{0}{1} couldn't be added. {2}, then try again.", name[0].toUpperCase(), name.slice(1), whyNot(e))); return false; }
   }
@@ -10695,6 +10717,9 @@ function bibleSettings(el, tab) {
   }
   const study = studyPacks(lib);
   if (study.length) new Setting(el).setName(_t("Greek and Hebrew")).setDesc(study[0] === "study" ? _t("The original text word by word, with meanings and cross-references.") : _t("What the words mean, in Spanish.")).addButton((b) => b.setButtonText(_t("Add ({0})", megabytes(study))).onClick(async () => { b.setDisabled(true); await getPacks(plugin, study); tab.display(); }));
+  if (!PACKS.dictionary) return;
+  const here = lib.has("dictionary");
+  new Setting(el).setName(WEBSTER).setDesc(_t("62,000 English words with the meanings they had then. It opens when you look a word up. Typed by Akai Tsurugi, with corrections from the printed book, CC BY-SA 4.0.")).addButton((b) => b.setButtonText(here ? _t("Remove") : _t("Add ({0})", megabytes(["dictionary"]))).onClick(async () => { b.setDisabled(true); if (here) await lib.dropPack("dictionary"); else if (await getPacks(plugin, ["dictionary"])) new Notice(_t("Webster's Dictionary is ready.")); tab.display(); }));
 }
 
 Object.assign(module.exports.test, { getStudy });
@@ -12056,7 +12081,7 @@ Object.assign(module.exports.test, { chapterFromAnswer, ServiceBible, ServiceMod
 // A word study also opens what the owner has on that word: a note about it, or its entry in a lexicon or dictionary kept
 // in the vault. They are looked for each time by their names, so a new one is used as soon as it is there.
 
-const HELP_NAME = /lexicon|strong'?s?\b|concordance|dictionar|glossar|\bvocab|word[ -]?stud|\bgreek\b|\bhebrew\b|\baramaic\b|\bbdag\b|\bbdb\b|thayer|gesenius|\bhalot\b|\btdnt\b|\btwot\b|\bvine'?s?\b|louw|encyclop|easton|hastings|\bisbe\b/i;
+const HELP_NAME = /lexicon|strong'?s?\b|concordance|dictionar|glossar|\bvocab|word[ -]?stud|\bgreek\b|\bhebrew\b|\baramaic\b|\bbdag\b|\bbdb\b|thayer|gesenius|\bhalot\b|\btdnt\b|\btwot\b|\bvine'?s?\b|louw|encyclop|easton|hastings|\bisbe\b|webster'?s?[ _-]*(?:18(?!33)|19)\d\d|webster'?s?[ _-]+(?:american|unabridged)|\bnoah[ _-]webster|\bdict\b/i;
 const HELP_FILE = /\.(?:md|markdown|txt|json|csv|tsv|xml)$/i;
 const bareGreek = (s) => String(s).normalize("NFD").replace(/[^\u0370-\u03ff\u05d0-\u05ea]/g, "").toLowerCase().replace(/ς/g, "σ");
 const inScript = (s) => String(s).match(/[\u0370-\u03ff\u1f00-\u1fff][\u0300-\u036f\u0370-\u03ff\u1f00-\u1fff]*|[\u05d0-\u05ea][\u0591-\u05ea]*/g) || [];
@@ -12083,8 +12108,8 @@ function helpEntries(path, raw) {
   }
   if (/\.(?:csv|tsv)$/i.test(path) || (/\.txt$/i.test(path) && (raw.slice(0, 4000).match(/^[^\t\n]+\t[^\t\n]+\t/gm) || []).length > 3)) {
     const rows = readCsv(raw); let head = rows[0] || [];
-    if (!head.some((x) => /def|mean|gloss|lemma|word|strong|entry/i.test(x)) || head.some((x) => strongIn(x))) head = null;
-    for (const r of head ? rows.slice(1) : rows) { if (head) row("", Object.fromEntries(head.map((k, i) => [k || `c${i}`, r[i] ?? ""]))); else { const i = r.findIndex((x) => strongIn(x)), w = r.find((x) => inScript(x).length), long = r.filter((x, k) => k !== i && x !== w); add([...(i >= 0 ? [strongIn(r[i])] : keysOf(r[0])), ...(w ? keysOf(w, "") : [])], w || r[0], long.map(textOf).join("\n")); } }
+    if (!head.some((x) => /def|mean|gloss|lemma|word|strong|entry/i.test(x)) || head.some((x) => x.length > 40 || strongIn(x))) head = null; // many have no names over their columns
+    for (const r of head ? rows.slice(1) : rows) { if (head) row("", Object.fromEntries(head.map((k, i) => [k || `c${i}`, r[i] ?? ""]))); else { const i = r.findIndex((x) => x.length < 20 && strongIn(x)), w = r.find((x) => x.length < 60 && inScript(x).length), long = r.filter((x, k) => k !== i && x !== w); add([...(i >= 0 ? [strongIn(r[i])] : keysOf(r[0])), ...(w ? keysOf(w, "") : [])], w || r[0], long.map(textOf).join("\n")); } }
     return out;
   }
   if (/\.xml$/i.test(path)) {
@@ -12175,6 +12200,86 @@ async function ownHelps(plugin, id, x, open) {
   return box;
 }
 Object.assign(module.exports.test, { helpEntries, Helps });
+// ---------------------------------------------------------------- Webster's dictionary of 1828
+// What English words meant when many of the books here were written. It is a free download that stays in the plugin's
+// folder: a file for each letter, read when a word of that letter is looked up, so it needs no internet and no sign-in.
+
+const WEBSTER = _t("Webster's Dictionary, 1828");
+
+// The words an ending may have been put on, the likeliest first: loveth, love; cities, city; ran is not found this way.
+function wordForms(term) {
+  const w = String(term).toLowerCase().replace(/[’‘]/g, "'").replace(/^[^a-z]+|[^a-z]+$/g, "").replace(/\s+/g, " ").replace(/'s$/, ""), out = [w];
+  const add = (x) => { if (x.length > 1 && !out.includes(x)) out.push(x); };
+  const cut = (x) => {
+    const off = (end, ...on) => { if (x.endsWith(end) && x.length > end.length + 1) { const s = x.slice(0, -end.length); for (const o of on) if (o !== "=") add(s + o); else if (/([b-df-hj-np-tv-z])\1$/.test(s)) add(s.slice(0, -1)); } };
+    off("ies", "y", "ie"); off("ied", "y"); off("ieth", "y"); off("iest", "y"); off("ier", "y"); off("ily", "y");
+    off("ves", "f", "fe"); if (!/ss$/.test(x)) off("s", ""); off("es", "");
+    for (const end of ["ed", "eth", "est", "ing", "er", "en"]) off(end, "=", "e", ""); // hoping, hope before hop: "hopping" has its two letters
+    off("edst", "e", ""); off("ly", "", "le"); off("ness", "");
+  };
+  // As they are spelled now, and in Britain: honour, realise, sepulchre, defence, travelled, music; and horsemen.
+  const spell = (x) => { for (const [a, b] of [[/our/, "or"], [/is(e|ed|es|er|ing|ation)$/, "iz$1"], [/yse/, "yze"], [/([bchtv])res?$/, "$1er"], [/men$/, "man"], [/women$/, "woman"], [/ilful$/, "illful"], [/([^l])l$/, "$1ll"], [/llo(u?)/, "lo$1"], [/^in/, "en"], [/^en/, "in"], [/ence$/, "ense"], [/ll(ed|ing|ers?)$/, "l$1"], [/ae|oe/, "e"], [/ck$/, "c"], [/ic$/, "ick"], [/ff$/, "f"], [/or$/, "our"], [/ize/, "ise"], [/^show/, "shew"]]) if (a.test(x)) add(x.replace(a, b)); };
+  spell(w); cut(w); for (const x of out.slice(1, 12)) { spell(x); if (x.length > 4) cut(x); }
+  return out;
+}
+
+class Webster {
+  constructor(lib) { this.lib = lib; this.kept = new Map(); }
+  file(name) {
+    if (!this.kept.has(name)) {
+      for (const k of this.kept.keys()) if (k !== "names" && this.kept.size > 3) this.kept.delete(k); // a letter is up to 2 MB
+      this.kept.set(name, this.lib.app.vault.adapter.read(this.lib.asset(`dictionary/${name}.json`)).then(JSON.parse).catch((e) => { this.kept.delete(name); throw e; }));
+    }
+    return this.kept.get(name);
+  }
+  // [{ head, text }]: the word's own entry, and after "Loved, participle passive" the word it is made from.
+  async find(term) {
+    const out = []; if (!this.lib.has("dictionary")) return out;
+    const names = await this.file("names"), own = (o, k) => (Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
+    for (const w of wordForms(term)) {
+      if (!/^[a-z]/.test(w)) continue;
+      const direct = own(await this.file(w[0]), w), head = direct ? w : own(names, w), text = direct || (head && own(await this.file(head[0]), head));
+      if (!text || out.some((x) => x.head === head)) continue;
+      out.push({ head, text });
+      if (out.length > 1 || !/^<b>[^<]*<\/b>[^<]{0,40}<i>(?:participle|preterit)/.test(text)) break;
+    }
+    return out;
+  }
+}
+
+// An entry on the page. "See Cony" leads there.
+function websterEntry(e, term, open) {
+  const body = h("div.lib-def"), lines = e.text.split("\n"), long = e.text.length > 1100;
+  const see = (p) => {
+    for (const n of [...p.childNodes]) {
+      if (n.nodeType !== 3 || !/\b[Ss]ee [A-Z]/.test(n.data)) continue;
+      const out = [];
+      for (const bit of n.data.split(/(\b[Ss]ee (?:the )?[A-Z][a-z-]+(?:(?:,? and|,| or) [A-Z][a-z-]+)*)/)) {
+        if (/^[Ss]ee (?:the )?[A-Z]/.test(bit)) for (const w of bit.split(/([A-Z][a-z-]+)/)) out.push(/^[A-Z]/.test(w) && !/^See/.test(w) ? h("a.lib-see", { role: "button", tabindex: "0", text: w, onclick: () => open(w), onkeydown: (k) => { if (k.key === "Enter") open(w); } }) : w);
+        else out.push(bit);
+      }
+      n.replaceWith(...out);
+    }
+    return p;
+  };
+  const fill = (all) => {
+    let n = 0;
+    const some = all ? lines : lines.flatMap((l) => { const room = 1000 - n; n += l.length; return room < 150 ? [] : [l.length > room + 100 ? `${l.slice(0, l.lastIndexOf(" ", room))}…` : l]; });
+    body.replaceChildren(...some.map((l) => { const p = h("p", { lang: "en" }, rich(l)); see(p); linkRefs(p, true); return p; }), !all && long ? h("button.lib-more", { type: "button", text: _t("Show the whole entry"), onclick: () => fill(true) }) : "");
+  };
+  fill(false);
+  const same = plain(e.head) === plain(term);
+  return h("section.lib-webster", null, h("h3.lib-h", { text: same ? WEBSTER : `${e.head[0].toUpperCase()}${e.head.slice(1)} · ${WEBSTER}` }), body);
+}
+
+// Under what the other dictionaries say, while it isn't here yet.
+function websterOffer(plugin, done) {
+  if (!PACKS.dictionary || plugin.lib.has("dictionary")) return "";
+  const button = h("button.lib-btn", { type: "button", text: _t("Add it ({0})", megabytes(["dictionary"])), onclick: async () => { button.disabled = true; if (await getPacks(plugin, ["dictionary"])) done(); else button.disabled = false; } });
+  return h("section.lib-webster-add", null, h("p", { text: _t("Webster's Dictionary of 1828 has 62,000 more English words, with the meanings they had then. It is free and works without the internet.") }), button);
+}
+
+Object.assign(module.exports.test, { wordForms, Webster });
 // ---------------------------------------------------------------- PDFs already in the vault
 // The words of each PDF are taken out once, a page at a time in the background, and kept in the plugin's own folder.
 // From then on it is searched, cited by verse and opened here like any other book. The PDF itself is never changed.
@@ -12476,7 +12581,10 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.8", () => [
+const NEWS = [["0.9.9", () => [
+  [_t("Webster's Dictionary of 1828"), _t("62,000 English words with the meanings they had then. Select a word and press the dictionary button. The first time you can add Webster's there ({0}). It is free and works without the internet.", megabytes(["dictionary"]))],
+  [_t("Dictionaries of your own"), _t("A dictionary file such as webster1828.csv is now found wherever it is in your vault.")],
+]], ["0.9.8", () => [
   [_t("Check boxes in your notes"), _t("When you tick a box in one of your notes here, it is now ticked in the note too.")],
   [_t("My highlights works both ways"), _t("Take a line out of the note \"My highlights\" and the highlight goes off the page. Change the color there and the page changes too. Undo brings it back.")],
   ...(onTouch() ? [] : [[_t("Drag into a note"), _t("Choose some words or verses and drag them into a note that is open beside the Library. They come with their source.")]]),

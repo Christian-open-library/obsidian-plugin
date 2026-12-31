@@ -63,7 +63,7 @@ const TIGHT = 900, PAGE_LEAST = 290;
       const look = () => { const term = box.value.trim(); if (!term) return box.focus(); m.close(); this.go({ kind: "define", term }); };
       box.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); look(); } });
       m.contentEl.classList.add("lib-root", "lib-copy");
-      m.contentEl.append(h("h2", { text: _t("Look in the Bible dictionaries") }), box, h("div.lib-ask-acts", null, h("button.lib-btn.lib-main", { type: "button", text: _t("Look it up"), onclick: look }), h("button.lib-more", { type: "button", text: _t("Open Easton's Bible Dictionary"), onclick: () => { m.close(); this.openBook(book, null, {}); } })));
+      m.contentEl.append(h("h2", { text: _t("Look up a word or a name") }), box, h("div.lib-ask-acts", null, h("button.lib-btn.lib-main", { type: "button", text: _t("Look it up"), onclick: look }), book && h("button.lib-more", { type: "button", text: _t("Open Easton's Bible Dictionary"), onclick: () => { m.close(); this.openBook(book, null, {}); } })));
       m.open(); box.focus();
     },
   });

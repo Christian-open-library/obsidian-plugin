@@ -711,7 +711,7 @@ Object.assign(Reader.prototype, {
       if (!at && !q.length) {
         const bibles = BIBLES.filter((b) => !["orig", "inter"].includes(b.id)).length, to = (x) => () => { at = x; draw(); this.pageEl.scrollTop = 0; }, others = places.filter((x) => x !== IN_VAULT);
         rows.push(h("h3.lib-h", { text: _t("Opens here") }),
-          spot("landmark", "Christian Open Library", _t("Old Christian books. They come from christianopenlibrary.org as you open them."), () => this.view.go({ kind: "library" })),
+          spot("landmark", "Christian Open Library", _t("Christian books. They come from christianopenlibrary.org as you open them."), () => this.view.go({ kind: "library" })),
           spot("book-open", bibles === 1 ? _t("Bible") : _t("Bibles"), _t("{0} on this {1}. No internet needed.", plural(bibles, _t("plural|Bible")), device()), () => this.view.go({ kind: "bible", ...strip(last || { book: 42, chapter: 1, from: 0, to: 0 }) })),
           count(IN_VAULT) ? spot("library", IN_VAULT, _t("{0} of your own in this vault. No internet needed.", plural(count(IN_VAULT), _t("plural|book"))), to(IN_VAULT)) : "");
         if (others.length) rows.push(h("h3.lib-h", { text: _t("Yours, somewhere else") }), ...others.map((x) => spot(picture(x), x, does(x, count(x)), to(x))));
