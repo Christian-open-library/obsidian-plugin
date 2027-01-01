@@ -1361,6 +1361,9 @@ const ES = {
   "PDFs in two columns": "PDF a dos columnas",
   "The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.": "Las palabras de un PDF a dos columnas están ahora en su orden. Antes la Biblioteca de tu computadora tiene que leerlo otra vez.",
   "The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update.": "Las palabras de un PDF a dos columnas están ahora en su orden. Cada PDF se lee una vez más después de esta actualización.",
+  // news.js: 0.9.14
+  "Commentaries open faster": "Los comentarios se abren más rápido",
+  "Most commentaries open right at your verse now, the first time too. The Library has a list of where each one speaks of a verse, so it no longer searches the book first.": "La mayoría de los comentarios se abren ahora justo en tu versículo, también la primera vez. La Biblioteca tiene una lista de dónde habla cada uno de un versículo, así que ya no busca antes en el libro.",
   // news.js: 0.9.13
   "PDF pages in the Library": "Páginas de PDF en la Biblioteca",
   "Press \"PDF page\" over a PDF of your own. The printed page opens in the same tab. You can scroll, zoom and copy. Press it again for the words. The PDF opens the same way next time. For a tab of its own, look under the three dots.": "Pulsa \"Página del PDF\" sobre un PDF tuyo. La página impresa se abre en la misma pestaña. Puedes desplazarte, ampliar y copiar. Púlsalo otra vez para ver el texto. La próxima vez el PDF se abre igual. Para una pestaña propia, mira en los tres puntos.",
@@ -3468,6 +3471,9 @@ function markDiffs(sec) {
   }
 }
 
+// What a tab can show, and what draws it.
+const SHOWS = { bible: "showBible", contents: "showContents", doc: "showDoc", toc: "showToc", find: "showFind", pdf: "showPdf", word: "showWord", define: "showDefine", library: "showLibrary", writers: "showWriters", live: "showLive", livetoc: "showLiveToc", livefind: "showLiveFind", scan: "showScan", mine: "showMine", guide: "showGuide" };
+
 class Reader {
   constructor(pane, saved = {}) {
     this.pane = pane;
@@ -3542,7 +3548,7 @@ class Reader {
   }
 
   go(place, how = {}) {
-    if (place.kind === "open") place = { kind: "library", q: place.q || "" }; // a tab from before the shelves
+    if (place.kind === "open" || !Object.hasOwn(SHOWS, place.kind)) place = { kind: "library", q: place.q || "" }; // a tab from before the shelves, or from a later version
     if (place.bibles) { const known = place.bibles.filter((b) => BIBLE.has(b)); this.bibles = known.length ? known : ["prime"]; this.wished = null; this.opts.bibles = this.bibles; }
     if (!how.keep && this.place) { this.past.push(this.place); if (this.past.length > 60) this.past.shift(); this.future = []; }
     const { bibles, ...clean } = place;
@@ -3565,8 +3571,7 @@ class Reader {
     this.pane.drawStrip();
     this.view.markOpen();
     this.view.saveLayout();
-    const show = { bible: this.showBible, contents: this.showContents, doc: this.showDoc, toc: this.showToc, find: this.showFind, pdf: this.showPdf, word: this.showWord, define: this.showDefine, library: this.showLibrary, writers: this.showWriters, live: this.showLive, livetoc: this.showLiveToc, livefind: this.showLiveFind, scan: this.showScan, mine: this.showMine, guide: this.showGuide }[place.kind];
-    return (this.done = show.call(this, clean, live)
+    return (this.done = this[SHOWS[place.kind]](clean, live)
       .then(() => { if (live()) { this.view.paint(); if (place.kind === "bible" && !how.followed) this.view.moved(this, null, true); } })
       .catch((e) => { console.error("Library reader", e); if (live()) this.pageEl.replaceChildren(h("p.lib-empty", { text: _t("This couldn't be opened: {0}", e.message) })); }));
   }
@@ -5940,6 +5945,7 @@ class Live {
     const at = plugin.data.liveHost; // a copy of the server on this same computer, for tests; nothing else is accepted
     this.host = /^http:\/\/127\.0\.0\.1:\d+$/.test(at || "") ? at : LIVE_HOST;
     this.kept = new Map();
+    this.places = new Places();
     this.closed = new Set(); // works that aren't shown for reading here
     this.listeners = new Set();
     try { this.key = JSON.parse(this.app.secretStorage?.getSecret(KEYCHAIN) || "null"); } catch { this.key = null; }
@@ -6142,6 +6148,7 @@ class Live {
   }
   // The passage as it was read: false when it isn't the one that was found, because the book was set anew. Its places are forgotten then.
   sameFound(ref, text) {
+    if (!this.places.same(ref, text)) { this.forgetFound(ref); return false; }
     const all = this.founds(), its = Object.entries(all.at).filter(([, x]) => x[0] === ref); if (!its.length) return true;
     const now = printOf(text); if (its.some(([, x]) => x[2] && x[2] !== now)) { this.forgetFound(ref); return false; }
     if (its.some(([, x]) => !x[2])) { for (const [, x] of its) x[2] = now; keepIt(FOUND, all); }
@@ -6500,7 +6507,7 @@ Object.assign(Reader.prototype, {
     const first = p.first ? `P${p.work}00001` : p.ref;
     try { got = p.page ? await this.live.read({ work_id: p.work, page: p.page }, 0, 5) : await this.live.read({ ref: first }, p.first ? 0 : 1, p.first ? 5 : 4); } catch (e) {
       if (!live()) return;
-      if (e.kind === "no" && known) { this.live.forgetFound(first); return this.showLive(asked, live); } // the book has no such passage any more
+      if (e.kind === "no" && known) { this.live.places.same(first, ""); this.live.forgetFound(first); return this.showLive(asked, live); } // the book has no such passage any more
       if (e.kind === "no" && p.page && !(this.live.shut?.until > Date.now())) { new Notice(_t("This book has no page {0}.", p.page)); return this.go({ kind: "live", work: p.work, ref: p.ref }, { keep: true }); }
       return void this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })));
     }
@@ -6743,6 +6750,54 @@ function liveSettings(el, tab) {
 }
 
 Object.assign(module.exports.test, { Live, LiveError, CodeModal, readHits, readWorks, readPassages, inlineText, passageBody, flat, taste, verseSpot });
+// Where the library's commentaries speak of each verse, as the library worked it out beforehand: a file on its website for each
+// book of the Bible, 1 for Genesis to 66 for Revelation. With it a commentary opens at its comment without a search.
+//
+// The file: { made, book, works: { work: { chapter: "1-4 c120.k3f;5 n121.9ab@6-8;9-39 0" } } }. Each piece has the verses (0 for
+// the chapter as a whole), then a letter with the number of the passage and the end of printOf of its text, three letters:
+//   c the comment itself   n the nearest one, with the verses it is on   p the beginning of the chapter   m a mention
+// and 0 where the book has nothing. What isn't in the file isn't known, and is looked for. A long book of the Bible is in parts:
+// { made, book, parts: [50, 100, 150] }, the last chapter of each, and the works are in 19-1.json, 19-2.json and on.
+
+const PLACES_AT = "https://christianopenlibrary.org/places/", PLACES_MADE = 1, PLACES_WAIT = 4000;
+const A_PIECE = /^(\d{1,3})(?:-(\d{1,3}))? (?:0|([cnpm])(\d{1,5})\.([0-9a-z]{1,8})(?:@(\d{1,3})(?:-(\d{1,3}))?)?)$/;
+
+class Places {
+  constructor() { this.files = new Map(); this.old = new Set(); this.given = new Map(); } // old: works that were set anew since the file was made. given: the passages it led to, and how their text begins
+  // One file, asked for once a week while Obsidian is open. null when the website has none. An answer that fails is asked for again next time.
+  file(name, book) {
+    const had = this.files.get(name); if (had && Date.now() - had.at < WEEK) return had;
+    const x = requestUrl({ url: `${PLACES_AT}${name}.json`, throw: false }).then((r) => {
+      if (r.status === 404) return null; if (r.status !== 200) throw new Error(`it answered ${r.status}`);
+      const d = JSON.parse(r.text); return d?.made === PLACES_MADE && d.book === book + 1 ? d : null;
+    }).catch((e) => { this.files.delete(name); console.error("Library: where the commentaries speak of a verse", e); return null; });
+    x.at = Date.now(); this.files.set(name, x); return x;
+  }
+  async whole(book, chapter) {
+    const d = await this.file(`${book + 1}`, book); if (!Array.isArray(d?.parts)) return d;
+    const i = d.parts.findIndex((last) => chapter <= last); return i < 0 ? null : this.file(`${book + 1}-${i + 1}`, book);
+  }
+  // What the file says on a place: a passage as placeInLive gives it, null when the book has nothing there, undefined when it isn't known.
+  async on({ find: ref, work, vols }) {
+    let bell; const late = new Promise((go) => { bell = window.setTimeout(go, PLACES_WAIT); }), d = await Promise.race([this.whole(ref.book, ref.chapter), late]); window.clearTimeout(bell);
+    const mine = (vols?.length > 1 ? vols : [work]).filter((w) => d?.works?.[w]); if (!mine.length || mine.some((w) => this.old.has(w))) return undefined; // a volume that isn't there is on other books of the Bible
+    const to = Math.max(ref.from || 0, ref.to || 0), all = mine.map((w) => this.row(d.works[w][ref.chapter], w, ref)), at = (v) => all.map((l) => l.find((x) => x.a <= v && x.z >= v));
+    const here = at(ref.from || 0), comment = here.find((x) => x?.how === "c"); if (comment) return this.give(comment.hit);
+    for (let v = (ref.from || 0) + 1; ref.from && v <= to; v++) { const x = at(v).find((y) => y?.how === "c"); if (x) return this.give(x.hit); } // of several verses, the first with a comment
+    if (here.includes(undefined)) return undefined;
+    return this.give(["n", "p", "m"].map((how) => here.find((x) => x.how === how)).find(Boolean)?.hit);
+  }
+  give(hit) { if (!hit) return null; this.given.set(hit.ref, hit.print); return hit; }
+  // A passage it led to, as it was read: false when it isn't the one meant, or is gone. What the file says on that work isn't used any more then.
+  same(ref, text) { if (!this.given.has(ref) || (text && this.given.get(ref) === printOf(text).slice(-3))) return true; this.old.add(Math.floor(+ref.slice(1) / 1e5)); this.given.delete(ref); return false; }
+  row(text, work, ref) {
+    return String(text || "").split(";").map((s) => A_PIECE.exec(s)).filter(Boolean).map(([, a, z, how = "", n, print, from, to]) => {
+      const hit = how && { ref: `P${work}${n.padStart(5, "0")}`, work, known: true, print };
+      if (how === "n") { if (!from) return null; hit.instead = { ...ref, from: +from, to: +(to || from) }; } else if (how === "p") hit.part = true; else if (how === "m") hit.mention = true;
+      return { a: +a, z: +(z || a), how, hit };
+    }).filter(Boolean);
+  }
+}
 // ---------------------------------------------------------------- the open library's shelves: every book it has, by name
 // The list of titles and writers is the one on christianopenlibrary.org, the same as its Browse page. It is kept here, so the
 // library's books stand on the shelves and beside each passage without asking anyone. The words of a book come when it is opened.
@@ -7126,6 +7181,7 @@ function placeNote(x, ref) {
 Object.assign(Reader.prototype, {
   // p: { find, work, vols, author, itself, still }. itself: the book follows the Bible, and nobody asked. still: false once the reader went on.
   async placeInLive(p) {
+    const told = await this.live.places.on(p); if (told !== undefined) return told;
     const had = this.live.found(p); if (had) return had.ref ? had : null;
     const x = await this.seekInLive(p), sure = x?.ref && !x.instead && !x.mention && !x.part;
     if ((sure || (!p.itself && !x?.unsure)) && (p.still || (() => true))()) this.live.keepFound(p, x); // following the Bible it doesn't look everywhere
@@ -7265,7 +7321,7 @@ Object.assign(Reader.prototype, {
   },
 });
 
-Object.assign(module.exports.test, { headingAt, versesIn, phraseOf, placeLines, ownNumbers, standsIn, byChapter, placeNote });
+Object.assign(module.exports.test, { headingAt, versesIn, phraseOf, placeLines, ownNumbers, standsIn, byChapter, placeNote, printOf });
 // ---------------------------------------------------------------- guides: everything on one passage, on one page
 // Right-click a verse for one. The passage guide is what others say on it, the exegesis guide its words, the sermon guide
 // what helps to preach it. Each gathers what is already here: the reader's own notes and books, the Greek and Hebrew, and
@@ -13430,7 +13486,9 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.13", () => [
+const NEWS = [["0.9.14", () => [
+  [_t("Commentaries open faster"), _t("Most commentaries open right at your verse now, the first time too. The Library has a list of where each one speaks of a verse, so it no longer searches the book first.")],
+]], ["0.9.13", () => [
   ...(onTouch() ? [] : [[_t("PDF pages in the Library"), _t("Press \"PDF page\" over a PDF of your own. The printed page opens in the same tab. You can scroll, zoom and copy. Press it again for the words. The PDF opens the same way next time. For a tab of its own, look under the three dots.")]]),
   [_t("Headings in PDFs"), onTouch() ? _t("Some headings in PDFs are set in spread-out letters. They read as words now. The Library on your computer has to read the PDF again first.") : _t("Some headings in PDFs are set in spread-out letters. They read as words now and stand in the right order. Each PDF is read once more after this update.")],
   [_t("Commentaries open faster the second time"), _t("The Library remembers on this device where a commentary speaks of a verse. Signing out clears that.")],

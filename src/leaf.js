@@ -111,6 +111,7 @@ function placeNote(x, ref) {
 Object.assign(Reader.prototype, {
   // p: { find, work, vols, author, itself, still }. itself: the book follows the Bible, and nobody asked. still: false once the reader went on.
   async placeInLive(p) {
+    const told = await this.live.places.on(p); if (told !== undefined) return told;
     const had = this.live.found(p); if (had) return had.ref ? had : null;
     const x = await this.seekInLive(p), sure = x?.ref && !x.instead && !x.mention && !x.part;
     if ((sure || (!p.itself && !x?.unsure)) && (p.still || (() => true))()) this.live.keepFound(p, x); // following the Bible it doesn't look everywhere
@@ -250,4 +251,4 @@ Object.assign(Reader.prototype, {
   },
 });
 
-Object.assign(module.exports.test, { headingAt, versesIn, phraseOf, placeLines, ownNumbers, standsIn, byChapter, placeNote });
+Object.assign(module.exports.test, { headingAt, versesIn, phraseOf, placeLines, ownNumbers, standsIn, byChapter, placeNote, printOf });

@@ -37,6 +37,7 @@ class Live {
     const at = plugin.data.liveHost; // a copy of the server on this same computer, for tests; nothing else is accepted
     this.host = /^http:\/\/127\.0\.0\.1:\d+$/.test(at || "") ? at : LIVE_HOST;
     this.kept = new Map();
+    this.places = new Places();
     this.closed = new Set(); // works that aren't shown for reading here
     this.listeners = new Set();
     try { this.key = JSON.parse(this.app.secretStorage?.getSecret(KEYCHAIN) || "null"); } catch { this.key = null; }
@@ -239,6 +240,7 @@ class Live {
   }
   // The passage as it was read: false when it isn't the one that was found, because the book was set anew. Its places are forgotten then.
   sameFound(ref, text) {
+    if (!this.places.same(ref, text)) { this.forgetFound(ref); return false; }
     const all = this.founds(), its = Object.entries(all.at).filter(([, x]) => x[0] === ref); if (!its.length) return true;
     const now = printOf(text); if (its.some(([, x]) => x[2] && x[2] !== now)) { this.forgetFound(ref); return false; }
     if (its.some(([, x]) => !x[2])) { for (const [, x] of its) x[2] = now; keepIt(FOUND, all); }
@@ -597,7 +599,7 @@ Object.assign(Reader.prototype, {
     const first = p.first ? `P${p.work}00001` : p.ref;
     try { got = p.page ? await this.live.read({ work_id: p.work, page: p.page }, 0, 5) : await this.live.read({ ref: first }, p.first ? 0 : 1, p.first ? 5 : 4); } catch (e) {
       if (!live()) return;
-      if (e.kind === "no" && known) { this.live.forgetFound(first); return this.showLive(asked, live); } // the book has no such passage any more
+      if (e.kind === "no" && known) { this.live.places.same(first, ""); this.live.forgetFound(first); return this.showLive(asked, live); } // the book has no such passage any more
       if (e.kind === "no" && p.page && !(this.live.shut?.until > Date.now())) { new Notice(_t("This book has no page {0}.", p.page)); return this.go({ kind: "live", work: p.work, ref: p.ref }, { keep: true }); }
       return void this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })));
     }

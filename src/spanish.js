@@ -1361,6 +1361,9 @@ const ES = {
   "PDFs in two columns": "PDF a dos columnas",
   "The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.": "Las palabras de un PDF a dos columnas están ahora en su orden. Antes la Biblioteca de tu computadora tiene que leerlo otra vez.",
   "The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update.": "Las palabras de un PDF a dos columnas están ahora en su orden. Cada PDF se lee una vez más después de esta actualización.",
+  // news.js: 0.9.14
+  "Commentaries open faster": "Los comentarios se abren más rápido",
+  "Most commentaries open right at your verse now, the first time too. The Library has a list of where each one speaks of a verse, so it no longer searches the book first.": "La mayoría de los comentarios se abren ahora justo en tu versículo, también la primera vez. La Biblioteca tiene una lista de dónde habla cada uno de un versículo, así que ya no busca antes en el libro.",
   // news.js: 0.9.13
   "PDF pages in the Library": "Páginas de PDF en la Biblioteca",
   "Press \"PDF page\" over a PDF of your own. The printed page opens in the same tab. You can scroll, zoom and copy. Press it again for the words. The PDF opens the same way next time. For a tab of its own, look under the three dots.": "Pulsa \"Página del PDF\" sobre un PDF tuyo. La página impresa se abre en la misma pestaña. Puedes desplazarte, ampliar y copiar. Púlsalo otra vez para ver el texto. La próxima vez el PDF se abre igual. Para una pestaña propia, mira en los tres puntos.",

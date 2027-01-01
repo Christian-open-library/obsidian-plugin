@@ -64,6 +64,9 @@ function markDiffs(sec) {
   }
 }
 
+// What a tab can show, and what draws it.
+const SHOWS = { bible: "showBible", contents: "showContents", doc: "showDoc", toc: "showToc", find: "showFind", pdf: "showPdf", word: "showWord", define: "showDefine", library: "showLibrary", writers: "showWriters", live: "showLive", livetoc: "showLiveToc", livefind: "showLiveFind", scan: "showScan", mine: "showMine", guide: "showGuide" };
+
 class Reader {
   constructor(pane, saved = {}) {
     this.pane = pane;
@@ -138,7 +141,7 @@ class Reader {
   }
 
   go(place, how = {}) {
-    if (place.kind === "open") place = { kind: "library", q: place.q || "" }; // a tab from before the shelves
+    if (place.kind === "open" || !Object.hasOwn(SHOWS, place.kind)) place = { kind: "library", q: place.q || "" }; // a tab from before the shelves, or from a later version
     if (place.bibles) { const known = place.bibles.filter((b) => BIBLE.has(b)); this.bibles = known.length ? known : ["prime"]; this.wished = null; this.opts.bibles = this.bibles; }
     if (!how.keep && this.place) { this.past.push(this.place); if (this.past.length > 60) this.past.shift(); this.future = []; }
     const { bibles, ...clean } = place;
@@ -161,8 +164,7 @@ class Reader {
     this.pane.drawStrip();
     this.view.markOpen();
     this.view.saveLayout();
-    const show = { bible: this.showBible, contents: this.showContents, doc: this.showDoc, toc: this.showToc, find: this.showFind, pdf: this.showPdf, word: this.showWord, define: this.showDefine, library: this.showLibrary, writers: this.showWriters, live: this.showLive, livetoc: this.showLiveToc, livefind: this.showLiveFind, scan: this.showScan, mine: this.showMine, guide: this.showGuide }[place.kind];
-    return (this.done = show.call(this, clean, live)
+    return (this.done = this[SHOWS[place.kind]](clean, live)
       .then(() => { if (live()) { this.view.paint(); if (place.kind === "bible" && !how.followed) this.view.moved(this, null, true); } })
       .catch((e) => { console.error("Library reader", e); if (live()) this.pageEl.replaceChildren(h("p.lib-empty", { text: _t("This couldn't be opened: {0}", e.message) })); }));
   }
