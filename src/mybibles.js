@@ -48,7 +48,7 @@ function chapterName(path) {
   }
   // A whole book in one note
   const w = /^(.+?)(?:\s*[([\-–]\s*([a-z0-9]{2,8})[)\]]?)?$/i.exec(name), b = w ? bookIn(w[1].replace(/^\d{2}(?=[a-z])/i, "")) : -1;
-  return b >= 0 && squash(w[1].replace(/^\W*\d{1,2}\s*[-.–]?\s*(?=[a-z])/i, "")).length > 2 ? { book: b, chapter: 0, root: root(cut(b === upBook ? bits.length - 2 : bits.length - 1)), rest: w[2] || "" } : null;
+  return b >= 0 && (squash(w[1].replace(/^\W*\d{1,2}\s*[-.–]?\s*(?=[a-z])/i, "")).length > 2 || USFM[w[1].toUpperCase()] === b || /^ps$/i.test(w[1])) ? { book: b, chapter: 0, root: root(cut(b === upBook ? bits.length - 2 : bits.length - 1)), rest: w[2] || "" } : null;
 }
 
 // ------------------------------------------------------------ verses out of a note

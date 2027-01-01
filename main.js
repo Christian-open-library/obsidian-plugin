@@ -1361,6 +1361,9 @@ const ES = {
   "PDFs in two columns": "PDF a dos columnas",
   "The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.": "Las palabras de un PDF a dos columnas están ahora en su orden. Antes la Biblioteca de tu computadora tiene que leerlo otra vez.",
   "The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update.": "Las palabras de un PDF a dos columnas están ahora en su orden. Cada PDF se lee una vez más después de esta actualización.",
+  // news.js: 0.9.15
+  "Joel, Nahum and the Song of Songs": "Joel, Nahúm y el Cantar de los Cantares",
+  "A Bible of your own may name its notes JOL, NAM and SNG. Those books were missing. They are known now, and so is a whole book in a note called 1SA or 2KI. You can type these short names and write them in your notes too.": "Una Biblia tuya puede llamar a sus notas JOL, NAM y SNG. Esos libros faltaban. Ahora se reconocen, y también un libro entero en una nota llamada 1SA o 2KI. También puedes escribir estos nombres cortos al buscar y en tus notas.",
   // news.js: 0.9.14
   "Commentaries open faster": "Los comentarios se abren más rápido",
   "Most commentaries open right at your verse now, the first time too. The Library has a list of where each one speaks of a verse, so it no longer searches the book first.": "La mayoría de los comentarios se abren ahora justo en tu versículo, también la primera vez. La Biblioteca tiene una lista de dónde habla cada uno de un versículo, así que ya no busca antes en el libro.",
@@ -1609,6 +1612,10 @@ const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const ALIAS = new Map();
 BOOKS.forEach(([name, short], i) => [squash(name), ...short.split(" ")].forEach((a) => ALIAS.set(a, i)));
 ALIAS.set("songofsongs", 21);
+// The three letters of USFM that are in no other list: people name the notes of a Bible by them, and write "JOL 2:28". The
+// library's own books aren't read with them, because "nam" is also a Latin word.
+const USFM_ONLY = { deu: 4, rut: 7, pro: 19, sng: 21, jol: 28, amo: 29, oba: 30, nam: 33 }, ALSO_WORDS = new Set(["rut", "pro", "amo", "nam"]); // those count in a text only with a capital and a verse: not "iPhone Pro 16"
+for (const [a, i] of Object.entries(USFM_ONLY)) ALIAS.set(a, i);
 
 // The books in Spanish: the names, then the short forms, which count only as they stand here. An English name or short form goes first.
 const SPANISH = new Map(), SPANISH_NAME = new Set();
@@ -1703,6 +1710,7 @@ const BOOK_WORDS = new Map();
       else put(a, 0, i);
     }
   });
+  for (const [a, i] of Object.entries(USFM_ONLY)) { put(a, 0, i); BOOK_WORDS.get(hashWord(a)).unsure = ALSO_WORDS.has(a); }
   // In Spanish, notes name the books in Spanish too. A short form that is already another's stays with that one.
   if (LANG === "es") for (const [a, i] of SPANISH) {
     const m = /^([1-3])([a-z]+)$/.exec(a), e = (w) => BOOK_WORDS.get(hashWord(w));
@@ -1738,6 +1746,7 @@ function readRef(hit, text, s, e, ps, pe, inName) {
   const digits = m[1].charCodeAt(0) < 58;
   let c = digits ? +m[1] : roman(m[1]), v = +(m[2] || m[4] || 0), to = +(m[3] || v);
   if (!v && (!capital || !digits || e - s < 3)) return null; // "mark 3", "John I went"
+  if (hit.unsure && !inName && (!v || !capital)) return null;
   if (v && e - s < 3 && !capital) return null;
   if (!v && oneChapter(book) && c > 1) { v = to = c; c = 1; }
   if (c < 1 || c > BOOKS[book][2] || v > 176) return null;
@@ -1983,7 +1992,10 @@ function inBits(m, x) {
   return true;
 }
 
-const READ = LANG === "es" ? 6.5 : 6; // goes up when files need reading again. In Spanish more names of books are found, so the notes are read once more
+const READ = LANG === "es" ? 7.5 : 7; // goes up when files need reading again. In Spanish more names of books are found, so the notes are read once more
+// What was read the time before is read again only when it has one of the words that are understood since (at 7, USFM_ONLY).
+const SINCE = Object.keys(USFM_ONLY).map((w) => hashWord(w));
+const readWell = (r) => r.x === READ || (r.x === READ - 1 && !SINCE.some((x) => (r.b ? inBits(r.b, x) : has(r.w, x))));
 // far: a file outside the vault. There can be a gigabyte of them, so their words are kept as bits.
 function indexFile(name, text, far, on = booksIn(ownTitle(name), text)) {
   const words = new Set(), refs = new Set(), main = new Set();
@@ -2149,8 +2161,10 @@ class Store {
     return (this.db ??= new Promise((ok, no) => {
       const r = indexedDB.open(this.name, 1);
       r.onupgradeneeded = () => r.result.createObjectStore("files", { keyPath: "p" });
-      r.onsuccess = () => ok(r.result);
+      // The plugin of before an update still has it open. Without letting go, an index that is cleared later would never be gone, and the next one never open.
+      r.onsuccess = () => { const db = r.result; db.onversionchange = () => { db.close(); this.db = null; }; ok(db); };
       r.onerror = () => no(r.error);
+      setTimeout(() => no(new Error("the index doesn't open")), 20000); // searching works without it
     }));
   }
   async run(mode, fn) {
@@ -2272,7 +2286,7 @@ class Library {
       gone.forEach((p) => this.recs.delete(p));
       const put = (b) => this.store.put(b).catch((e) => { if (!this.unkept) console.error("Library: the index can't be kept, so it is read again next time", this.unkept = e); }); // searching works without it
       if (gone.length) await this.store.drop(gone).catch(() => {});
-      const todo = files.filter((f) => { const r = this.recs.get(f.path); return !r || r.x !== READ || r.m !== this.when(f) || (f.path[0] === "/" && !r.b); });
+      const todo = files.filter((f) => { const r = this.recs.get(f.path); return !r || !readWell(r) || r.m !== this.when(f) || (f.path[0] === "/" && !r.b); });
       // Small notes first, so what the reader wrote is searchable within seconds.
       const far = (f) => (f.path[0] === "/" ? 1 : 0);
       todo.sort((a, b) => far(a) - far(b) || a.stat.size - b.stat.size);
@@ -11343,7 +11357,7 @@ function chapterName(path) {
   }
   // A whole book in one note
   const w = /^(.+?)(?:\s*[([\-–]\s*([a-z0-9]{2,8})[)\]]?)?$/i.exec(name), b = w ? bookIn(w[1].replace(/^\d{2}(?=[a-z])/i, "")) : -1;
-  return b >= 0 && squash(w[1].replace(/^\W*\d{1,2}\s*[-.–]?\s*(?=[a-z])/i, "")).length > 2 ? { book: b, chapter: 0, root: root(cut(b === upBook ? bits.length - 2 : bits.length - 1)), rest: w[2] || "" } : null;
+  return b >= 0 && (squash(w[1].replace(/^\W*\d{1,2}\s*[-.–]?\s*(?=[a-z])/i, "")).length > 2 || USFM[w[1].toUpperCase()] === b || /^ps$/i.test(w[1])) ? { book: b, chapter: 0, root: root(cut(b === upBook ? bits.length - 2 : bits.length - 1)), rest: w[2] || "" } : null;
 }
 
 // ------------------------------------------------------------ verses out of a note
@@ -13486,7 +13500,9 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.14", () => [
+const NEWS = [["0.9.15", () => [
+  [_t("Joel, Nahum and the Song of Songs"), _t("A Bible of your own may name its notes JOL, NAM and SNG. Those books were missing. They are known now, and so is a whole book in a note called 1SA or 2KI. You can type these short names and write them in your notes too.")],
+]], ["0.9.14", () => [
   [_t("Commentaries open faster"), _t("Most commentaries open right at your verse now, the first time too. The Library has a list of where each one speaks of a verse, so it no longer searches the book first.")],
 ]], ["0.9.13", () => [
   ...(onTouch() ? [] : [[_t("PDF pages in the Library"), _t("Press \"PDF page\" over a PDF of your own. The printed page opens in the same tab. You can scroll, zoom and copy. Press it again for the words. The PDF opens the same way next time. For a tab of its own, look under the three dots.")]]),

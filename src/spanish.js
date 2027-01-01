@@ -1361,6 +1361,9 @@ const ES = {
   "PDFs in two columns": "PDF a dos columnas",
   "The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.": "Las palabras de un PDF a dos columnas están ahora en su orden. Antes la Biblioteca de tu computadora tiene que leerlo otra vez.",
   "The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update.": "Las palabras de un PDF a dos columnas están ahora en su orden. Cada PDF se lee una vez más después de esta actualización.",
+  // news.js: 0.9.15
+  "Joel, Nahum and the Song of Songs": "Joel, Nahúm y el Cantar de los Cantares",
+  "A Bible of your own may name its notes JOL, NAM and SNG. Those books were missing. They are known now, and so is a whole book in a note called 1SA or 2KI. You can type these short names and write them in your notes too.": "Una Biblia tuya puede llamar a sus notas JOL, NAM y SNG. Esos libros faltaban. Ahora se reconocen, y también un libro entero en una nota llamada 1SA o 2KI. También puedes escribir estos nombres cortos al buscar y en tus notas.",
   // news.js: 0.9.14
   "Commentaries open faster": "Los comentarios se abren más rápido",
   "Most commentaries open right at your verse now, the first time too. The Library has a list of where each one speaks of a verse, so it no longer searches the book first.": "La mayoría de los comentarios se abren ahora justo en tu versículo, también la primera vez. La Biblioteca tiene una lista de dónde habla cada uno de un versículo, así que ya no busca antes en el libro.",

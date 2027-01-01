@@ -2,7 +2,9 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.14", () => [
+const NEWS = [["0.9.15", () => [
+  [_t("Joel, Nahum and the Song of Songs"), _t("A Bible of your own may name its notes JOL, NAM and SNG. Those books were missing. They are known now, and so is a whole book in a note called 1SA or 2KI. You can type these short names and write them in your notes too.")],
+]], ["0.9.14", () => [
   [_t("Commentaries open faster"), _t("Most commentaries open right at your verse now, the first time too. The Library has a list of where each one speaks of a verse, so it no longer searches the book first.")],
 ]], ["0.9.13", () => [
   ...(onTouch() ? [] : [[_t("PDF pages in the Library"), _t("Press \"PDF page\" over a PDF of your own. The printed page opens in the same tab. You can scroll, zoom and copy. Press it again for the words. The PDF opens the same way next time. For a tab of its own, look under the three dots.")]]),

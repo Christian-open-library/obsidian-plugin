@@ -139,6 +139,10 @@ const squash = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const ALIAS = new Map();
 BOOKS.forEach(([name, short], i) => [squash(name), ...short.split(" ")].forEach((a) => ALIAS.set(a, i)));
 ALIAS.set("songofsongs", 21);
+// The three letters of USFM that are in no other list: people name the notes of a Bible by them, and write "JOL 2:28". The
+// library's own books aren't read with them, because "nam" is also a Latin word.
+const USFM_ONLY = { deu: 4, rut: 7, pro: 19, sng: 21, jol: 28, amo: 29, oba: 30, nam: 33 }, ALSO_WORDS = new Set(["rut", "pro", "amo", "nam"]); // those count in a text only with a capital and a verse: not "iPhone Pro 16"
+for (const [a, i] of Object.entries(USFM_ONLY)) ALIAS.set(a, i);
 
 // The books in Spanish: the names, then the short forms, which count only as they stand here. An English name or short form goes first.
 const SPANISH = new Map(), SPANISH_NAME = new Set();
@@ -233,6 +237,7 @@ const BOOK_WORDS = new Map();
       else put(a, 0, i);
     }
   });
+  for (const [a, i] of Object.entries(USFM_ONLY)) { put(a, 0, i); BOOK_WORDS.get(hashWord(a)).unsure = ALSO_WORDS.has(a); }
   // In Spanish, notes name the books in Spanish too. A short form that is already another's stays with that one.
   if (LANG === "es") for (const [a, i] of SPANISH) {
     const m = /^([1-3])([a-z]+)$/.exec(a), e = (w) => BOOK_WORDS.get(hashWord(w));
@@ -268,6 +273,7 @@ function readRef(hit, text, s, e, ps, pe, inName) {
   const digits = m[1].charCodeAt(0) < 58;
   let c = digits ? +m[1] : roman(m[1]), v = +(m[2] || m[4] || 0), to = +(m[3] || v);
   if (!v && (!capital || !digits || e - s < 3)) return null; // "mark 3", "John I went"
+  if (hit.unsure && !inName && (!v || !capital)) return null;
   if (v && e - s < 3 && !capital) return null;
   if (!v && oneChapter(book) && c > 1) { v = to = c; c = 1; }
   if (c < 1 || c > BOOKS[book][2] || v > 176) return null;
@@ -513,7 +519,10 @@ function inBits(m, x) {
   return true;
 }
 
-const READ = LANG === "es" ? 6.5 : 6; // goes up when files need reading again. In Spanish more names of books are found, so the notes are read once more
+const READ = LANG === "es" ? 7.5 : 7; // goes up when files need reading again. In Spanish more names of books are found, so the notes are read once more
+// What was read the time before is read again only when it has one of the words that are understood since (at 7, USFM_ONLY).
+const SINCE = Object.keys(USFM_ONLY).map((w) => hashWord(w));
+const readWell = (r) => r.x === READ || (r.x === READ - 1 && !SINCE.some((x) => (r.b ? inBits(r.b, x) : has(r.w, x))));
 // far: a file outside the vault. There can be a gigabyte of them, so their words are kept as bits.
 function indexFile(name, text, far, on = booksIn(ownTitle(name), text)) {
   const words = new Set(), refs = new Set(), main = new Set();
@@ -679,8 +688,10 @@ class Store {
     return (this.db ??= new Promise((ok, no) => {
       const r = indexedDB.open(this.name, 1);
       r.onupgradeneeded = () => r.result.createObjectStore("files", { keyPath: "p" });
-      r.onsuccess = () => ok(r.result);
+      // The plugin of before an update still has it open. Without letting go, an index that is cleared later would never be gone, and the next one never open.
+      r.onsuccess = () => { const db = r.result; db.onversionchange = () => { db.close(); this.db = null; }; ok(db); };
       r.onerror = () => no(r.error);
+      setTimeout(() => no(new Error("the index doesn't open")), 20000); // searching works without it
     }));
   }
   async run(mode, fn) {
@@ -802,7 +813,7 @@ class Library {
       gone.forEach((p) => this.recs.delete(p));
       const put = (b) => this.store.put(b).catch((e) => { if (!this.unkept) console.error("Library: the index can't be kept, so it is read again next time", this.unkept = e); }); // searching works without it
       if (gone.length) await this.store.drop(gone).catch(() => {});
-      const todo = files.filter((f) => { const r = this.recs.get(f.path); return !r || r.x !== READ || r.m !== this.when(f) || (f.path[0] === "/" && !r.b); });
+      const todo = files.filter((f) => { const r = this.recs.get(f.path); return !r || !readWell(r) || r.m !== this.when(f) || (f.path[0] === "/" && !r.b); });
       // Small notes first, so what the reader wrote is searchable within seconds.
       const far = (f) => (f.path[0] === "/" ? 1 : 0);
       todo.sort((a, b) => far(a) - far(b) || a.stat.size - b.stat.size);
