@@ -6,7 +6,8 @@
 const ZOOM_MOST = 6, ZOOM_TAP = 2.5;
 
 // `page` holds everything, `sheet` the picture. `start` is how close the page before this one was looked at.
-function fitScan(box, page, sheet, img, [out, into], start = 1) {
+// `again`: a sheet of pages with words on them, drawn anew by this when their size has changed. There a mouse chooses words.
+function fitScan(box, page, sheet, img, [out, into], start = 1, again = null) {
   let z = 1, run = 0, late = 0, sharp = false, mid = null, wide = 0;
   // A place on the sheet, as shares of its width and height, and that place brought back to x, y on the screen.
   const at = (x, y) => { const r = sheet.getBoundingClientRect(); return [(x - r.left) / r.width, (y - r.top) / (r.height || 1)]; };
@@ -28,6 +29,7 @@ function fitScan(box, page, sheet, img, [out, into], start = 1) {
   const turn = (x, y) => glide(z > 1 ? 1 : ZOOM_TAP, x, y);
   // The whole picture is asked for once, and only when someone looks closer than the first one is sharp.
   const sharpen = async () => {
+    if (again) return again();
     if (sharp || z === 1 || !img.isConnected || !img.naturalWidth || sheet.clientWidth * box.ownerDocument.defaultView.devicePixelRatio < img.naturalWidth * 1.15) return;
     sharp = true;
     const full = new Image(); full.src = img.src.replace("/full/1200,/", "/full/max/");
@@ -71,9 +73,9 @@ function fitScan(box, page, sheet, img, [out, into], start = 1) {
   page.addEventListener("gestureend", () => { pad = null; });
 
   // A mouse: a double click, and the page is taken hold of and moved.
-  sheet.addEventListener("dblclick", (e) => { e.preventDefault(); turn(e.clientX, e.clientY); });
+  if (!again) sheet.addEventListener("dblclick", (e) => { e.preventDefault(); turn(e.clientX, e.clientY); });
   let held = null;
-  sheet.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || e.button || z === 1) return; stop(); held = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; sheet.setPointerCapture(e.pointerId); page.classList.add("lib-held"); });
+  sheet.addEventListener("pointerdown", (e) => { if (again || e.pointerType !== "mouse" || e.button || z === 1) return; stop(); held = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; sheet.setPointerCapture(e.pointerId); page.classList.add("lib-held"); });
   sheet.addEventListener("pointermove", (e) => { if (held) { box.scrollLeft = held.l + held.x - e.clientX; box.scrollTop = held.t + held.y - e.clientY; } });
   const drop = () => { held = null; page.classList.remove("lib-held"); };
   sheet.addEventListener("pointerup", drop); sheet.addEventListener("pointercancel", drop);
@@ -82,7 +84,7 @@ function fitScan(box, page, sheet, img, [out, into], start = 1) {
   const measure = () => { const c = box.ownerDocument.defaultView.getComputedStyle(box), w = box.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); if (w > 0) page.style.setProperty("--room", `${w}px`); };
   // Turned on its side, or a pane made wider: the same part of the page stays in the middle.
   const middle = () => { const b = box.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
-  const note = () => { if (!page.isConnected) return box.removeEventListener("scroll", note); if (box.clientWidth === wide) mid = z > 1 ? at(...middle()) : null; };
+  const note = () => { if (!page.isConnected) return box.removeEventListener("scroll", note); if (box.clientWidth === wide) mid = z > 1 || again ? at(...middle()) : null; };
   box.addEventListener("scroll", note, { passive: true });
   const room = new ResizeObserver(() => { if (!page.isConnected) return room.disconnect(); const w = box.clientWidth; measure(); if (w && wide && w !== wide && mid) put(mid, ...middle()); if (w) wide = w; });
   room.observe(box);

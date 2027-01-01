@@ -253,6 +253,9 @@ const tooLong = (x) => x.live && x.text.split(/\s+/).length > LIVE_MAX.words && 
 
 // ------------------------------------------------------------ choosing and copying in one tab
 
+// Words off a printed page: its lines run on, and a word parted at the end of one is whole again.
+const printedWords = (t) => t.replace(/(\p{Ll})[-\u00ad\u2010][ \t]*\r?\n\s*(?=\p{Ll})/gu, "$1").replace(/\s+/g, " ").trim();
+
 class Copying {
   constructor(reader) {
     this.reader = reader;
@@ -399,6 +402,7 @@ class Copying {
     const r = s.getRangeAt(0).cloneRange(), { startContainer: a, endContainer: z } = r, in_ = (n, i) => n.nodeType === 3 && i > 0 && i < n.length && /[\p{L}\p{M}\p{N}’']/u.test(n.data[i - 1]) && /[\p{L}\p{M}\p{N}’']/u.test(n.data[i]);
     if (whole) { while (in_(a, r.startOffset)) r.setStart(a, r.startOffset - 1); while (in_(z, r.endOffset)) r.setEnd(z, r.endOffset + 1); }
     const box = h("div", null, r.cloneContents());
+    if (this.reader.place?.kind === "pdf") { const text = String(r).trim() && printedWords(String(s)); return text ? { html: escHtml(text), text } : null; }
     if (whole && String(r) !== String(s.getRangeAt(0))) { s.removeAllRanges(); s.addRange(r); }
     return { ...this.cleaned(box), text: String(s).trim() };
   }
@@ -417,7 +421,7 @@ class Copying {
     let out = { html: q.html, text: q.text, note: asQuote(escMd(q.text)) };
     if (d && !bareWords) {
       const part = d.part ? _t(", part {0}", d.part) : "", by = [d.author, d.title].filter(Boolean).join(", ") + part;
-      const { app } = reader, f = d.path.startsWith("/") ? null : app.vault.getAbstractFileByPath(d.path), link = f ? ` ([[${app.metadataCache.fileToLinktext?.(f, "", true) || d.path.split("/").pop().replace(/\.md$/, "")}]])` : "";
+      const { app } = reader, f = d.path.startsWith("/") ? null : app.vault.getAbstractFileByPath(d.path), link = f ? ` ([[${app.metadataCache.fileToLinktext?.(f, "", true) || d.path.split("/").pop().replace(/\.md$/, "")}${reader.place.kind === "pdf" ? `#page=${reader.place.page}` : ""}]])` : "";
       out = { html: `${out.html}<p>— ${d.author ? `${escHtml(d.author)}, ` : ""}<i>${escHtml(d.title)}</i>${part}</p>`, text: `${out.text}\n\n— ${by}`, note: `${out.note}\n>\n> — ${escMd(by)}${link}` };
     }
     if (b && !bareWords) out = { html: `${out.html}<p>— ${escHtml(reader.quoteBy(b))}${b.scan ? _t(", <a href=\"{0}\">printed page</a>", escHtml(b.scan)) : ""}</p>`, text: `${out.text}\n\n— ${reader.quoteBy(b)}`, note: reader.quoteNote(q.text, b) };
@@ -531,7 +535,7 @@ class Copying {
     if (e.target.closest?.("input, textarea")) return;
     if (onTouch()) return this.copyNow(e);
     const words = String(winNow().getSelection()), c = this.chosen();
-    const job = c ? () => this.copyChosen("rich", c) : !words && this.bible && this.codes.size ? () => this.copyVerses("rich") : ["doc", "live"].includes(this.reader.place?.kind) && this.chosenQuote() ? () => this.copyQuote("rich", true) : null;
+    const job = c ? () => this.copyChosen("rich", c) : !words && this.bible && this.codes.size ? () => this.copyVerses("rich") : ["doc", "live", "pdf"].includes(this.reader.place?.kind) && this.chosenQuote() ? () => this.copyQuote("rich", true) : null;
     if (!job) return;
     e.preventDefault();
     e.stopPropagation();

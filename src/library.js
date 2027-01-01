@@ -320,7 +320,7 @@ const TITLES = BOOKS.map(([name]) => {
   const m = /^([1-3]) (.+)$/.exec(name);
   if (m) return new RegExp(`\\b(?:${NTH[m[1]]})\\b(?: and (?:2|II|Second))?[^\\d:;]{0,45}?\\b${m[2]}\\b`);
   if (name === "Psalm") return /\bPsal(?:ms?|ter)\b/;
-  if (name === "Song of Solomon") return /\bSong of (?:Solomon|Songs)\b|\bCantic/;
+  if (name === "Song of Solomon") return /\b(?:Song of (?:Solomon|Songs)\b|Cantic\w*)/; // one group: more is put after it
   return new RegExp(`\\b${name}\\b(?! [A-Z][a-z])`);
 });
 // The same for a title in Spanish: "Comentario a la Primera Carta a los Corintios".

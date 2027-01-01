@@ -2,12 +2,17 @@
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.12", () => [
+const NEWS = [["0.9.13", () => [
+  ...(onTouch() ? [] : [[_t("PDF pages in the Library"), _t("Press \"PDF page\" over a PDF of your own. The printed page opens in the same tab. You can scroll, zoom and copy. Press it again for the words. The PDF opens the same way next time. For a tab of its own, look under the three dots.")]]),
+  [_t("Headings in PDFs"), onTouch() ? _t("Some headings in PDFs are set in spread-out letters. They read as words now. The Library on your computer has to read the PDF again first.") : _t("Some headings in PDFs are set in spread-out letters. They read as words now and stand in the right order. Each PDF is read once more after this update.")],
+  [_t("Commentaries open faster the second time"), _t("The Library remembers on this device where a commentary speaks of a verse. Signing out clears that.")],
+  [_t("Short letters and the Song of Solomon"), _t("Commentaries on Obadiah, Philemon, 2 John, 3 John and Jude find the verse more often. Some on the Song of Solomon didn't open at a verse at all. They do now.")],
+]], ["0.9.12", () => [
   [_t("Add your own Bible"), _t("Bibles have a window of their own now. Choose the file and the Bible opens here. It works with e-books that have no lock. It also works with Word files and plain text. Bibles from e-Sword or MySword or MyBible work too. You are told why if a file can't be used. Open the list of Bibles and choose \"Your own Bible\".")],
   [_t("Your Logos library"), _t("Some lists saved from Logos were taken for a Bible and no titles came in. That is fixed. CSV and XML both work now. Big libraries work too. Logos has its own button and steps in the setup guide.")],
   [_t("The right name for your own Bible"), _t("A Bible in your vault could get the name of another version. One verse in common was enough. More verses are compared now. Wrong names are corrected. You can also change the name in the settings.")],
   ...(onPhone() ? [] : [[_t("More than one commentary at once"), onTouch() ? _t("Press the small button with two columns on a commentary in the menu. It opens beside the one you have open. Both follow your Bible.") : _t("Point at a commentary in the menu at the left and press the small button with two columns. It opens beside the one you have open. Both follow your Bible.")]]),
-  [_t("PDFs in two columns"), onTouch() ? _t("The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.") : _t("The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update. The button \"PDF page\" opens the PDF itself at the page you are on.")],
+  [_t("PDFs in two columns"), onTouch() ? _t("The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.") : _t("The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update.")],
   [_t("Your version number"), _t("It stands at the top of the plugin's settings now.")],
 ]], ["0.9.10", () => [
   [_t("Your own template for sermon notes"), _t("A sermon note can start from a note of yours, such as a worksheet. Choose it under \"Your own template for sermon notes\" in the settings.")],

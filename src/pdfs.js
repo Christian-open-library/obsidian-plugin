@@ -67,7 +67,7 @@ function whiteOf(rows, size) { const gaps = rows.flatMap(({ xs }) => xs.slice(1)
 // Pieces of lines with no wide white in them.
 function runsOf(rows, white) {
   const out = [];
-  for (const { y, xs } of rows) { let now = null; for (const x of xs) if (now && x.x - now.end < white) { now.end = Math.max(now.end, x.end); now.n += x.str.length; now.xs.push(x); } else out.push(now = { y, x: x.x, end: x.end, n: x.str.length, xs: [x] }); }
+  for (const { y, xs } of rows) { let now = null; for (const x of xs) if (now && x.x - now.end < Math.max(white, Math.min(x.size, now.xs[now.xs.length - 1].size) * 0.45)) { now.end = Math.max(now.end, x.end); now.n += x.str.length; now.xs.push(x); } else out.push(now = { y, x: x.x, end: x.end, n: x.str.length, xs: [x] }); }
   return out;
 }
 // Where the white strip between two columns is, or nothing. Few lines cross it, and on both sides the lines are long.
@@ -94,7 +94,7 @@ function gutter(runs, size, wide) {
 // come after the text of both.
 function inColumns(runs, [x0, x1], size, wide) {
   const full = runs.filter((r) => r.x < x1 && r.end > x0);
-  for (const f of full) for (const r of runs) if (r.y === f.y && !full.includes(r) && Math.min(Math.abs(r.x - f.end), Math.abs(f.x - r.end)) < wide * 2) full.push(r); // the rest of such a line, set wide
+  for (const f of full) for (const r of runs) if (r.y === f.y && !full.includes(r) && Math.min(Math.abs(r.x - f.end), Math.abs(f.x - r.end)) < Math.max(wide * 2, f.xs[0].size > size * 1.18 ? f.xs[0].size * 1.5 : 0)) full.push(r); // the rest of such a line, set wide
   const ys = [...new Set(runs.map((r) => r.y))].sort((a, b) => b - a), alone = new Set(full.map((r) => r.y));
   // The head and the foot of the page, parted from the rest by more white than lines are, stand by themselves.
   for (const [a, b] of [[0, 1], [ys.length - 1, ys.length - 2]]) if (ys.length > 4 && Math.abs(ys[a] - ys[b]) > size * 1.8) alone.add(ys[a]);
@@ -117,8 +117,74 @@ function inColumns(runs, [x0, x1], size, wide) {
   return [...lines, ...notes];
 }
 
+// Headings are often set in spread-out letters. They come as "T H E W O R D I N", one space after every letter, and where a word
+// ends is lost. So the page is asked where each letter stands. Real single letters ("A B C") have a space typed between them.
+const SPREAD = (t) => { const l = t.trim().split(/ +/); return l.length > 1 && l.every((x) => x.length < 3) && l.filter((x) => x.length > 1).length <= l.length / 4 && /\p{L}|\d ?[:.]/u.test(t) ? l.length : 0; };
+const spreadOut = (bits) => bits.some((x, i) => SPREAD(x.str) > 3 || (i > 2 && [0, 1, 2, 3].every((k) => /^\p{L}$/u.test(bits[i - k].str.trim()) && Math.abs(bits[i - k].y - x.y) < 1)));
+function closeUp(bits, letters) {
+  // Spread wider still, each letter comes by itself.
+  const one = (x) => x.str.trim().length < 3 || SPREAD(x.str), glued = [];
+  for (const x of bits) { const o = glued[glued.length - 1]; if (o && one(o) && one(x) && Math.abs(o.y - x.y) < 1 && Math.abs(o.size - x.size) < 1 && x.x - o.end > x.size * 0.1 && x.x - o.end < x.size * 1.3) { o.str = `${o.str.trim()} ${x.str.trim()}`; o.end = x.end; } else glued.push({ ...x }); }
+  bits = glued;
+  const all = bits.filter((x) => SPREAD(x.str)), near = (a, b) => Math.abs(a.size - b.size) < 1 && Math.abs(a.y - b.y) < a.size * 4, sure = new Set(), done = new Set();
+  const read = (x) => {
+    const at = letters.filter((l) => Math.abs(l.y - x.y) < x.size * 0.1 && l.x > x.x - x.size * 0.1 && l.x < x.end + 0.1 && l.size > x.size * 0.5).sort((a, b) => a.x - b.x), own = at.filter((l) => !l.space), flat = (t) => t.normalize("NFKC").replace(/\s+/g, "");
+    if (own.length < 2 || flat(own.map((l) => l.t).join("")) !== flat(x.str)) return null;
+    const gaps = own.slice(1).map((l, i) => ({ w: l.x - own[i].end, typed: at.some((s) => s.space && s.x >= own[i].x && s.x < l.x) })), free = gaps.filter((g) => !g.typed).map((g) => g.w).sort((a, b) => a - b), apart = free[(free.length - 1) >> 1];
+    if (free.length < gaps.length / 2 || apart < x.size * 0.05) return null;
+    return { apart, str: own.map((l, i) => (i && (gaps[i - 1].typed || gaps[i - 1].w > apart + x.size * 0.12) ? " " : "") + l.t).join("").normalize("NFKC") };
+  };
+  for (const x of all) { x.way = read(x); if (x.way && SPREAD(x.str) > 3 && (x.str.match(/\p{L}/gu) || []).length > 3) sure.add(x); }
+  for (const x of all) if (x.way && (sure.has(x) || [...sure].some((y) => near(x, y)))) done.add(x);
+  for (const x of done) { x.str = x.way.str; x.apart = x.way.apart; }
+  // The words of one such line are one piece, however wide it is set: no white between them parts a column.
+  const out = []; for (const x of bits) delete x.way;
+  for (const x of bits) {
+    const was = done.has(x) && out.findLast((o) => o.apart && Math.abs(o.y - x.y) < 1 && Math.abs(o.size - x.size) < 1 && x.x >= o.end - 1 && x.x - o.end < o.apart * 2 + x.size * 0.6);
+    if (was) { was.str += ` ${x.str}`; was.end = x.end; } else out.push(x);
+  }
+  return out;
+}
+// Where each letter of a page stands, by the orders it is drawn with. Only what moves text is followed.
+function lettersOn({ fnArray, argsArray }, OPS) {
+  const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]], ONE = [1, 0, 0, 1, 0, 0];
+  const out = [], kept = []; let s = { m: ONE, size: 1, c: 0, w: 0, h: 1, lead: 0, rise: 0 }, line = ONE, at = 0;
+  const move = (x, y) => { line = mul(line, [1, 0, 0, 1, x, y]); at = 0; };
+  fnArray.forEach((fn, i) => {
+    const a = argsArray[i] ? [...argsArray[i]] : [], nums = () => (a[0]?.length ? [...a[0]] : a);
+    switch (fn) {
+      case OPS.save: kept.push({ ...s }); break;
+      case OPS.restore: s = kept.pop() || s; break;
+      case OPS.transform: s.m = mul(s.m, nums()); break;
+      case OPS.paintFormXObjectBegin: kept.push({ ...s }); if (a[0]) s.m = mul(s.m, [...a[0]]); break;
+      case OPS.paintFormXObjectEnd: s = kept.pop() || s; break;
+      case OPS.beginText: line = ONE; at = 0; break;
+      case OPS.setFont: s.size = a[1]; break;
+      case OPS.setCharSpacing: s.c = a[0]; break;
+      case OPS.setWordSpacing: s.w = a[0]; break;
+      case OPS.setHScale: s.h = a[0] / 100; break;
+      case OPS.setLeading: s.lead = -a[0]; break;
+      case OPS.setTextRise: s.rise = a[0]; break;
+      case OPS.setTextMatrix: line = nums(); at = 0; break;
+      case OPS.setLeadingMoveText: s.lead = a[1]; move(a[0], a[1]); break;
+      case OPS.moveText: move(a[0], a[1]); break;
+      case OPS.nextLine: move(0, s.lead); break;
+      case OPS.showText: {
+        const m = mul(s.m, line), spot = (x) => [m[0] * x + m[2] * s.rise + m[4], m[1] * x + m[3] * s.rise + m[5]];
+        for (const g of a[0] || []) {
+          if (typeof g === "number") { at -= (g * s.size * s.h) / 1000; continue; }
+          if (!g) continue;
+          const wide = ((g.width || 0) * s.size * s.h) / 1000, t = g.unicode || "", [x, y] = spot(at), space = g.isSpace || !t.trim();
+          out.push({ x, y, end: spot(at + wide)[0], size: Math.hypot(m[0], m[1]) * s.size, t, space }); at += wide + (s.c + (g.isSpace ? s.w : 0)) * s.h;
+        }
+      }
+    }
+  });
+  return out;
+}
+
 async function pdfText(buf, live = () => true) {
-  const pdf = await (await loadPdfJs()).getDocument({ data: buf, isEvalSupported: false }).promise, pages = [];
+  const { getDocument, OPS } = await loadPdfJs(), pdf = await getDocument({ data: buf, isEvalSupported: false }).promise, pages = [];
   try {
     let letters = 0;
     for (let n = 1; n <= pdf.numPages && live(); n++) {
@@ -127,7 +193,7 @@ async function pdfText(buf, live = () => true) {
         const [a, b, , , at, y] = x.transform || []; if (y == null || !x.str?.trim()) continue;
         bits.push({ x: at, y, end: at + x.width, size: Math.hypot(a, b), str: x.str });
       }
-      const lines = pdfLines(bits);
+      const close = OPS && spreadOut(bits) ? closeUp(bits, lettersOn(await page.getOperatorList(), OPS)) : bits, lines = pdfLines(close);
       letters += lines.reduce((s, l) => s + l.text.length, 0); pages.push(lines); page.cleanup?.();
       if (n === 25 && letters < 400) return ""; // pictures of pages, with no words in them
       if (n % 10 === 0) await pause();
@@ -135,7 +201,7 @@ async function pdfText(buf, live = () => true) {
     return letters < Math.min(300, pdf.numPages * 30) ? "" : pdfPages(pages);
   } finally { pdf.destroy?.(); }
 }
-const PDF_TIME = 3e5, PDF_WAY = 2; // counts up when the words are taken out in a better way: then each PDF is read anew
+const PDF_TIME = 3e5, PDF_WAY = 3; // counts up when the words are taken out in a better way: then each PDF is read anew
 class Pdfs {
   constructor(plugin) { this.plugin = plugin; this.here = new Map(); this.kept = null; this.later = new Set(); }
   get dir() { return this.plugin.lib.asset("pdf"); }
@@ -217,4 +283,4 @@ function setUpPdfs(plugin) {
   let soon; const again = (f) => { if (f && PDF.test(f.path)) { clearTimeout(soon); soon = setTimeout(() => plugin.pdfs.run(), 4000); } };
   plugin.app.workspace.onLayoutReady(() => { soon = setTimeout(() => plugin.pdfs.run(), 15000); for (const ev of ["create", "modify", "delete", "rename"]) plugin.registerEvent(plugin.app.vault.on(ev, again)); });
 }
-Object.assign(module.exports.test, { pdfPages, pdfLines, pdfText });
+Object.assign(module.exports.test, { pdfPages, pdfLines, pdfText, closeUp });

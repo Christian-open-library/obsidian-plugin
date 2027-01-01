@@ -190,7 +190,7 @@ Object.assign(Copying.prototype, {
     const { reader } = this, q = this.chosenQuote();
     if (!q?.text) return null;
     const live = reader.place.kind === "live", x = this.quoteOut();
-    return { text: q.text.replace(/\s+/g, " "), by: x?.by || "", live, copy: () => this.copyQuote("rich", true), ask: this.askWith(async () => { const o = this.quoteOut(); return o && { ...o, what: _t("this passage from {0}", o.by || _t("my notes")), text: `“${o.text}”` }; }), mark: (n) => this.markQuote(n), one: inOwnNote(reader), had: () => this.quoteMarked(),
+    return { text: q.text.replace(/\s+/g, " "), by: x?.by || "", live, copy: () => this.copyQuote("rich", true), ask: this.askWith(async () => { const o = this.quoteOut(); return o && { ...o, what: _t("this passage from {0}", o.by || _t("my notes")), text: `“${o.text}”` }; }), mark: reader.place.kind !== "pdf" && ((n) => this.markQuote(n)), one: inOwnNote(reader), had: () => this.quoteMarked(),
       note: () => this.noteOnBook(), search: () => this.searchFor(q.text) };
   },
   searchFor(text) {
@@ -218,9 +218,9 @@ Object.assign(Copying.prototype, {
     const add = OpenNote.file(), few = t.text.split(" ").length < 5;
     return { ic: "text-select", name: _t("Selection"), say: t.text, title: _t("Selection"), acts: () => (c ? [
       [_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyChosen("text", c)], [_t("Copy with {0}", t.name), "book-open", () => this.copyChosen("rich", c, true)], [_t("Copy as a quote for a note"), "quote", () => this.copyChosen("note", c, true)], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyChosen("add", c, true)], null,
-      t.ask, { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]
+      t.ask, t.mark && { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]
       : [[_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyQuote("text", true)], [_t("Copy with its source"), "book-open", () => this.copyQuote("rich")], [_t("Copy as a quote for a note"), "quote", () => this.copyQuote("note")], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyQuote("add")], null,
-        t.ask, { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
+        t.ask, t.mark && { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
   },
   passageRow(t) {
     const { view, opts } = this.reader, he = origName(t.ref.book), go = (k) => () => view.guide(k, t.ref);
@@ -317,7 +317,7 @@ Object.assign(Copying.prototype, {
   showBar() {
     this.onlyBar();
     const { reader } = this, { view } = reader, kind = reader.place?.kind, c = kind === "bible" ? this.chosen() : null, verses = kind === "bible" && !c && this.codes.size > 0 && reader.trayEl.hidden;
-    const t = c ? this.wordsTarget(c) : verses ? this.verseTarget(this.runs, this.version()) : ["doc", "live"].includes(kind) ? this.bookTarget() : null;
+    const t = c ? this.wordsTarget(c) : verses ? this.verseTarget(this.runs, this.version()) : ["doc", "live", "pdf"].includes(kind) ? this.bookTarget() : null;
     if (!t) return;
     const hide = () => { this.hideBar(); this.regain(); }, b = (text, run) => h("button.lib-btn", { type: "button", text, onclick: () => { hide(); Promise.resolve(run()).catch((err) => console.error("Library: bar", err)); } }), tool = (ic, label, run) => iconButton(ic, label, (e) => run(e));
     const inter = kind === "bible" && BIBLE.has("orig") ? tool("languages", _t("The {0} behind it", origName(t.ref.book)), async () => { hide(); const id = await this.barWord(t, c); return view.go(id ? { kind: "word", id } : { kind: "bible", ...t.ref, bibles: ["inter"] }); }) : "";
@@ -325,7 +325,7 @@ Object.assign(Copying.prototype, {
     const more = (onTouch() ? (_, text, run) => h("button.lib-btn", { type: "button", text, onclick: run }) : tool)("ellipsis", _t("More"), (e) => { const r = e.currentTarget.getBoundingClientRect(); if (onTouch()) this.regain(); if (onTouch() && kind === "bible") this.wordMenu(c, r.left, r.bottom + 6); else if (kind === "bible") this.showMenu(c, [], null, r.left, r.bottom + 6); else this.openMenu([this.selectionRow(t), kind === "live" && this.pageRow()].filter(Boolean), null, r.left, r.bottom + 6); });
     this.barEl = h("div.lib-copybar", { role: "toolbar" },
       h("div", null, b(_t("Copy"), t.copy), t.ask ? t.ask.ask.map(([text, run]) => b(text, run)) : "", b(c || kind !== "bible" ? _t("tool|Search") : _t("Passage guide"), c || kind !== "bible" ? t.search : () => view.guide("passage", t.ref)), few, inter, more),
-      h("div", null, tool("notebook-pen", t.live ? _t("Save it to my notes") : _t("Write a note"), () => { hide(); return t.note(); }), h("i"), markButtons(t.mark, t.had(), hide, t.one)));
+      h("div", null, tool("notebook-pen", t.live ? _t("Save it to my notes") : _t("Write a note"), () => { hide(); return t.note(); }), t.mark ? [h("i"), markButtons(t.mark, t.had(), hide, t.one)] : ""));
     this.barEl.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the words chosen
     const root = view.contentEl, box = root.getBoundingClientRect(), page = reader.pageEl.getBoundingClientRect(), rects = verses ? [...reader.pageEl.querySelectorAll(".lib-v.lib-sel, .lib-row.lib-sel")].flatMap((x) => [...x.getClientRects()]) : [...winNow().getSelection().getRangeAt(0).getClientRects()];
     if (!rects.length) return void (this.barEl = null);

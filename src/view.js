@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------- one tab: a Bible, a book, a word study
 
-const GROUP = { bible: "bible", contents: "bible", doc: "doc", toc: "doc", find: "doc", word: "word", define: "word", library: "library", writers: "writers", open: "open", live: "live", livetoc: "live", livefind: "live", scan: "live", mine: "mine", guide: "guide" };
+const GROUP = { bible: "bible", contents: "bible", doc: "doc", toc: "doc", find: "doc", pdf: "doc", word: "word", define: "word", library: "library", writers: "writers", open: "open", live: "live", livetoc: "live", livefind: "live", scan: "live", mine: "mine", guide: "guide" };
 const TAB_ICON = { bible: "book-open", doc: "book", word: "languages", library: "library", writers: "feather", open: "landmark", live: "scroll-text", mine: "book-copy", guide: "compass" };
 const isNT = (b) => b > 38;
 const origName = (b) => (isNT(b) ? _t("Greek") : _t("Hebrew"));
@@ -161,7 +161,7 @@ class Reader {
     this.pane.drawStrip();
     this.view.markOpen();
     this.view.saveLayout();
-    const show = { bible: this.showBible, contents: this.showContents, doc: this.showDoc, toc: this.showToc, find: this.showFind, word: this.showWord, define: this.showDefine, library: this.showLibrary, writers: this.showWriters, live: this.showLive, livetoc: this.showLiveToc, livefind: this.showLiveFind, scan: this.showScan, mine: this.showMine, guide: this.showGuide }[place.kind];
+    const show = { bible: this.showBible, contents: this.showContents, doc: this.showDoc, toc: this.showToc, find: this.showFind, pdf: this.showPdf, word: this.showWord, define: this.showDefine, library: this.showLibrary, writers: this.showWriters, live: this.showLive, livetoc: this.showLiveToc, livefind: this.showLiveFind, scan: this.showScan, mine: this.showMine, guide: this.showGuide }[place.kind];
     return (this.done = show.call(this, clean, live)
       .then(() => { if (live()) { this.view.paint(); if (place.kind === "bible" && !how.followed) this.view.moved(this, null, true); } })
       .catch((e) => { console.error("Library reader", e); if (live()) this.pageEl.replaceChildren(h("p.lib-empty", { text: _t("This couldn't be opened: {0}", e.message) })); }));
@@ -190,6 +190,7 @@ class Reader {
     if (p.kind === "toc") return _t("Contents of {0}", this.titleOf(p).split(" - ")[0]);
     if (p.kind === "livetoc") return _t("Contents of {0}", this.titleOf(p));
     if (p.kind === "scan") return _t("{0}: printed page", this.titleOf(p));
+    if (p.kind === "pdf") return _t("{0}: page {1}", this.titleOf(p).split(" - ")[0], p.page || 1);
     if (p.kind === "find" || p.kind === "livefind") return _t("“{0}” in {1}", p.q, this.titleOf(p).split(" - ")[0]);
     return this.titleOf(p).split(" - ")[0] + (p.head ? `: ${p.head}` : "");
   }
@@ -352,7 +353,7 @@ class Reader {
       this.holding = true;
       requestAnimationFrame(() => { this.holding = false; const b = this.pageEl.getBoundingClientRect(); this.hold(this.el.ownerDocument.elementFromPoint(b.left + b.width / 2, b.top + 30)?.closest(".lib-doc p, .lib-doc li, .lib-doc :is(h1, h2, h3, h4)")); this.drawCrumb(); this.markPlace(); });
     }
-    if (!["bible", "doc"].includes(this.place?.kind) && !this.holding) {
+    if (!["bible", "doc", "pdf"].includes(this.place?.kind) && !this.holding) {
       this.holding = true;
       requestAnimationFrame(() => { this.holding = false; const b = this.pageEl.getBoundingClientRect(), el = b.width && this.el.ownerDocument.elementFromPoint(b.left + b.width / 2, b.top + 30)?.closest("p, li, h1, h2, h3, h4, button, section"); if (b.width) this.hold(el && this.pageEl.contains(el) ? el : null); });
     }
@@ -645,9 +646,10 @@ class Reader {
       return;
     }
     if (this.place?.kind === "live") return this.followLive(ref, asked);
-    if (this.place?.kind !== "doc") return;
+    if (!["doc", "pdf"].includes(this.place?.kind)) return;
     const work = this.lib.workOf(this.place.path), hit = work && (await this.lib.placeIn(work, ref));
     if (!hit) { if (this.sayEl) this.sayEl.textContent = _t("Nothing here on {0} {1}", bookName(ref.book), ref.chapter); return; }
+    if (this.place.kind === "pdf" && hit.path === this.place.path) { this.turnTo?.(Pdfs.page(await this.lib.read(hit.path), hit.at)); if (this.sayEl) this.sayEl.textContent = _t("At {0}", refText(hit.ref)); return; }
     if (hit.path === this.place.path && hit.at === this.place.at) return;
     await this.go({ kind: "doc", path: hit.path, at: hit.at }, { keep: true });
     if (this.sayEl) this.sayEl.textContent = _t("At {0}", refText(hit.ref));
@@ -728,19 +730,20 @@ class Reader {
       this.pageEl.focus();
     });
     const kept = () => this.opts.pins.includes(d.work), pin = () => { this.opts.pins = kept() ? this.opts.pins.filter((x) => x !== d.work) : [...this.opts.pins, d.work]; this.view.plugin.keep(); this.view.refreshStart(); };
-    const place = p.path.startsWith("/") ? false : PDF.test(p.path) ? [_t("Open the PDF at this page"), "file-text", async () => this.view.openNote(`${p.path}#page=${Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : canEdit(p.path) ? [_t("Edit this note"), "pencil", () => this.editNote()] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
+    const pdf = PDF.test(p.path) && !p.path.startsWith("/"), paged = p.kind === "pdf", turn = (e) => (["doc", "pdf"].includes(this.place.kind) ? this.turnPdf(!!Keymap.isModEvent(e)) : this.go({ kind: "doc", path: p.path, at: this.topAt() }).then(() => this.place.kind === "doc" && this.turnPdf()));
+    const place = p.path.startsWith("/") ? false : pdf ? [_t("Open the PDF in Obsidian"), "file-symlink", async () => this.view.openNote(`${p.path}#page=${this.place.kind === "pdf" ? this.place.page : Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : canEdit(p.path) ? [_t("Edit this note"), "pencil", () => this.editNote()] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
     const theirs = p.live ? [_t("The Christian Open Library's copy"), "landmark", () => this.go({ kind: "live", ref: p.live.ref, work: p.live.work, first: /00000$/.test(p.live.ref) })] : false;
     if (p.kind !== "doc") this.crumbEl = null;
     this.frame({
       lead: [cover(this), box], trail: this.bookTrail(d.title, [d.author, d.date, d.flag].filter(Boolean).join(", ")),
       parts: {
-        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : PDF.test(p.path) && !p.path.startsWith("/") && !onTouch() ? this.tool("file-text", _t("PDF page"), place[2], { title: _t("Open the PDF at this page") }) : "", this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
+        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : pdf && !onTouch() ? this.tool("file-text", _t("PDF page"), turn, { title: paged ? _t("Back to the words") : _t("Show the page as it is printed"), "aria-pressed": String(paged) }) : "", paged ? this.stepTool(_t("Page"), _t("Previous page"), _t("Next page"), (n) => this.stepPage?.(n)) : this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
           this.infoTool(() => [h("b", { text: d.title }), h("p", { text: [d.author, d.date].filter(Boolean).join(", ") || _t("No writer given") }), h("p", { text: p.path.startsWith("/") ? _t("Your own copy, in a folder outside this vault.") : _t("Your own copy, in this vault.") }), h("p.lib-info-p", { text: p.path }), place && h("button.lib-more", { type: "button", text: place[0], onclick: place[2] }), theirs && h("button.lib-more", { type: "button", text: theirs[0], onclick: theirs[2] })])],
         Search: this.searchTools(_t("Words in this book"), _t("Words in this book"), (q) => this.go({ kind: "find", path: this.place.path, q })),
         Display: this.displayTools(),
       },
       where: () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }),
-      more: () => [[_t("Copy quote with its source"), "quote", () => this.copying.copyQuote()], [kept() ? _t("Take out of the sidebar") : _t("Keep in the sidebar"), "pin", pin], theirs, place],
+      more: () => [pdf && !onTouch() && ["doc", "pdf"].includes(this.place.kind) && [paged ? _t("The words in a new tab") : _t("PDF page in a new tab"), "file-text", () => this.turnPdf(true)], [_t("Copy quote with its source"), "quote", () => this.copying.copyQuote()], [kept() ? _t("Take out of the sidebar") : _t("Keep in the sidebar"), "pin", pin], theirs, place],
     });
     this.heads = null;
     const id = this.showing;
@@ -832,6 +835,7 @@ class Reader {
     this.renew = null;
     let text = await this.lib.read(p.path);
     if (!live()) return;
+    if (PDF.test(p.path) && !p.asText && !p.hits && !p.terms && !p.chunk && this.asPages(p.path)) { const from = p.at || 0; this.place = { kind: "pdf", path: p.path, page: Pdfs.page(text, from), from }; return this.showPdf(this.place, live); }
     let from = bodyStart(text); const hits = p.hits || [], terms = p.terms || [];
     let cur = Math.max(0, hits.findIndex((x) => x.at === p.at));
     if (!hits.length && p.chunk) { // a meaning match: find its opening words in the file

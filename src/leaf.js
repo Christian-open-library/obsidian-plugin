@@ -41,6 +41,8 @@ function headingAt(said, was) {
 // The lines of a passage that hold a place and nothing else, "Luke viii. 1-18.", "1 John 5:13": what follows is on that.
 const ONLY_PLACE = /^\W*(?:(?:[1-3]|i{1,3})\b\.? ?)?\p{L}[\p{L}.]*(?: of \p{L}+)?,? *(?:chap(?:ter|\.)? *)?(?:\d{1,3}|[ivxlc]{1,9})\b(?:[.:,]? *\d{1,3}(?:\s*[-–—]\s*(?:(?:\d{1,3}|[ivxlc]{1,9})[.:] *)?\d{1,3})?)?\W*$/iu;
 const placeLines = (text) => text.split("\n").map((l) => l.replace(/[*_>#\\]/g, "").trim()).filter((l) => l.length < 48 && ONLY_PLACE.test(l)).map((l) => headingAt(l, null)).filter((x) => x?.ch);
+// Whether a letter of one chapter begins here: its name alone on a line, "3 JOHN".
+const nameLine = (text, book) => text.split("\n").map((l) => l.replace(/[*_>#\\]/g, "").trim()).some((l) => l.length < 30 && !/[a-z]{3,}.*[,;:]/.test(l) && ((x) => x?.book === book && !x.ch)(headingAt(l, null)));
 // The books of the Bible whose chapters aren't what a book's own chapters count: "CHAPTER XXVI." in a book on Luke.
 function ownNumbers(contents, about) {
   const past = new Set(); let book = about, was = 0;
@@ -109,6 +111,12 @@ function placeNote(x, ref) {
 Object.assign(Reader.prototype, {
   // p: { find, work, vols, author, itself, still }. itself: the book follows the Bible, and nobody asked. still: false once the reader went on.
   async placeInLive(p) {
+    const had = this.live.found(p); if (had) return had.ref ? had : null;
+    const x = await this.seekInLive(p), sure = x?.ref && !x.instead && !x.mention && !x.part;
+    if ((sure || (!p.itself && !x?.unsure)) && (p.still || (() => true))()) this.live.keepFound(p, x); // following the Bible it doesn't look everywhere
+    return x;
+  },
+  async seekInLive(p) {
     const { find: ref } = p, { catalog } = this.view.plugin, vols = p.vols?.length > 1 ? p.vols : null, how = { itself: p.itself }, still = p.still || (() => true), all = [];
     const none = (e) => { if (e.kind !== "no" || this.live.shut?.until > Date.now()) throw e; return { hits: [] }; }; // a verse the library's own Bibles don't have
     const ask = async (r, limit) => { const { hits } = await this.live.writers(r, vols ? { author: p.author } : { work_id: p.work }, 0, { limit: vols ? 8 : limit, ...how }).catch(none), mine = hits.filter((x) => (vols || [p.work]).includes(x.work)); all.push(...mine); return mine.filter((x) => !isList(x)); };
@@ -126,12 +134,12 @@ Object.assign(Reader.prototype, {
     if (part) return part.x.instead ? part.x : named.find((x) => within(x) && names(x)) || part.x;
     if (!still()) return null;
     // The library's marks near the verse: all of a short way into the chapter, or a few verses before and after.
-    const last = (await this.lib.prime())[ref.book]?.[ref.chapter - 1]?.length || 999, opens = (x) => opensChapter(x, ref, one(x.work)), lineOn = (x) => placeLines(x.text).some((l) => l.book === ref.book && l.ch <= ref.chapter && l.last >= ref.chapter);
-    const near = !ref.from ? named : await ask(ref.from > 10 ? { ...ref, from: ref.from - 10, to: Math.max(ref.from, Math.min(last, ref.from + 3)) } : { ...ref, from: 0, to: 0 }, 12), marks = (x) => (x.at || []).some((r) => r.chapter === ref.chapter && r.to < 200 && standsIn(x, { ...ref, from: r.from, to: r.to }, wordsOf(ref.chapter), one(x.work))), proved = near.filter((x) => x.on || textIs(x, ref) || lineOn(x) || marks(x)), theirs = proved.length ? proved : near.filter(opens); // under the chapter's heading a passage can quote any of its verses
+    const last = (await this.lib.prime())[ref.book]?.[ref.chapter - 1]?.length || 999, opens = (x) => opensChapter(x, ref, one(x.work)), lineOn = (x) => placeLines(x.text).some((l) => l.book === ref.book && l.ch <= ref.chapter && l.last >= ref.chapter) || (oneChapter(ref.book) && nameLine(x.text, ref.book));
+    const near = !ref.from ? named : await ask(ref.from > 10 && !oneChapter(ref.book) ? { ...ref, from: ref.from - 10, to: Math.max(ref.from, Math.min(last, ref.from + 3)) } : { ...ref, from: 0, to: 0 }, 12), marks = (x) => (x.at || []).some((r) => r.chapter === ref.chapter && r.to < 200 && standsIn(x, { ...ref, from: r.from, to: r.to }, wordsOf(ref.chapter), one(x.work))), proved = near.filter((x) => x.on || textIs(x, ref) || lineOn(x) || marks(x)), theirs = proved.length ? proved : near.filter(opens); // under the chapter's heading a passage can quote any of its verses
     if (theirs.length) {
       const here = (x) => (x.at || []).filter((r) => r.chapter === ref.chapter), far = (x) => Math.min(...here(x).map((r) => (r.from > ref.from ? r.from - ref.from + 0.5 : Math.max(0, ref.from - r.to))), 900), x = ref.from ? theirs.reduce((a, b) => (far(b) < far(a) ? b : a)) : theirs[0], at = here(x).sort((a, b) => Math.abs(a.from - ref.from) - Math.abs(b.from - ref.from))[0];
       if (!ref.from || (at && at.from <= ref.from && at.to >= ref.from)) return x;
-      if (at && proved.length && !p.itself && still()) { const y = await this.verseAround(x, theirs.filter((y) => y.work === x.work && y !== x && here(y).some((r) => (r.from > ref.from) !== (at.from > ref.from))), at.from > ref.from, ref, wordsOf(ref.chapter), how).catch(soft); if (y) return y; }
+      if (at && proved.length && !p.itself && still()) { const y = await this.verseAround(x, theirs.filter((y) => y.work === x.work && y !== x && here(y).some((r) => (r.from > ref.from) !== (at.from > ref.from))), at.from > ref.from, ref, wordsOf(ref.chapter), how).catch(soft); if (y && (!y.instead || y.instead.from > at.from || at.from > ref.from)) return y; }
       return at && proved.length ? { ...x, instead: { ...ref, from: at.from, to: at.to > 200 ? at.from : at.to } } : { ...x, part: true };
     }
     const by = named.find(names), mention = said || (by && { ...by, mention: true });
@@ -141,7 +149,7 @@ Object.assign(Reader.prototype, {
     const words = (v) => (sets[v - 1] ? new Set([...sets[v - 1]].filter((w) => !often.has(w))) : null), numbered = (x) => (opensChapter(x, ref, true) ? versesIn(x.text, words).filter((y) => y.own) : []);
     for (const work of works.slice(0, 2)) {
       if (!still()) return null;
-      const { hits } = await this.live.search(`${enName(ref.book)} chapter ${ref.chapter}`, { work_id: work }).catch(() => ({ hits: [] })), fit = hits.filter((y) => y.match !== "loose" && !isList(y));
+      const { hits } = await this.live.search(`${enName(ref.book)} chapter ${ref.chapter}`, { work_id: work }).catch((e) => soft(e) || { hits: [] }), fit = hits.filter((y) => y.match !== "loose" && !isList(y));
       const at = ref.from && fit.find((y) => numbered(y).some((n) => n.v <= ref.from && n.m >= ref.from)), x = at || fit.find((y) => opens(y) || numbered(y).length > 1);
       if (x) return ref.from && !at ? { ...x, part: true } : x;
     }
@@ -157,11 +165,15 @@ Object.assign(Reader.prototype, {
     const num = (y) => +y.ref.slice(1), n = num(x), other = others.map(num).filter((k) => (later ? k < n : k > n)).sort((a, b) => Math.abs(a - n) - Math.abs(b - n))[0], few = Math.min(8, other === undefined ? 5 : Math.abs(other - n));
     const { list } = await this.live.read({ ref: x.ref }, later ? few : 0, later ? 0 : few, how), at = list.find((y) => y.ref === x.ref), head = at?.section;
     if (later) list.reverse();
+    let low = null; // the nearest one before the verse, met on the way
+    const met = () => low && { ...low.y, at: null, instead: { ...ref, from: low.v, to: low.m } };
     for (const y of list) { // no further than where the chapter begins or ends
       if (!isList(y) && standsIn({ ...y, at: null, section: y.section === head ? "" : y.section }, ref, words)) return y;
-      const cut = byChapter(y.text).slice(1).map(([c]) => c); if (y !== at ? cut.length : later ? cut.includes(ref.chapter) : cut.some((c) => c > ref.chapter)) return null;
+      const cut = byChapter(y.text).slice(1).map(([c]) => c); if (y !== at ? cut.length : later ? cut.includes(ref.chapter) : cut.some((c) => c > ref.chapter)) return met();
+      if (y === at || cut.length || isList(y)) continue;
+      const on = versesIn(y.text, words).filter((z) => z.v <= ref.from).sort((a, b) => b.v - a.v)[0]; if (on && (!low || on.v > low.v)) low = { y, ...on };
     }
-    return null;
+    return met();
   },
   // To a verse by the book's own contents. Where they give only the book of the Bible, the headings and verse numbers met on the
   // way show how far to go on. Gives { x, sure, work, from, to }, or null when the contents don't lead there.
@@ -213,16 +225,19 @@ Object.assign(Reader.prototype, {
   // The verse's own words in a book, in the King James wording most of these books print.
   async verseInBook(ref, works, how, within, one) {
     if (works.length > 4) return null;
+    const wordsOf = (await this.verseWords(ref.book))(ref.chapter), six = (x, w) => { const t = ` ${plain(x.text)} `; return w.some((_, i) => i + 6 <= w.length && t.includes(` ${w.slice(i, i + 6).join(" ")} `)); };
+    // Where a book prints the Bible's own words the first verse often has no number, but the second one under it does.
+    const begins = (x) => six(x, plain(words).split(" ")) && versesIn(x.text, wordsOf).some((y) => y.v === 2 && y.own);
     const v = ref.from || 1, words = await this.oldWords(ref.book, ref.chapter, v, how), say = phraseOf(words); if (!say) return null;
     for (const work of works) {
       const hits = (await this.live.search(say, { work_id: work }, true, 0, { limit: 4, ...how })).hits.filter((x) => !isList(x) && within(x)); if (!hits.length) continue;
       const w = plain(words).split(" "), number = new RegExp(`(?:^|\\s)\\W*(?:(verse|ver|v)s?\\b\\.? *)?${v}\\b\\W{0,12}(?:\\w+\\W+){0,2}(?:${w.slice(0, 3).filter(Boolean).join("|")})\\b`, "gi");
       // Its number before its words opens a comment. After a chapter's number, "Comp. Eccles. vii. 19", it only names the verse.
       const starts = (t) => t.replace(/\s?\[p\. [^\]\n]{1,14}\]/g, "").split(/\n+/).some((l) => [...l.matchAll(number)].some((m) => m[1] || !/(?:\d|\b[ivxlc]+)\W*$/i.test(l.slice(0, m.index)) || ONLY_PLACE.test(l.slice(0, m.index))));
-      const sure = hits.find((x) => starts(x.text)) || hits.find((x) => opensChapter(x, ref, one(work)));
+      const sure = hits.find((x) => starts(x.text)) || hits.find((x) => opensChapter(x, ref, one(work))) || (v === 1 && hits.find(begins));
       if (sure) return sure;
       if (hits.length === 1 && say.split(" ").length > 3 && titleBooks(this.view.plugin.catalog.byId(work)?.title || hits[0].title).size === 1) return hits[0];
-      const long = hits.find((x) => { const t = ` ${plain(x.text)} `; return w.some((_, i) => i + 6 <= w.length && t.includes(` ${w.slice(i, i + 6).join(" ")} `)); }); // three words in a row can be anybody's
+      const long = hits.find((x) => six(x, w)); // three words in a row can be anybody's
       if (long) return { ...long, mention: true };
     }
     return null;
@@ -230,7 +245,7 @@ Object.assign(Reader.prototype, {
   async oldWords(book, chapter, verse, how) {
     const own = await this.lib.bible("kjv").catch(() => null), had = own?.[book]?.[chapter - 1]?.[verse - 1];
     if (had) return had.replace(/<[^>]*>/g, "");
-    const { text } = await this.live.ask("read_scripture", { reference: `${enName(book)} ${chapter}`, translation: "kjv" }, how);
+    const { text } = await this.live.ask("read_scripture", { reference: askRef({ book, chapter, from: 0 }), translation: "kjv" }, how);
     return new RegExp(`^${verse} (.*)$`, "m").exec(text)?.[1] || "";
   },
 });

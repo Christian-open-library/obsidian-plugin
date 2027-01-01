@@ -1284,6 +1284,19 @@ const ES = {
   "Connect": "Conectar",
   // pdfs.js: PDFs
   "PDF page": "Página del PDF",
+  "Page": "Página",
+  "Show the page as it is printed": "Ver la página tal como está impresa",
+  "PDF page in a new tab": "Página del PDF en una pestaña nueva",
+  "The words in a new tab": "El texto en una pestaña nueva",
+  "Open the PDF in Obsidian": "Abrir el PDF en Obsidian",
+  "Open in Obsidian": "Abrir en Obsidian",
+  "Open it in Obsidian": "Abrirlo en Obsidian",
+  "Open this page in Obsidian's own PDF reader": "Abrir esta página en el lector de PDF de Obsidian",
+  "Opening the PDF…": "Abriendo el PDF…",
+  "This PDF has a password. Obsidian can ask you for it.": "Este PDF tiene contraseña. Obsidian puede pedírtela.",
+  "This PDF couldn't be opened here.": "Este PDF no se pudo abrir aquí.",
+  "{0}: page {1}": "{0}: página {1}",
+  "of {0}": "de {0}",
   "Search the words in PDFs": "Buscar las palabras de los PDF",
   "The words of the PDFs in your vault are read on this computer and kept in the plugin's own folder. Turned off, they are taken away again. A picture of a page has no words to read.": "Las palabras de los PDF de tu bóveda se leen en esta computadora y se guardan en la carpeta del propio complemento. Si lo desactivas, se borran. La imagen de una página no tiene palabras que leer.",
   // ownfirst.js: finding books on the computer
@@ -1347,7 +1360,17 @@ const ES = {
   "Point at a commentary in the menu at the left and press the small button with two columns. It opens beside the one you have open. Both follow your Bible.": "Pasa el ratón por un comentario del menú de la izquierda y pulsa el botón pequeño con dos columnas. Se abre al lado del que tienes abierto. Los dos siguen a tu Biblia.",
   "PDFs in two columns": "PDF a dos columnas",
   "The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.": "Las palabras de un PDF a dos columnas están ahora en su orden. Antes la Biblioteca de tu computadora tiene que leerlo otra vez.",
-  "The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update. The button \"PDF page\" opens the PDF itself at the page you are on.": "Las palabras de un PDF a dos columnas están ahora en su orden. Cada PDF se lee una vez más después de esta actualización. El botón \"Página del PDF\" abre el propio PDF en la página en la que estás.",
+  "The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update.": "Las palabras de un PDF a dos columnas están ahora en su orden. Cada PDF se lee una vez más después de esta actualización.",
+  // news.js: 0.9.13
+  "PDF pages in the Library": "Páginas de PDF en la Biblioteca",
+  "Press \"PDF page\" over a PDF of your own. The printed page opens in the same tab. You can scroll, zoom and copy. Press it again for the words. The PDF opens the same way next time. For a tab of its own, look under the three dots.": "Pulsa \"Página del PDF\" sobre un PDF tuyo. La página impresa se abre en la misma pestaña. Puedes desplazarte, ampliar y copiar. Púlsalo otra vez para ver el texto. La próxima vez el PDF se abre igual. Para una pestaña propia, mira en los tres puntos.",
+  "Commentaries open faster the second time": "Los comentarios se abren más rápido la segunda vez",
+  "The Library remembers on this device where a commentary speaks of a verse. Signing out clears that.": "La Biblioteca recuerda en este dispositivo dónde habla un comentario de un versículo. Al cerrar la sesión se borra.",
+  "Short letters and the Song of Solomon": "Las cartas breves y el Cantar de los Cantares",
+  "Commentaries on Obadiah, Philemon, 2 John, 3 John and Jude find the verse more often. Some on the Song of Solomon didn't open at a verse at all. They do now.": "Los comentarios de Abdías, Filemón, 2 Juan, 3 Juan y Judas encuentran el versículo más a menudo. Algunos del Cantar de los Cantares no se abrían en ningún versículo. Ahora sí.",
+  "Headings in PDFs": "Títulos en los PDF",
+  "Some headings in PDFs are set in spread-out letters. They read as words now. The Library on your computer has to read the PDF again first.": "Algunos títulos de los PDF tienen las letras separadas. Ahora se leen como palabras. Antes, la Biblioteca de tu computadora tiene que leer el PDF otra vez.",
+  "Some headings in PDFs are set in spread-out letters. They read as words now and stand in the right order. Each PDF is read once more after this update.": "Algunos títulos de los PDF tienen las letras separadas. Ahora se leen como palabras y están en su orden. Cada PDF se lee una vez más después de esta actualización.",
   "Your version number": "El número de tu versión",
   "It stands at the top of the plugin's settings now.": "Ahora está al principio de los ajustes del plugin.",
   // since 0.9.8
@@ -1764,7 +1787,7 @@ const TITLES = BOOKS.map(([name]) => {
   const m = /^([1-3]) (.+)$/.exec(name);
   if (m) return new RegExp(`\\b(?:${NTH[m[1]]})\\b(?: and (?:2|II|Second))?[^\\d:;]{0,45}?\\b${m[2]}\\b`);
   if (name === "Psalm") return /\bPsal(?:ms?|ter)\b/;
-  if (name === "Song of Solomon") return /\bSong of (?:Solomon|Songs)\b|\bCantic/;
+  if (name === "Song of Solomon") return /\b(?:Song of (?:Solomon|Songs)\b|Cantic\w*)/; // one group: more is put after it
   return new RegExp(`\\b${name}\\b(?! [A-Z][a-z])`);
 });
 // The same for a title in Spanish: "Comentario a la Primera Carta a los Corintios".
@@ -2989,6 +3012,9 @@ const tooLong = (x) => x.live && x.text.split(/\s+/).length > LIVE_MAX.words && 
 
 // ------------------------------------------------------------ choosing and copying in one tab
 
+// Words off a printed page: its lines run on, and a word parted at the end of one is whole again.
+const printedWords = (t) => t.replace(/(\p{Ll})[-\u00ad\u2010][ \t]*\r?\n\s*(?=\p{Ll})/gu, "$1").replace(/\s+/g, " ").trim();
+
 class Copying {
   constructor(reader) {
     this.reader = reader;
@@ -3135,6 +3161,7 @@ class Copying {
     const r = s.getRangeAt(0).cloneRange(), { startContainer: a, endContainer: z } = r, in_ = (n, i) => n.nodeType === 3 && i > 0 && i < n.length && /[\p{L}\p{M}\p{N}’']/u.test(n.data[i - 1]) && /[\p{L}\p{M}\p{N}’']/u.test(n.data[i]);
     if (whole) { while (in_(a, r.startOffset)) r.setStart(a, r.startOffset - 1); while (in_(z, r.endOffset)) r.setEnd(z, r.endOffset + 1); }
     const box = h("div", null, r.cloneContents());
+    if (this.reader.place?.kind === "pdf") { const text = String(r).trim() && printedWords(String(s)); return text ? { html: escHtml(text), text } : null; }
     if (whole && String(r) !== String(s.getRangeAt(0))) { s.removeAllRanges(); s.addRange(r); }
     return { ...this.cleaned(box), text: String(s).trim() };
   }
@@ -3153,7 +3180,7 @@ class Copying {
     let out = { html: q.html, text: q.text, note: asQuote(escMd(q.text)) };
     if (d && !bareWords) {
       const part = d.part ? _t(", part {0}", d.part) : "", by = [d.author, d.title].filter(Boolean).join(", ") + part;
-      const { app } = reader, f = d.path.startsWith("/") ? null : app.vault.getAbstractFileByPath(d.path), link = f ? ` ([[${app.metadataCache.fileToLinktext?.(f, "", true) || d.path.split("/").pop().replace(/\.md$/, "")}]])` : "";
+      const { app } = reader, f = d.path.startsWith("/") ? null : app.vault.getAbstractFileByPath(d.path), link = f ? ` ([[${app.metadataCache.fileToLinktext?.(f, "", true) || d.path.split("/").pop().replace(/\.md$/, "")}${reader.place.kind === "pdf" ? `#page=${reader.place.page}` : ""}]])` : "";
       out = { html: `${out.html}<p>— ${d.author ? `${escHtml(d.author)}, ` : ""}<i>${escHtml(d.title)}</i>${part}</p>`, text: `${out.text}\n\n— ${by}`, note: `${out.note}\n>\n> — ${escMd(by)}${link}` };
     }
     if (b && !bareWords) out = { html: `${out.html}<p>— ${escHtml(reader.quoteBy(b))}${b.scan ? _t(", <a href=\"{0}\">printed page</a>", escHtml(b.scan)) : ""}</p>`, text: `${out.text}\n\n— ${reader.quoteBy(b)}`, note: reader.quoteNote(q.text, b) };
@@ -3267,7 +3294,7 @@ class Copying {
     if (e.target.closest?.("input, textarea")) return;
     if (onTouch()) return this.copyNow(e);
     const words = String(winNow().getSelection()), c = this.chosen();
-    const job = c ? () => this.copyChosen("rich", c) : !words && this.bible && this.codes.size ? () => this.copyVerses("rich") : ["doc", "live"].includes(this.reader.place?.kind) && this.chosenQuote() ? () => this.copyQuote("rich", true) : null;
+    const job = c ? () => this.copyChosen("rich", c) : !words && this.bible && this.codes.size ? () => this.copyVerses("rich") : ["doc", "live", "pdf"].includes(this.reader.place?.kind) && this.chosenQuote() ? () => this.copyQuote("rich", true) : null;
     if (!job) return;
     e.preventDefault();
     e.stopPropagation();
@@ -3377,7 +3404,7 @@ function addCopyCommand(plugin) {
 }
 // ---------------------------------------------------------------- one tab: a Bible, a book, a word study
 
-const GROUP = { bible: "bible", contents: "bible", doc: "doc", toc: "doc", find: "doc", word: "word", define: "word", library: "library", writers: "writers", open: "open", live: "live", livetoc: "live", livefind: "live", scan: "live", mine: "mine", guide: "guide" };
+const GROUP = { bible: "bible", contents: "bible", doc: "doc", toc: "doc", find: "doc", pdf: "doc", word: "word", define: "word", library: "library", writers: "writers", open: "open", live: "live", livetoc: "live", livefind: "live", scan: "live", mine: "mine", guide: "guide" };
 const TAB_ICON = { bible: "book-open", doc: "book", word: "languages", library: "library", writers: "feather", open: "landmark", live: "scroll-text", mine: "book-copy", guide: "compass" };
 const isNT = (b) => b > 38;
 const origName = (b) => (isNT(b) ? _t("Greek") : _t("Hebrew"));
@@ -3538,7 +3565,7 @@ class Reader {
     this.pane.drawStrip();
     this.view.markOpen();
     this.view.saveLayout();
-    const show = { bible: this.showBible, contents: this.showContents, doc: this.showDoc, toc: this.showToc, find: this.showFind, word: this.showWord, define: this.showDefine, library: this.showLibrary, writers: this.showWriters, live: this.showLive, livetoc: this.showLiveToc, livefind: this.showLiveFind, scan: this.showScan, mine: this.showMine, guide: this.showGuide }[place.kind];
+    const show = { bible: this.showBible, contents: this.showContents, doc: this.showDoc, toc: this.showToc, find: this.showFind, pdf: this.showPdf, word: this.showWord, define: this.showDefine, library: this.showLibrary, writers: this.showWriters, live: this.showLive, livetoc: this.showLiveToc, livefind: this.showLiveFind, scan: this.showScan, mine: this.showMine, guide: this.showGuide }[place.kind];
     return (this.done = show.call(this, clean, live)
       .then(() => { if (live()) { this.view.paint(); if (place.kind === "bible" && !how.followed) this.view.moved(this, null, true); } })
       .catch((e) => { console.error("Library reader", e); if (live()) this.pageEl.replaceChildren(h("p.lib-empty", { text: _t("This couldn't be opened: {0}", e.message) })); }));
@@ -3567,6 +3594,7 @@ class Reader {
     if (p.kind === "toc") return _t("Contents of {0}", this.titleOf(p).split(" - ")[0]);
     if (p.kind === "livetoc") return _t("Contents of {0}", this.titleOf(p));
     if (p.kind === "scan") return _t("{0}: printed page", this.titleOf(p));
+    if (p.kind === "pdf") return _t("{0}: page {1}", this.titleOf(p).split(" - ")[0], p.page || 1);
     if (p.kind === "find" || p.kind === "livefind") return _t("“{0}” in {1}", p.q, this.titleOf(p).split(" - ")[0]);
     return this.titleOf(p).split(" - ")[0] + (p.head ? `: ${p.head}` : "");
   }
@@ -3729,7 +3757,7 @@ class Reader {
       this.holding = true;
       requestAnimationFrame(() => { this.holding = false; const b = this.pageEl.getBoundingClientRect(); this.hold(this.el.ownerDocument.elementFromPoint(b.left + b.width / 2, b.top + 30)?.closest(".lib-doc p, .lib-doc li, .lib-doc :is(h1, h2, h3, h4)")); this.drawCrumb(); this.markPlace(); });
     }
-    if (!["bible", "doc"].includes(this.place?.kind) && !this.holding) {
+    if (!["bible", "doc", "pdf"].includes(this.place?.kind) && !this.holding) {
       this.holding = true;
       requestAnimationFrame(() => { this.holding = false; const b = this.pageEl.getBoundingClientRect(), el = b.width && this.el.ownerDocument.elementFromPoint(b.left + b.width / 2, b.top + 30)?.closest("p, li, h1, h2, h3, h4, button, section"); if (b.width) this.hold(el && this.pageEl.contains(el) ? el : null); });
     }
@@ -4022,9 +4050,10 @@ class Reader {
       return;
     }
     if (this.place?.kind === "live") return this.followLive(ref, asked);
-    if (this.place?.kind !== "doc") return;
+    if (!["doc", "pdf"].includes(this.place?.kind)) return;
     const work = this.lib.workOf(this.place.path), hit = work && (await this.lib.placeIn(work, ref));
     if (!hit) { if (this.sayEl) this.sayEl.textContent = _t("Nothing here on {0} {1}", bookName(ref.book), ref.chapter); return; }
+    if (this.place.kind === "pdf" && hit.path === this.place.path) { this.turnTo?.(Pdfs.page(await this.lib.read(hit.path), hit.at)); if (this.sayEl) this.sayEl.textContent = _t("At {0}", refText(hit.ref)); return; }
     if (hit.path === this.place.path && hit.at === this.place.at) return;
     await this.go({ kind: "doc", path: hit.path, at: hit.at }, { keep: true });
     if (this.sayEl) this.sayEl.textContent = _t("At {0}", refText(hit.ref));
@@ -4105,19 +4134,20 @@ class Reader {
       this.pageEl.focus();
     });
     const kept = () => this.opts.pins.includes(d.work), pin = () => { this.opts.pins = kept() ? this.opts.pins.filter((x) => x !== d.work) : [...this.opts.pins, d.work]; this.view.plugin.keep(); this.view.refreshStart(); };
-    const place = p.path.startsWith("/") ? false : PDF.test(p.path) ? [_t("Open the PDF at this page"), "file-text", async () => this.view.openNote(`${p.path}#page=${Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : canEdit(p.path) ? [_t("Edit this note"), "pencil", () => this.editNote()] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
+    const pdf = PDF.test(p.path) && !p.path.startsWith("/"), paged = p.kind === "pdf", turn = (e) => (["doc", "pdf"].includes(this.place.kind) ? this.turnPdf(!!Keymap.isModEvent(e)) : this.go({ kind: "doc", path: p.path, at: this.topAt() }).then(() => this.place.kind === "doc" && this.turnPdf()));
+    const place = p.path.startsWith("/") ? false : pdf ? [_t("Open the PDF in Obsidian"), "file-symlink", async () => this.view.openNote(`${p.path}#page=${this.place.kind === "pdf" ? this.place.page : Pdfs.page(await this.lib.read(p.path), this.topAt())}`)] : canEdit(p.path) ? [_t("Edit this note"), "pencil", () => this.editNote()] : [_t("Open the note in Obsidian"), "file-symlink", () => this.view.openNote(p.path)];
     const theirs = p.live ? [_t("The Christian Open Library's copy"), "landmark", () => this.go({ kind: "live", ref: p.live.ref, work: p.live.work, first: /00000$/.test(p.live.ref) })] : false;
     if (p.kind !== "doc") this.crumbEl = null;
     this.frame({
       lead: [cover(this), box], trail: this.bookTrail(d.title, [d.author, d.date, d.flag].filter(Boolean).join(", ")),
       parts: {
-        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : PDF.test(p.path) && !p.path.startsWith("/") && !onTouch() ? this.tool("file-text", _t("PDF page"), place[2], { title: _t("Open the PDF at this page") }) : "", this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
+        Read: [...second, canEdit(p.path) && !onTouch() ? this.tool("pencil", _t("Edit"), () => this.editNote(), { title: _t("Edit this note in Obsidian, beside the Library") }) : pdf && !onTouch() ? this.tool("file-text", _t("PDF page"), turn, { title: paged ? _t("Back to the words") : _t("Show the page as it is printed"), "aria-pressed": String(paged) }) : "", paged ? this.stepTool(_t("Page"), _t("Previous page"), _t("Next page"), (n) => this.stepPage?.(n)) : this.stepTool(_t("Section"), _t("Previous heading"), _t("Next heading"), (n) => this.stepHeading(n)), h("i.lib-sep"), this.tool("table-of-contents", _t("Contents"), () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }), { "aria-pressed": String(p.kind === "toc") }), this.historyTool(), h("i.lib-sep"), this.linkTool(),
           this.infoTool(() => [h("b", { text: d.title }), h("p", { text: [d.author, d.date].filter(Boolean).join(", ") || _t("No writer given") }), h("p", { text: p.path.startsWith("/") ? _t("Your own copy, in a folder outside this vault.") : _t("Your own copy, in this vault.") }), h("p.lib-info-p", { text: p.path }), place && h("button.lib-more", { type: "button", text: place[0], onclick: place[2] }), theirs && h("button.lib-more", { type: "button", text: theirs[0], onclick: theirs[2] })])],
         Search: this.searchTools(_t("Words in this book"), _t("Words in this book"), (q) => this.go({ kind: "find", path: this.place.path, q })),
         Display: this.displayTools(),
       },
       where: () => this.go({ kind: "toc", path: this.place.path, from: this.topAt() }),
-      more: () => [[_t("Copy quote with its source"), "quote", () => this.copying.copyQuote()], [kept() ? _t("Take out of the sidebar") : _t("Keep in the sidebar"), "pin", pin], theirs, place],
+      more: () => [pdf && !onTouch() && ["doc", "pdf"].includes(this.place.kind) && [paged ? _t("The words in a new tab") : _t("PDF page in a new tab"), "file-text", () => this.turnPdf(true)], [_t("Copy quote with its source"), "quote", () => this.copying.copyQuote()], [kept() ? _t("Take out of the sidebar") : _t("Keep in the sidebar"), "pin", pin], theirs, place],
     });
     this.heads = null;
     const id = this.showing;
@@ -4209,6 +4239,7 @@ class Reader {
     this.renew = null;
     let text = await this.lib.read(p.path);
     if (!live()) return;
+    if (PDF.test(p.path) && !p.asText && !p.hits && !p.terms && !p.chunk && this.asPages(p.path)) { const from = p.at || 0; this.place = { kind: "pdf", path: p.path, page: Pdfs.page(text, from), from }; return this.showPdf(this.place, live); }
     let from = bodyStart(text); const hits = p.hits || [], terms = p.terms || [];
     let cur = Math.max(0, hits.findIndex((x) => x.at === p.at));
     if (!hits.length && p.chunk) { // a meaning match: find its opening words in the file
@@ -5874,12 +5905,13 @@ EDITION.parts.push({
 //
 // Nothing here keeps a book. Passages come a few at a time as they are read, stay in memory until Obsidian closes, and
 // are never written to disk. What does stay: the sign-in (in Obsidian's own secret store), the names of the books opened
-// lately and the place in each, and any quote the reader saves.
+// lately and the place in each, which passage a commentary has on a verse once it was found, and any quote the reader saves.
 
 const LIVE_HOST = "https://mcp.christianopenlibrary.org", MCP = "2026-07-28", KEYCHAIN = EDITION.keychain, METER = "library-live-meter";
 const INVITE = "library/invitation", INVITED = "org.christianopenlibrary/invitation", TESTERS = "https://christianopenlibrary.org/testers.html";
 const LIVE_LINK = "christian-library"; // obsidian://christian-library?ref=P…
 // Where the plugin stops by itself. Following the Bible stops sooner than reading does.
+const FOUND = "library-found", FOUND_MOST = 1500, FOUND_DAYS = 60; // places found in commentaries: how many are kept, and how long
 const LIVE_MAX = { minute: 24, calls: 380, read: 1400, auto: 400, words: 500 };
 const TRADITIONS = ["Anglican", "Baptist", "Catholic", "Congregational", "Lutheran", "Methodist", "Orthodox", "Presbyterian", "Reformed", "Quaker", "Moravian", "Anabaptist"];
 const PERIODS = [["early", _t("Early church, to 600"), 1, 600], ["middle", _t("Middle Ages, 600 to 1500"), 600, 1500], ["1500s", "1500s", 1500, 1599], ["1600s", "1600s", 1600, 1699], ["1700s", "1700s", 1700, 1799], ["1800s", _t("1800s and later"), 1800, 1935]];
@@ -5895,6 +5927,11 @@ const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").r
 const lasts = (t) => { try { const x = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))), n = x.exp - x.iat; return n > 0 && n < 864e2 ? n : 0; } catch { return 0; } };
 const OWN_SIGN_IN = "https://api.workos.com/user_management";
 const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+
+// A reference as the library reads it. In a book of one chapter "Jude 1" is its first verse, so the chapter is asked for as "Jude".
+const askRef = (r) => (oneChapter(r.book) && !r.from ? enName(r.book) : refText(r, enName).replace("–", "-"));
+// The beginning of a passage in a few letters, to know it again.
+const printOf = (text) => { let n = 5381; for (const c of plain(text).slice(0, 120)) n = ((n * 33) ^ c.charCodeAt(0)) >>> 0; return n.toString(36); };
 
 class Live {
   constructor(plugin) {
@@ -6007,7 +6044,7 @@ class Live {
       } catch (e) { if (e.kind === "signin" && this.key === k) { this.hold(null); this.tell(); } throw e; }
     })().finally(() => { this.renewing = null; }));
   }
-  signOut() { this.cancel?.(); this.finishing = null; if (byLink()) this.underWay(null); noteSignedIn(this.plugin, false); this.hold(null); this.kept.clear(); this.tocs = null; this.tell(); }
+  signOut() { this.cancel?.(); this.finishing = null; if (byLink()) this.underWay(null); noteSignedIn(this.plugin, false); this.hold(null); this.kept.clear(); this.tocs = null; keepIt(FOUND, null); this.tell(); }
 
   // ------------------------------------------------------------ asking
 
@@ -6084,10 +6121,33 @@ class Live {
     return { text, data: res.structuredContent || null };
   }
 
-  async writers(ref, filters, offset, { limit = 8, ...how } = {}) { return readHits((await this.ask("find_scripture_citations", { reference: refText(ref, enName).replace("–", "-"), limit, ...(offset ? { offset } : null), ...filters }, how)).text); }
+  async writers(ref, filters, offset, { limit = 8, ...how } = {}) { return readHits((await this.ask("find_scripture_citations", { reference: askRef(ref), limit, ...(offset ? { offset } : null), ...filters }, how)).text); }
   async search(q, filters, exact, offset, { limit = exact ? 20 : 12, ...how } = {}) { return readHits((await this.ask("search_library", { query: q.slice(0, 480), limit, ...(exact ? { mode: "exact", ...(offset ? { offset } : null) } : null), ...filters }, how)).text); }
   // Present-day church documents aren't shown for reading here. The churches have the official copies.
   async read(at, before, after, how) { const got = readPassages((await this.ask("read_passage", { ...at, before, after }, how)).text); if (got.book.permitted) { this.closed.add(got.book.work); throw this.closedWork(); } return got; }
+  // Where a commentary speaks of a verse is looked for once. After that it is known on this computer and opens at once. So is
+  // that it says nothing there.
+  foundKey({ work, find: r }) { return `${work} ${r.book}.${r.chapter}.${r.from || 0}${r.to > r.from ? `-${r.to}` : ""}`; }
+  founds() { const all = kept(FOUND), v = this.plugin.manifest?.version || ""; return all?.at ? { v, at: all.v === v ? all.at : Object.fromEntries(Object.entries(all.at).filter(([, x]) => !x[1])) } : { v, at: {} }; } // what was only near is looked for again by a newer version
+  found(p) {
+    const x = this.founds().at[this.foundKey(p)]; if (!x || today() - x[3] > FOUND_DAYS) return null;
+    const [ref, how, , , a, z] = x, hit = { ref, work: Math.floor(+ref.slice(1) / 1e5), known: true };
+    return how === "near" ? { ...hit, instead: { ...p.find, from: a, to: z } } : how ? { ...hit, [how]: true } : hit; // "none" has no passage
+  }
+  keepFound(p, x) {
+    const all = this.founds(), k = this.foundKey(p), how = !x ? "none" : x.instead ? "near" : x.mention ? "mention" : x.part ? "part" : ""; delete all.at[k];
+    all.at[k] = [x?.ref || "", how, "", today(), ...(x?.instead ? [x.instead.from, x.instead.to] : [])];
+    const keys = Object.keys(all.at); for (const old of keys.slice(0, Math.max(0, keys.length - FOUND_MOST))) delete all.at[old];
+    keepIt(FOUND, all);
+  }
+  // The passage as it was read: false when it isn't the one that was found, because the book was set anew. Its places are forgotten then.
+  sameFound(ref, text) {
+    const all = this.founds(), its = Object.entries(all.at).filter(([, x]) => x[0] === ref); if (!its.length) return true;
+    const now = printOf(text); if (its.some(([, x]) => x[2] && x[2] !== now)) { this.forgetFound(ref); return false; }
+    if (its.some(([, x]) => !x[2])) { for (const [, x] of its) x[2] = now; keepIt(FOUND, all); }
+    return true;
+  }
+  forgetFound(ref) { const all = this.founds(), work = ref.slice(0, -5); for (const [k, x] of Object.entries(all.at)) if (x[0].slice(0, -5) === work || k.startsWith(`${work.slice(1)} `)) delete all.at[k]; keepIt(FOUND, all); }
   closedWork() { return new LiveError("closed", _t("This church document isn't open for reading here. The church that wrote it has the official copy.")); }
   // Which picture of a scan has these words, by the search the Internet Archive's own book reader uses.
   async leafBySearch({ id, q }) {
@@ -6432,18 +6492,20 @@ Object.assign(Reader.prototype, {
     this.liveBar(p);
     if (!this.live.on) return void this.pageEl.replaceChildren(this.liveTrouble({ kind: "signin" }));
     this.liveWait(_t("Opening the book…"));
-    let got, note = "";
+    let got, note = "", known = false; const asked = p;
     if (p.find) { // opened at a passage: found first, then read there
       const named = refText(p.find);
-      try { const x = await this.placeInLive({ ...p, still: live }); if (!live()) return; if (x?.ref) { note = placeNote(x, p.find); p = { kind: "live", work: x.work, ref: x.ref, verse: x.mention || x.part ? 0 : (x.instead || p.find).from }; } else { p = { kind: "live", work: p.work, ref: p.ref, first: true }; note = _t("{0} couldn't be found in this book, so it opens at the beginning.", named); } } catch (e) { return void (live() && this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })))); }
+      try { const x = await this.placeInLive({ ...p, still: live }); if (!live()) return; known = x?.known; if (x?.ref) { note = placeNote(x, p.find); p = { kind: "live", work: x.work, ref: x.ref, verse: x.mention || x.part ? 0 : (x.instead || p.find).from }; } else { p = { kind: "live", work: p.work, ref: p.ref, first: true }; note = _t("{0} couldn't be found in this book, so it opens at the beginning.", named); } } catch (e) { return void (live() && this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })))); }
     }
     const first = p.first ? `P${p.work}00001` : p.ref;
     try { got = p.page ? await this.live.read({ work_id: p.work, page: p.page }, 0, 5) : await this.live.read({ ref: first }, p.first ? 0 : 1, p.first ? 5 : 4); } catch (e) {
       if (!live()) return;
+      if (e.kind === "no" && known) { this.live.forgetFound(first); return this.showLive(asked, live); } // the book has no such passage any more
       if (e.kind === "no" && p.page && !(this.live.shut?.until > Date.now())) { new Notice(_t("This book has no page {0}.", p.page)); return this.go({ kind: "live", work: p.work, ref: p.ref }, { keep: true }); }
       return void this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })));
     }
     if (!live()) return;
+    if (!p.first && !p.page && !this.live.sameFound(first, got.list.find((x) => x.ref === first)?.text || "") && known) return this.showLive(asked, live);
     const { book } = got, page = h("article.lib-doc.lib-live"), seen = new Map(), start = p.page || p.first ? got.list[0]?.ref : p.ref;
     this.lastSeen(book);
     this.view.plugin.catalog.askSends(book.work); // of several volumes, the one that opened
@@ -6994,6 +7056,8 @@ function headingAt(said, was) {
 // The lines of a passage that hold a place and nothing else, "Luke viii. 1-18.", "1 John 5:13": what follows is on that.
 const ONLY_PLACE = /^\W*(?:(?:[1-3]|i{1,3})\b\.? ?)?\p{L}[\p{L}.]*(?: of \p{L}+)?,? *(?:chap(?:ter|\.)? *)?(?:\d{1,3}|[ivxlc]{1,9})\b(?:[.:,]? *\d{1,3}(?:\s*[-–—]\s*(?:(?:\d{1,3}|[ivxlc]{1,9})[.:] *)?\d{1,3})?)?\W*$/iu;
 const placeLines = (text) => text.split("\n").map((l) => l.replace(/[*_>#\\]/g, "").trim()).filter((l) => l.length < 48 && ONLY_PLACE.test(l)).map((l) => headingAt(l, null)).filter((x) => x?.ch);
+// Whether a letter of one chapter begins here: its name alone on a line, "3 JOHN".
+const nameLine = (text, book) => text.split("\n").map((l) => l.replace(/[*_>#\\]/g, "").trim()).some((l) => l.length < 30 && !/[a-z]{3,}.*[,;:]/.test(l) && ((x) => x?.book === book && !x.ch)(headingAt(l, null)));
 // The books of the Bible whose chapters aren't what a book's own chapters count: "CHAPTER XXVI." in a book on Luke.
 function ownNumbers(contents, about) {
   const past = new Set(); let book = about, was = 0;
@@ -7062,6 +7126,12 @@ function placeNote(x, ref) {
 Object.assign(Reader.prototype, {
   // p: { find, work, vols, author, itself, still }. itself: the book follows the Bible, and nobody asked. still: false once the reader went on.
   async placeInLive(p) {
+    const had = this.live.found(p); if (had) return had.ref ? had : null;
+    const x = await this.seekInLive(p), sure = x?.ref && !x.instead && !x.mention && !x.part;
+    if ((sure || (!p.itself && !x?.unsure)) && (p.still || (() => true))()) this.live.keepFound(p, x); // following the Bible it doesn't look everywhere
+    return x;
+  },
+  async seekInLive(p) {
     const { find: ref } = p, { catalog } = this.view.plugin, vols = p.vols?.length > 1 ? p.vols : null, how = { itself: p.itself }, still = p.still || (() => true), all = [];
     const none = (e) => { if (e.kind !== "no" || this.live.shut?.until > Date.now()) throw e; return { hits: [] }; }; // a verse the library's own Bibles don't have
     const ask = async (r, limit) => { const { hits } = await this.live.writers(r, vols ? { author: p.author } : { work_id: p.work }, 0, { limit: vols ? 8 : limit, ...how }).catch(none), mine = hits.filter((x) => (vols || [p.work]).includes(x.work)); all.push(...mine); return mine.filter((x) => !isList(x)); };
@@ -7079,12 +7149,12 @@ Object.assign(Reader.prototype, {
     if (part) return part.x.instead ? part.x : named.find((x) => within(x) && names(x)) || part.x;
     if (!still()) return null;
     // The library's marks near the verse: all of a short way into the chapter, or a few verses before and after.
-    const last = (await this.lib.prime())[ref.book]?.[ref.chapter - 1]?.length || 999, opens = (x) => opensChapter(x, ref, one(x.work)), lineOn = (x) => placeLines(x.text).some((l) => l.book === ref.book && l.ch <= ref.chapter && l.last >= ref.chapter);
-    const near = !ref.from ? named : await ask(ref.from > 10 ? { ...ref, from: ref.from - 10, to: Math.max(ref.from, Math.min(last, ref.from + 3)) } : { ...ref, from: 0, to: 0 }, 12), marks = (x) => (x.at || []).some((r) => r.chapter === ref.chapter && r.to < 200 && standsIn(x, { ...ref, from: r.from, to: r.to }, wordsOf(ref.chapter), one(x.work))), proved = near.filter((x) => x.on || textIs(x, ref) || lineOn(x) || marks(x)), theirs = proved.length ? proved : near.filter(opens); // under the chapter's heading a passage can quote any of its verses
+    const last = (await this.lib.prime())[ref.book]?.[ref.chapter - 1]?.length || 999, opens = (x) => opensChapter(x, ref, one(x.work)), lineOn = (x) => placeLines(x.text).some((l) => l.book === ref.book && l.ch <= ref.chapter && l.last >= ref.chapter) || (oneChapter(ref.book) && nameLine(x.text, ref.book));
+    const near = !ref.from ? named : await ask(ref.from > 10 && !oneChapter(ref.book) ? { ...ref, from: ref.from - 10, to: Math.max(ref.from, Math.min(last, ref.from + 3)) } : { ...ref, from: 0, to: 0 }, 12), marks = (x) => (x.at || []).some((r) => r.chapter === ref.chapter && r.to < 200 && standsIn(x, { ...ref, from: r.from, to: r.to }, wordsOf(ref.chapter), one(x.work))), proved = near.filter((x) => x.on || textIs(x, ref) || lineOn(x) || marks(x)), theirs = proved.length ? proved : near.filter(opens); // under the chapter's heading a passage can quote any of its verses
     if (theirs.length) {
       const here = (x) => (x.at || []).filter((r) => r.chapter === ref.chapter), far = (x) => Math.min(...here(x).map((r) => (r.from > ref.from ? r.from - ref.from + 0.5 : Math.max(0, ref.from - r.to))), 900), x = ref.from ? theirs.reduce((a, b) => (far(b) < far(a) ? b : a)) : theirs[0], at = here(x).sort((a, b) => Math.abs(a.from - ref.from) - Math.abs(b.from - ref.from))[0];
       if (!ref.from || (at && at.from <= ref.from && at.to >= ref.from)) return x;
-      if (at && proved.length && !p.itself && still()) { const y = await this.verseAround(x, theirs.filter((y) => y.work === x.work && y !== x && here(y).some((r) => (r.from > ref.from) !== (at.from > ref.from))), at.from > ref.from, ref, wordsOf(ref.chapter), how).catch(soft); if (y) return y; }
+      if (at && proved.length && !p.itself && still()) { const y = await this.verseAround(x, theirs.filter((y) => y.work === x.work && y !== x && here(y).some((r) => (r.from > ref.from) !== (at.from > ref.from))), at.from > ref.from, ref, wordsOf(ref.chapter), how).catch(soft); if (y && (!y.instead || y.instead.from > at.from || at.from > ref.from)) return y; }
       return at && proved.length ? { ...x, instead: { ...ref, from: at.from, to: at.to > 200 ? at.from : at.to } } : { ...x, part: true };
     }
     const by = named.find(names), mention = said || (by && { ...by, mention: true });
@@ -7094,7 +7164,7 @@ Object.assign(Reader.prototype, {
     const words = (v) => (sets[v - 1] ? new Set([...sets[v - 1]].filter((w) => !often.has(w))) : null), numbered = (x) => (opensChapter(x, ref, true) ? versesIn(x.text, words).filter((y) => y.own) : []);
     for (const work of works.slice(0, 2)) {
       if (!still()) return null;
-      const { hits } = await this.live.search(`${enName(ref.book)} chapter ${ref.chapter}`, { work_id: work }).catch(() => ({ hits: [] })), fit = hits.filter((y) => y.match !== "loose" && !isList(y));
+      const { hits } = await this.live.search(`${enName(ref.book)} chapter ${ref.chapter}`, { work_id: work }).catch((e) => soft(e) || { hits: [] }), fit = hits.filter((y) => y.match !== "loose" && !isList(y));
       const at = ref.from && fit.find((y) => numbered(y).some((n) => n.v <= ref.from && n.m >= ref.from)), x = at || fit.find((y) => opens(y) || numbered(y).length > 1);
       if (x) return ref.from && !at ? { ...x, part: true } : x;
     }
@@ -7110,11 +7180,15 @@ Object.assign(Reader.prototype, {
     const num = (y) => +y.ref.slice(1), n = num(x), other = others.map(num).filter((k) => (later ? k < n : k > n)).sort((a, b) => Math.abs(a - n) - Math.abs(b - n))[0], few = Math.min(8, other === undefined ? 5 : Math.abs(other - n));
     const { list } = await this.live.read({ ref: x.ref }, later ? few : 0, later ? 0 : few, how), at = list.find((y) => y.ref === x.ref), head = at?.section;
     if (later) list.reverse();
+    let low = null; // the nearest one before the verse, met on the way
+    const met = () => low && { ...low.y, at: null, instead: { ...ref, from: low.v, to: low.m } };
     for (const y of list) { // no further than where the chapter begins or ends
       if (!isList(y) && standsIn({ ...y, at: null, section: y.section === head ? "" : y.section }, ref, words)) return y;
-      const cut = byChapter(y.text).slice(1).map(([c]) => c); if (y !== at ? cut.length : later ? cut.includes(ref.chapter) : cut.some((c) => c > ref.chapter)) return null;
+      const cut = byChapter(y.text).slice(1).map(([c]) => c); if (y !== at ? cut.length : later ? cut.includes(ref.chapter) : cut.some((c) => c > ref.chapter)) return met();
+      if (y === at || cut.length || isList(y)) continue;
+      const on = versesIn(y.text, words).filter((z) => z.v <= ref.from).sort((a, b) => b.v - a.v)[0]; if (on && (!low || on.v > low.v)) low = { y, ...on };
     }
-    return null;
+    return met();
   },
   // To a verse by the book's own contents. Where they give only the book of the Bible, the headings and verse numbers met on the
   // way show how far to go on. Gives { x, sure, work, from, to }, or null when the contents don't lead there.
@@ -7166,16 +7240,19 @@ Object.assign(Reader.prototype, {
   // The verse's own words in a book, in the King James wording most of these books print.
   async verseInBook(ref, works, how, within, one) {
     if (works.length > 4) return null;
+    const wordsOf = (await this.verseWords(ref.book))(ref.chapter), six = (x, w) => { const t = ` ${plain(x.text)} `; return w.some((_, i) => i + 6 <= w.length && t.includes(` ${w.slice(i, i + 6).join(" ")} `)); };
+    // Where a book prints the Bible's own words the first verse often has no number, but the second one under it does.
+    const begins = (x) => six(x, plain(words).split(" ")) && versesIn(x.text, wordsOf).some((y) => y.v === 2 && y.own);
     const v = ref.from || 1, words = await this.oldWords(ref.book, ref.chapter, v, how), say = phraseOf(words); if (!say) return null;
     for (const work of works) {
       const hits = (await this.live.search(say, { work_id: work }, true, 0, { limit: 4, ...how })).hits.filter((x) => !isList(x) && within(x)); if (!hits.length) continue;
       const w = plain(words).split(" "), number = new RegExp(`(?:^|\\s)\\W*(?:(verse|ver|v)s?\\b\\.? *)?${v}\\b\\W{0,12}(?:\\w+\\W+){0,2}(?:${w.slice(0, 3).filter(Boolean).join("|")})\\b`, "gi");
       // Its number before its words opens a comment. After a chapter's number, "Comp. Eccles. vii. 19", it only names the verse.
       const starts = (t) => t.replace(/\s?\[p\. [^\]\n]{1,14}\]/g, "").split(/\n+/).some((l) => [...l.matchAll(number)].some((m) => m[1] || !/(?:\d|\b[ivxlc]+)\W*$/i.test(l.slice(0, m.index)) || ONLY_PLACE.test(l.slice(0, m.index))));
-      const sure = hits.find((x) => starts(x.text)) || hits.find((x) => opensChapter(x, ref, one(work)));
+      const sure = hits.find((x) => starts(x.text)) || hits.find((x) => opensChapter(x, ref, one(work))) || (v === 1 && hits.find(begins));
       if (sure) return sure;
       if (hits.length === 1 && say.split(" ").length > 3 && titleBooks(this.view.plugin.catalog.byId(work)?.title || hits[0].title).size === 1) return hits[0];
-      const long = hits.find((x) => { const t = ` ${plain(x.text)} `; return w.some((_, i) => i + 6 <= w.length && t.includes(` ${w.slice(i, i + 6).join(" ")} `)); }); // three words in a row can be anybody's
+      const long = hits.find((x) => six(x, w)); // three words in a row can be anybody's
       if (long) return { ...long, mention: true };
     }
     return null;
@@ -7183,7 +7260,7 @@ Object.assign(Reader.prototype, {
   async oldWords(book, chapter, verse, how) {
     const own = await this.lib.bible("kjv").catch(() => null), had = own?.[book]?.[chapter - 1]?.[verse - 1];
     if (had) return had.replace(/<[^>]*>/g, "");
-    const { text } = await this.live.ask("read_scripture", { reference: `${enName(book)} ${chapter}`, translation: "kjv" }, how);
+    const { text } = await this.live.ask("read_scripture", { reference: askRef({ book, chapter, from: 0 }), translation: "kjv" }, how);
     return new RegExp(`^${verse} (.*)$`, "m").exec(text)?.[1] || "";
   },
 });
@@ -9762,7 +9839,7 @@ Object.assign(Copying.prototype, {
     const { reader } = this, q = this.chosenQuote();
     if (!q?.text) return null;
     const live = reader.place.kind === "live", x = this.quoteOut();
-    return { text: q.text.replace(/\s+/g, " "), by: x?.by || "", live, copy: () => this.copyQuote("rich", true), ask: this.askWith(async () => { const o = this.quoteOut(); return o && { ...o, what: _t("this passage from {0}", o.by || _t("my notes")), text: `“${o.text}”` }; }), mark: (n) => this.markQuote(n), one: inOwnNote(reader), had: () => this.quoteMarked(),
+    return { text: q.text.replace(/\s+/g, " "), by: x?.by || "", live, copy: () => this.copyQuote("rich", true), ask: this.askWith(async () => { const o = this.quoteOut(); return o && { ...o, what: _t("this passage from {0}", o.by || _t("my notes")), text: `“${o.text}”` }; }), mark: reader.place.kind !== "pdf" && ((n) => this.markQuote(n)), one: inOwnNote(reader), had: () => this.quoteMarked(),
       note: () => this.noteOnBook(), search: () => this.searchFor(q.text) };
   },
   searchFor(text) {
@@ -9790,9 +9867,9 @@ Object.assign(Copying.prototype, {
     const add = OpenNote.file(), few = t.text.split(" ").length < 5;
     return { ic: "text-select", name: _t("Selection"), say: t.text, title: _t("Selection"), acts: () => (c ? [
       [_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyChosen("text", c)], [_t("Copy with {0}", t.name), "book-open", () => this.copyChosen("rich", c, true)], [_t("Copy as a quote for a note"), "quote", () => this.copyChosen("note", c, true)], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyChosen("add", c, true)], null,
-      t.ask, { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]
+      t.ask, t.mark && { marks: t.mark, had: t.had(), one: t.one }, [_t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]
       : [[_t("Copy"), "copy", t.copy], [_t("Copy as plain text"), "type", () => this.copyQuote("text", true)], [_t("Copy with its source"), "book-open", () => this.copyQuote("rich")], [_t("Copy as a quote for a note"), "quote", () => this.copyQuote("note")], add && [_t("Add to “{0}”", add.basename), "file-plus-2", () => this.copyQuote("add")], null,
-        t.ask, { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
+        t.ask, t.mark && { marks: t.mark, had: t.had(), one: t.one }, [t.live ? _t("Save it to my notes") : _t("Write a note"), "notebook-pen", t.note], null, [_t("Search the Bible for these words"), "search", t.search], [_t("Search this book for them"), "book-open-text", () => this.reader.go(t.live ? { kind: "livefind", work: this.reader.place.work, ref: this.reader.place.ref, q: `“${t.text.split(" ").slice(0, 12).join(" ")}”` } : { kind: "find", path: this.reader.place.path, q: t.text.split(" ").slice(0, 8).join(" ") })], few && [_t("Look it up in the dictionaries"), "book-a", () => this.lookUp(t.text)]]) };
   },
   passageRow(t) {
     const { view, opts } = this.reader, he = origName(t.ref.book), go = (k) => () => view.guide(k, t.ref);
@@ -9889,7 +9966,7 @@ Object.assign(Copying.prototype, {
   showBar() {
     this.onlyBar();
     const { reader } = this, { view } = reader, kind = reader.place?.kind, c = kind === "bible" ? this.chosen() : null, verses = kind === "bible" && !c && this.codes.size > 0 && reader.trayEl.hidden;
-    const t = c ? this.wordsTarget(c) : verses ? this.verseTarget(this.runs, this.version()) : ["doc", "live"].includes(kind) ? this.bookTarget() : null;
+    const t = c ? this.wordsTarget(c) : verses ? this.verseTarget(this.runs, this.version()) : ["doc", "live", "pdf"].includes(kind) ? this.bookTarget() : null;
     if (!t) return;
     const hide = () => { this.hideBar(); this.regain(); }, b = (text, run) => h("button.lib-btn", { type: "button", text, onclick: () => { hide(); Promise.resolve(run()).catch((err) => console.error("Library: bar", err)); } }), tool = (ic, label, run) => iconButton(ic, label, (e) => run(e));
     const inter = kind === "bible" && BIBLE.has("orig") ? tool("languages", _t("The {0} behind it", origName(t.ref.book)), async () => { hide(); const id = await this.barWord(t, c); return view.go(id ? { kind: "word", id } : { kind: "bible", ...t.ref, bibles: ["inter"] }); }) : "";
@@ -9897,7 +9974,7 @@ Object.assign(Copying.prototype, {
     const more = (onTouch() ? (_, text, run) => h("button.lib-btn", { type: "button", text, onclick: run }) : tool)("ellipsis", _t("More"), (e) => { const r = e.currentTarget.getBoundingClientRect(); if (onTouch()) this.regain(); if (onTouch() && kind === "bible") this.wordMenu(c, r.left, r.bottom + 6); else if (kind === "bible") this.showMenu(c, [], null, r.left, r.bottom + 6); else this.openMenu([this.selectionRow(t), kind === "live" && this.pageRow()].filter(Boolean), null, r.left, r.bottom + 6); });
     this.barEl = h("div.lib-copybar", { role: "toolbar" },
       h("div", null, b(_t("Copy"), t.copy), t.ask ? t.ask.ask.map(([text, run]) => b(text, run)) : "", b(c || kind !== "bible" ? _t("tool|Search") : _t("Passage guide"), c || kind !== "bible" ? t.search : () => view.guide("passage", t.ref)), few, inter, more),
-      h("div", null, tool("notebook-pen", t.live ? _t("Save it to my notes") : _t("Write a note"), () => { hide(); return t.note(); }), h("i"), markButtons(t.mark, t.had(), hide, t.one)));
+      h("div", null, tool("notebook-pen", t.live ? _t("Save it to my notes") : _t("Write a note"), () => { hide(); return t.note(); }), t.mark ? [h("i"), markButtons(t.mark, t.had(), hide, t.one)] : ""));
     this.barEl.addEventListener("mousedown", (e) => e.preventDefault()); // keeps the words chosen
     const root = view.contentEl, box = root.getBoundingClientRect(), page = reader.pageEl.getBoundingClientRect(), rects = verses ? [...reader.pageEl.querySelectorAll(".lib-v.lib-sel, .lib-row.lib-sel")].flatMap((x) => [...x.getClientRects()]) : [...winNow().getSelection().getRangeAt(0).getClientRects()];
     if (!rects.length) return void (this.barEl = null);
@@ -10421,7 +10498,7 @@ function leaveNothing(plugin) {
       live.underWay(null); live.hold(null); for (const k of new Set([...lib.online.values()].map((x) => x.about.secret))) app.secretStorage?.deleteSecret?.(k);
       for (const k of [KEYCHAIN, PENDING]) app.secretStorage?.deleteSecret?.(k);
       for (const k of [SCREEN_KEY, HAD, "christian-library-bibles-read", "christian-open-library-bible-device"]) app.saveLocalStorage?.(k, null);
-      window.localStorage.removeItem(LANGUAGE_KEPT);
+      for (const k of [LANGUAGE_KEPT, FOUND]) window.localStorage.removeItem(k);
     } catch (e) { console.error("Library: something was left behind", e); }
   }, 10000);
 }
@@ -10751,7 +10828,8 @@ function fitTablet(view) {
 const ZOOM_MOST = 6, ZOOM_TAP = 2.5;
 
 // `page` holds everything, `sheet` the picture. `start` is how close the page before this one was looked at.
-function fitScan(box, page, sheet, img, [out, into], start = 1) {
+// `again`: a sheet of pages with words on them, drawn anew by this when their size has changed. There a mouse chooses words.
+function fitScan(box, page, sheet, img, [out, into], start = 1, again = null) {
   let z = 1, run = 0, late = 0, sharp = false, mid = null, wide = 0;
   // A place on the sheet, as shares of its width and height, and that place brought back to x, y on the screen.
   const at = (x, y) => { const r = sheet.getBoundingClientRect(); return [(x - r.left) / r.width, (y - r.top) / (r.height || 1)]; };
@@ -10773,6 +10851,7 @@ function fitScan(box, page, sheet, img, [out, into], start = 1) {
   const turn = (x, y) => glide(z > 1 ? 1 : ZOOM_TAP, x, y);
   // The whole picture is asked for once, and only when someone looks closer than the first one is sharp.
   const sharpen = async () => {
+    if (again) return again();
     if (sharp || z === 1 || !img.isConnected || !img.naturalWidth || sheet.clientWidth * box.ownerDocument.defaultView.devicePixelRatio < img.naturalWidth * 1.15) return;
     sharp = true;
     const full = new Image(); full.src = img.src.replace("/full/1200,/", "/full/max/");
@@ -10816,9 +10895,9 @@ function fitScan(box, page, sheet, img, [out, into], start = 1) {
   page.addEventListener("gestureend", () => { pad = null; });
 
   // A mouse: a double click, and the page is taken hold of and moved.
-  sheet.addEventListener("dblclick", (e) => { e.preventDefault(); turn(e.clientX, e.clientY); });
+  if (!again) sheet.addEventListener("dblclick", (e) => { e.preventDefault(); turn(e.clientX, e.clientY); });
   let held = null;
-  sheet.addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || e.button || z === 1) return; stop(); held = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; sheet.setPointerCapture(e.pointerId); page.classList.add("lib-held"); });
+  sheet.addEventListener("pointerdown", (e) => { if (again || e.pointerType !== "mouse" || e.button || z === 1) return; stop(); held = { x: e.clientX, y: e.clientY, l: box.scrollLeft, t: box.scrollTop }; sheet.setPointerCapture(e.pointerId); page.classList.add("lib-held"); });
   sheet.addEventListener("pointermove", (e) => { if (held) { box.scrollLeft = held.l + held.x - e.clientX; box.scrollTop = held.t + held.y - e.clientY; } });
   const drop = () => { held = null; page.classList.remove("lib-held"); };
   sheet.addEventListener("pointerup", drop); sheet.addEventListener("pointercancel", drop);
@@ -10827,7 +10906,7 @@ function fitScan(box, page, sheet, img, [out, into], start = 1) {
   const measure = () => { const c = box.ownerDocument.defaultView.getComputedStyle(box), w = box.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); if (w > 0) page.style.setProperty("--room", `${w}px`); };
   // Turned on its side, or a pane made wider: the same part of the page stays in the middle.
   const middle = () => { const b = box.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
-  const note = () => { if (!page.isConnected) return box.removeEventListener("scroll", note); if (box.clientWidth === wide) mid = z > 1 ? at(...middle()) : null; };
+  const note = () => { if (!page.isConnected) return box.removeEventListener("scroll", note); if (box.clientWidth === wide) mid = z > 1 || again ? at(...middle()) : null; };
   box.addEventListener("scroll", note, { passive: true });
   const room = new ResizeObserver(() => { if (!page.isConnected) return room.disconnect(); const w = box.clientWidth; measure(); if (w && wide && w !== wide && mid) put(mid, ...middle()); if (w) wide = w; });
   room.observe(box);
@@ -12833,7 +12912,7 @@ function whiteOf(rows, size) { const gaps = rows.flatMap(({ xs }) => xs.slice(1)
 // Pieces of lines with no wide white in them.
 function runsOf(rows, white) {
   const out = [];
-  for (const { y, xs } of rows) { let now = null; for (const x of xs) if (now && x.x - now.end < white) { now.end = Math.max(now.end, x.end); now.n += x.str.length; now.xs.push(x); } else out.push(now = { y, x: x.x, end: x.end, n: x.str.length, xs: [x] }); }
+  for (const { y, xs } of rows) { let now = null; for (const x of xs) if (now && x.x - now.end < Math.max(white, Math.min(x.size, now.xs[now.xs.length - 1].size) * 0.45)) { now.end = Math.max(now.end, x.end); now.n += x.str.length; now.xs.push(x); } else out.push(now = { y, x: x.x, end: x.end, n: x.str.length, xs: [x] }); }
   return out;
 }
 // Where the white strip between two columns is, or nothing. Few lines cross it, and on both sides the lines are long.
@@ -12860,7 +12939,7 @@ function gutter(runs, size, wide) {
 // come after the text of both.
 function inColumns(runs, [x0, x1], size, wide) {
   const full = runs.filter((r) => r.x < x1 && r.end > x0);
-  for (const f of full) for (const r of runs) if (r.y === f.y && !full.includes(r) && Math.min(Math.abs(r.x - f.end), Math.abs(f.x - r.end)) < wide * 2) full.push(r); // the rest of such a line, set wide
+  for (const f of full) for (const r of runs) if (r.y === f.y && !full.includes(r) && Math.min(Math.abs(r.x - f.end), Math.abs(f.x - r.end)) < Math.max(wide * 2, f.xs[0].size > size * 1.18 ? f.xs[0].size * 1.5 : 0)) full.push(r); // the rest of such a line, set wide
   const ys = [...new Set(runs.map((r) => r.y))].sort((a, b) => b - a), alone = new Set(full.map((r) => r.y));
   // The head and the foot of the page, parted from the rest by more white than lines are, stand by themselves.
   for (const [a, b] of [[0, 1], [ys.length - 1, ys.length - 2]]) if (ys.length > 4 && Math.abs(ys[a] - ys[b]) > size * 1.8) alone.add(ys[a]);
@@ -12883,8 +12962,74 @@ function inColumns(runs, [x0, x1], size, wide) {
   return [...lines, ...notes];
 }
 
+// Headings are often set in spread-out letters. They come as "T H E W O R D I N", one space after every letter, and where a word
+// ends is lost. So the page is asked where each letter stands. Real single letters ("A B C") have a space typed between them.
+const SPREAD = (t) => { const l = t.trim().split(/ +/); return l.length > 1 && l.every((x) => x.length < 3) && l.filter((x) => x.length > 1).length <= l.length / 4 && /\p{L}|\d ?[:.]/u.test(t) ? l.length : 0; };
+const spreadOut = (bits) => bits.some((x, i) => SPREAD(x.str) > 3 || (i > 2 && [0, 1, 2, 3].every((k) => /^\p{L}$/u.test(bits[i - k].str.trim()) && Math.abs(bits[i - k].y - x.y) < 1)));
+function closeUp(bits, letters) {
+  // Spread wider still, each letter comes by itself.
+  const one = (x) => x.str.trim().length < 3 || SPREAD(x.str), glued = [];
+  for (const x of bits) { const o = glued[glued.length - 1]; if (o && one(o) && one(x) && Math.abs(o.y - x.y) < 1 && Math.abs(o.size - x.size) < 1 && x.x - o.end > x.size * 0.1 && x.x - o.end < x.size * 1.3) { o.str = `${o.str.trim()} ${x.str.trim()}`; o.end = x.end; } else glued.push({ ...x }); }
+  bits = glued;
+  const all = bits.filter((x) => SPREAD(x.str)), near = (a, b) => Math.abs(a.size - b.size) < 1 && Math.abs(a.y - b.y) < a.size * 4, sure = new Set(), done = new Set();
+  const read = (x) => {
+    const at = letters.filter((l) => Math.abs(l.y - x.y) < x.size * 0.1 && l.x > x.x - x.size * 0.1 && l.x < x.end + 0.1 && l.size > x.size * 0.5).sort((a, b) => a.x - b.x), own = at.filter((l) => !l.space), flat = (t) => t.normalize("NFKC").replace(/\s+/g, "");
+    if (own.length < 2 || flat(own.map((l) => l.t).join("")) !== flat(x.str)) return null;
+    const gaps = own.slice(1).map((l, i) => ({ w: l.x - own[i].end, typed: at.some((s) => s.space && s.x >= own[i].x && s.x < l.x) })), free = gaps.filter((g) => !g.typed).map((g) => g.w).sort((a, b) => a - b), apart = free[(free.length - 1) >> 1];
+    if (free.length < gaps.length / 2 || apart < x.size * 0.05) return null;
+    return { apart, str: own.map((l, i) => (i && (gaps[i - 1].typed || gaps[i - 1].w > apart + x.size * 0.12) ? " " : "") + l.t).join("").normalize("NFKC") };
+  };
+  for (const x of all) { x.way = read(x); if (x.way && SPREAD(x.str) > 3 && (x.str.match(/\p{L}/gu) || []).length > 3) sure.add(x); }
+  for (const x of all) if (x.way && (sure.has(x) || [...sure].some((y) => near(x, y)))) done.add(x);
+  for (const x of done) { x.str = x.way.str; x.apart = x.way.apart; }
+  // The words of one such line are one piece, however wide it is set: no white between them parts a column.
+  const out = []; for (const x of bits) delete x.way;
+  for (const x of bits) {
+    const was = done.has(x) && out.findLast((o) => o.apart && Math.abs(o.y - x.y) < 1 && Math.abs(o.size - x.size) < 1 && x.x >= o.end - 1 && x.x - o.end < o.apart * 2 + x.size * 0.6);
+    if (was) { was.str += ` ${x.str}`; was.end = x.end; } else out.push(x);
+  }
+  return out;
+}
+// Where each letter of a page stands, by the orders it is drawn with. Only what moves text is followed.
+function lettersOn({ fnArray, argsArray }, OPS) {
+  const mul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3], m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]], ONE = [1, 0, 0, 1, 0, 0];
+  const out = [], kept = []; let s = { m: ONE, size: 1, c: 0, w: 0, h: 1, lead: 0, rise: 0 }, line = ONE, at = 0;
+  const move = (x, y) => { line = mul(line, [1, 0, 0, 1, x, y]); at = 0; };
+  fnArray.forEach((fn, i) => {
+    const a = argsArray[i] ? [...argsArray[i]] : [], nums = () => (a[0]?.length ? [...a[0]] : a);
+    switch (fn) {
+      case OPS.save: kept.push({ ...s }); break;
+      case OPS.restore: s = kept.pop() || s; break;
+      case OPS.transform: s.m = mul(s.m, nums()); break;
+      case OPS.paintFormXObjectBegin: kept.push({ ...s }); if (a[0]) s.m = mul(s.m, [...a[0]]); break;
+      case OPS.paintFormXObjectEnd: s = kept.pop() || s; break;
+      case OPS.beginText: line = ONE; at = 0; break;
+      case OPS.setFont: s.size = a[1]; break;
+      case OPS.setCharSpacing: s.c = a[0]; break;
+      case OPS.setWordSpacing: s.w = a[0]; break;
+      case OPS.setHScale: s.h = a[0] / 100; break;
+      case OPS.setLeading: s.lead = -a[0]; break;
+      case OPS.setTextRise: s.rise = a[0]; break;
+      case OPS.setTextMatrix: line = nums(); at = 0; break;
+      case OPS.setLeadingMoveText: s.lead = a[1]; move(a[0], a[1]); break;
+      case OPS.moveText: move(a[0], a[1]); break;
+      case OPS.nextLine: move(0, s.lead); break;
+      case OPS.showText: {
+        const m = mul(s.m, line), spot = (x) => [m[0] * x + m[2] * s.rise + m[4], m[1] * x + m[3] * s.rise + m[5]];
+        for (const g of a[0] || []) {
+          if (typeof g === "number") { at -= (g * s.size * s.h) / 1000; continue; }
+          if (!g) continue;
+          const wide = ((g.width || 0) * s.size * s.h) / 1000, t = g.unicode || "", [x, y] = spot(at), space = g.isSpace || !t.trim();
+          out.push({ x, y, end: spot(at + wide)[0], size: Math.hypot(m[0], m[1]) * s.size, t, space }); at += wide + (s.c + (g.isSpace ? s.w : 0)) * s.h;
+        }
+      }
+    }
+  });
+  return out;
+}
+
 async function pdfText(buf, live = () => true) {
-  const pdf = await (await loadPdfJs()).getDocument({ data: buf, isEvalSupported: false }).promise, pages = [];
+  const { getDocument, OPS } = await loadPdfJs(), pdf = await getDocument({ data: buf, isEvalSupported: false }).promise, pages = [];
   try {
     let letters = 0;
     for (let n = 1; n <= pdf.numPages && live(); n++) {
@@ -12893,7 +13038,7 @@ async function pdfText(buf, live = () => true) {
         const [a, b, , , at, y] = x.transform || []; if (y == null || !x.str?.trim()) continue;
         bits.push({ x: at, y, end: at + x.width, size: Math.hypot(a, b), str: x.str });
       }
-      const lines = pdfLines(bits);
+      const close = OPS && spreadOut(bits) ? closeUp(bits, lettersOn(await page.getOperatorList(), OPS)) : bits, lines = pdfLines(close);
       letters += lines.reduce((s, l) => s + l.text.length, 0); pages.push(lines); page.cleanup?.();
       if (n === 25 && letters < 400) return ""; // pictures of pages, with no words in them
       if (n % 10 === 0) await pause();
@@ -12901,7 +13046,7 @@ async function pdfText(buf, live = () => true) {
     return letters < Math.min(300, pdf.numPages * 30) ? "" : pdfPages(pages);
   } finally { pdf.destroy?.(); }
 }
-const PDF_TIME = 3e5, PDF_WAY = 2; // counts up when the words are taken out in a better way: then each PDF is read anew
+const PDF_TIME = 3e5, PDF_WAY = 3; // counts up when the words are taken out in a better way: then each PDF is read anew
 class Pdfs {
   constructor(plugin) { this.plugin = plugin; this.here = new Map(); this.kept = null; this.later = new Set(); }
   get dir() { return this.plugin.lib.asset("pdf"); }
@@ -12983,7 +13128,127 @@ function setUpPdfs(plugin) {
   let soon; const again = (f) => { if (f && PDF.test(f.path)) { clearTimeout(soon); soon = setTimeout(() => plugin.pdfs.run(), 4000); } };
   plugin.app.workspace.onLayoutReady(() => { soon = setTimeout(() => plugin.pdfs.run(), 15000); for (const ev of ["create", "modify", "delete", "rename"]) plugin.registerEvent(plugin.app.vault.on(ev, again)); });
 }
-Object.assign(module.exports.test, { pdfPages, pdfLines, pdfText });
+Object.assign(module.exports.test, { pdfPages, pdfLines, pdfText, closeUp });
+// ---------------------------------------------------------------- the pages of a PDF, as they are printed
+// "PDF page" shows them here, in the tab the book is open in, and goes back to its words at the same page. They run on
+// under each other. Only the ones near the screen are drawn, and the words on them can be chosen and copied.
+// Obsidian's own reader of PDFs does the drawing. A PDF is only looked at, never changed.
+
+const PAGE_PIXELS = 16e6, PAGE_FAR = 2; // the most one page is drawn with, and how many screens away one is let go again
+// The words lie over the print line by line, with nothing between the lines. There a choice would jump to the end of the page,
+// so while one is made a blank sheet stands right behind its last word, as in Obsidian's own reader of PDFs.
+function steadyChoice(sheet) {
+  const doc = sheet.ownerDocument; let was = null;
+  const rest = () => { was = null; for (const l of sheet.querySelectorAll(".textLayer.selecting")) { l.classList.remove("selecting"); const x = l.querySelector(".endOfContent"); if (x) { x.removeAttribute("style"); l.append(x); } } };
+  const down = (e) => { const l = e.button ? null : e.target.closest?.(".textLayer"); if (l) l.classList.add("selecting"); };
+  const moved = () => {
+    const s = doc.getSelection(); if (!s.rangeCount || !sheet.querySelector(".textLayer.selecting")) return;
+    const r = s.getRangeAt(0), back = !!was && (r.compareBoundaryPoints(Range.END_TO_END, was) === 0 || r.compareBoundaryPoints(Range.START_TO_END, was) === 0);
+    let at = back ? r.startContainer : r.endContainer; if (at.nodeType === 3) at = at.parentNode;
+    if (!back && r.endOffset === 0 && sheet.contains(at)) do { while (!at.previousSibling) { at = at.parentNode; if (!at || at === sheet) return; } at = at.previousSibling; } while (!at.childNodes.length);
+    const l = at.parentElement?.closest(".textLayer"), x = l && sheet.contains(l) && l.querySelector(".endOfContent");
+    if (x && at !== x) { l.classList.add("selecting"); x.style.userSelect = "text"; at.parentElement.insertBefore(x, back ? at : at.nextSibling); }
+    was = r.cloneRange();
+  };
+  sheet.addEventListener("mousedown", down); doc.addEventListener("selectionchange", moved); doc.addEventListener("pointerup", rest);
+  return () => { doc.removeEventListener("selectionchange", moved); doc.removeEventListener("pointerup", rest); };
+}
+const pageSpot = (text, n) => Math.max(0, text.search(new RegExp(`^###### Page ${n}$`, "m")));
+Object.assign(Reader.prototype, {
+  // Whether this PDF was last looked at as pages: then it opens that way.
+  asPages(path, on) {
+    const list = (this.opts.pages ??= []), i = list.indexOf(path);
+    if (on === undefined) return i >= 0 && !onTouch();
+    if (i >= 0) list.splice(i, 1);
+    if (on) { list.push(path); if (list.length > 300) list.shift(); }
+    this.view.plugin.keep();
+  },
+  // From the words to the page and back. It is the same place, so "Back" doesn't stop at it. With Ctrl or Cmd held: in a new tab.
+  async turnPdf(newTab = false) {
+    const p = this.place, go = (to) => (newTab ? this.view.go(to, { newTab: true }) : this.go(to, { keep: true }));
+    if (p.kind === "pdf") { if (!newTab) this.asPages(p.path, false); return go({ kind: "doc", path: p.path, at: p.from || 0, asText: true }); }
+    const from = this.topAt(), page = Pdfs.page(await this.lib.read(p.path), from);
+    if (this.place !== p) return;
+    if (!newTab) this.asPages(p.path, true);
+    return go({ kind: "pdf", path: p.path, page, from });
+  },
+  async showPdf(p, live) {
+    this.docBar(p);
+    const say = h("p.lib-empty", { role: "status", text: _t("Opening the PDF…") }); this.pageEl.replaceChildren(say); this.pageEl.scrollTop = 0;
+    const file = this.app.vault.getAbstractFileByPath(p.path); let pdf = null, seen = null, room = null, over = false, loose = null;
+    this.owner = { unload() { over = true; seen?.disconnect(); room?.disconnect(); loose?.(); pdf?.destroy?.(); } };
+    const inObsidian = () => this.view.openNote(`${p.path}#page=${this.place.page || p.page || 1}`), away = (t) => { if (live()) this.pageEl.replaceChildren(h("div.lib-live-note", null, h("p", { text: t }), h("p", null, h("button.lib-btn.lib-main", { type: "button", text: _t("Open it in Obsidian"), onclick: inObsidian })))); };
+    let words = "", L, first;
+    try {
+      if (!file) throw new Error(_t("{0} is no longer in the vault", p.path));
+      const own = (x) => new URL(`/lib/pdfjs/${x}/`, document.baseURI).href;
+      [L, words] = await Promise.all([loadPdfJs(), this.lib.read(p.path).catch(() => "")]);
+      const data = new Uint8Array(await this.app.vault.readBinary(file)); if (over) return;
+      pdf = await L.getDocument({ data, isEvalSupported: false, cMapUrl: own("cmaps"), cMapPacked: true, standardFontDataUrl: own("standard_fonts"), wasmUrl: own("wasm"), iccUrl: own("iccs") }).promise;
+      if (over) return void pdf.destroy?.();
+      first = await pdf.getPage(1);
+    } catch (e) {
+      if (over) return;
+      console.error("Library: PDF not opened", p.path, e);
+      this.asPages(p.path, false); // the words next time
+      return away(e?.name === "PasswordException" ? _t("This PDF has a password. Obsidian can ask you for it.") : _t("This PDF couldn't be opened here."));
+    }
+    const shape = (pg) => { const { width, height } = pg.getViewport({ scale: 1 }); return [width, height]; }, usual = shape(first); if (over) return;
+    const box = this.pageEl, n = pdf.numPages, leaves = Array.from({ length: n }, (_, i) => h("div.lib-pdf-p", { "data-page": i + 1, style: `aspect-ratio:${usual[0]}/${usual[1]}` }));
+    const zoom = [iconButton("zoom-out", _t("Zoom out")), iconButton("zoom-in", _t("Zoom in"))], sheet = h("div.lib-scan-sheet.lib-pdf-sheet", null, leaves), at = h("input.lib-pdf-at", { type: "text", inputmode: "numeric", autocomplete: "off", "aria-label": _t("Page") });
+    const back = iconButton("arrow-up", _t("Previous page"), () => step(-1)), on = iconButton("arrow-down", _t("Next page"), () => step(1));
+    const page = h("div.lib-scan-page.lib-pdf-page", null, h("div.lib-scan-acts.lib-pdf-acts", null, back, on, h("label.lib-pdf-n", null, at, h("span", { text: _t("of {0}", nf.format(n)) })), h("span.lib-scan-zoom", null, zoom), h("button.lib-more.lib-pdf-out", { type: "button", text: _t("Open in Obsidian"), title: _t("Open this page in Obsidian's own PDF reader"), onclick: inObsidian })), sheet);
+    box.replaceChildren(page);
+    const acts = page.firstChild, top = () => box.getBoundingClientRect().top + acts.offsetHeight;
+
+    // One page is drawn as sharp as it is wide on the screen, and anew when that changes.
+    const drawn = new Map(), scaleOf = (el, w) => el.clientWidth / w;
+    const draw = async (el) => {
+      const i = +el.dataset.page; let d = drawn.get(el); if (over || !el.clientWidth) return;
+      if (!d) drawn.set(el, (d = {}));
+      const wide = el.clientWidth * (el.ownerDocument.defaultView.devicePixelRatio || 1); if (d.wide && Math.abs(d.wide - wide) < 2) return;
+      d.wide = wide; d.job?.cancel();
+      try {
+        const pg = i === 1 ? first : await pdf.getPage(i); if (over || drawn.get(el) !== d || d.wide !== wide) return;
+        const [w, high] = shape(pg), was = el.offsetHeight;
+        if (!d.shaped) { d.shaped = true; el.style.aspectRatio = `${w}/${high}`; if (el.getBoundingClientRect().bottom < top()) box.scrollTop += el.offsetHeight - was; } // one of another size, above: what is read stays where it is
+        const view = pg.getViewport({ scale: Math.min(wide / w, Math.sqrt(PAGE_PIXELS / (w * high))) }), canvas = h("canvas", { "aria-hidden": "true" }); canvas.width = Math.floor(view.width); canvas.height = Math.floor(view.height);
+        d.job = pg.render({ canvasContext: canvas.getContext("2d"), canvas, viewport: view }); await d.job.promise; if (over || drawn.get(el) !== d || d.wide !== wide) return;
+        d.canvas?.remove(); el.prepend((d.canvas = canvas)); el.style.setProperty("--total-scale-factor", scaleOf(el, w)); d.w = w;
+        if (!d.text && L.TextLayer) { d.text = h("div.textLayer"); el.append(d.text); await new L.TextLayer({ textContentSource: await pg.getTextContent(), container: d.text, viewport: pg.getViewport({ scale: 1 }) }).render(); d.text.append(h("div.endOfContent")); }
+      } catch (e) { if (e?.name !== "RenderingCancelledException" && !over) { console.error("Library: page of a PDF not drawn", i, e); d.wide = 0; } }
+    };
+    const let_go = (el) => { const d = drawn.get(el); if (!d) return; drawn.delete(el); d.job?.cancel(); el.replaceChildren(); };
+    const near = new Set(); let soon = 0;
+    const redraw = () => { clearTimeout(soon); soon = setTimeout(() => { for (const el of near) { const d = drawn.get(el); if (d?.w) el.style.setProperty("--total-scale-factor", scaleOf(el, d.w)); draw(el); } }, 120); };
+    // Chosen words are kept, also when the page they are on is scrolled away.
+    const chosen = (el) => { const s = winNow().getSelection(); return s && !s.isCollapsed && s.containsNode(el, true); };
+
+    const look = fitScan(box, page, sheet, null, zoom, 1, redraw);
+    const here = () => { const y = top() + (box.clientHeight - acts.offsetHeight) * 0.35; let a = 0, b = n - 1; while (a < b) { const m = (a + b + 1) >> 1; if (leaves[m].getBoundingClientRect().top <= y) a = m; else b = m - 1; } return a + 1; };
+    const show = (i) => { i = Math.min(n, Math.max(1, i)); box.scrollTop += leaves[i - 1].getBoundingClientRect().top - top() - 8; mark(i); };
+    const step = (d) => show(this.place.page + d);
+    let saving = 0;
+    const mark = (i) => {
+      if (document.activeElement !== at) at.value = i;
+      back.disabled = i === 1; on.disabled = i === n;
+      if (this.place.page === i && saving) return;
+      this.place.page = i; this.place.from = pageSpot(words, i); clearTimeout(saving);
+      saving = setTimeout(() => { if (!live()) return; const key = this.lib.describe(p.path).work, kept = this.opts.left; delete kept[key]; kept[key] = [p.path, this.place.from]; this.view.plugin.keep(); this.view.saveLayout(); }, 400);
+    };
+    this.turnTo = (i) => show(i); this.stepPage = step;
+    at.addEventListener("focus", () => at.select());
+    at.addEventListener("blur", () => { at.value = this.place.page; });
+    at.addEventListener("keydown", (e) => { e.stopPropagation(); if (e.key === "Escape") box.focus(); if (e.key === "Enter") { const i = parseInt(at.value); box.focus(); if (i) show(i); } });
+    let wait = 0; const moved = () => { if (wait) return; wait = requestAnimationFrame(() => { wait = 0; if (live() && box.clientHeight) mark(here()); }); };
+    show(p.page || 1); await null;
+    box.onscroll = moved; loose = steadyChoice(sheet);
+    seen = new IntersectionObserver((es) => { for (const { target: el, isIntersecting: yes } of es) if (yes) { near.add(el); draw(el); } else if (!chosen(el) && box.clientHeight) { near.delete(el); let_go(el); } }, { root: box, rootMargin: `${PAGE_FAR * 50}% 0px` });
+    for (const el of leaves) seen.observe(el);
+    let w = box.clientWidth; room = new ResizeObserver(() => { if (box.clientWidth && box.clientWidth !== w) { w = box.clientWidth; redraw(); } }); room.observe(box);
+    return look;
+  },
+});
 // ---------------------------------------------------------------- your own copy first
 // When a book of the open library is also in the vault, the vault's copy opens, at the same words. A copy is known by its
 // writer or title and then by its words, so a book that only has a like name is never opened by mistake.
@@ -13165,12 +13430,17 @@ EDITION.parts.push({
 // After an update the Library says so once, in a small notice that stays until it is touched. The words are here in the
 // plugin: nothing is fetched and nothing is sent. New people have the setup guide instead. The newest version stands first.
 
-const NEWS = [["0.9.12", () => [
+const NEWS = [["0.9.13", () => [
+  ...(onTouch() ? [] : [[_t("PDF pages in the Library"), _t("Press \"PDF page\" over a PDF of your own. The printed page opens in the same tab. You can scroll, zoom and copy. Press it again for the words. The PDF opens the same way next time. For a tab of its own, look under the three dots.")]]),
+  [_t("Headings in PDFs"), onTouch() ? _t("Some headings in PDFs are set in spread-out letters. They read as words now. The Library on your computer has to read the PDF again first.") : _t("Some headings in PDFs are set in spread-out letters. They read as words now and stand in the right order. Each PDF is read once more after this update.")],
+  [_t("Commentaries open faster the second time"), _t("The Library remembers on this device where a commentary speaks of a verse. Signing out clears that.")],
+  [_t("Short letters and the Song of Solomon"), _t("Commentaries on Obadiah, Philemon, 2 John, 3 John and Jude find the verse more often. Some on the Song of Solomon didn't open at a verse at all. They do now.")],
+]], ["0.9.12", () => [
   [_t("Add your own Bible"), _t("Bibles have a window of their own now. Choose the file and the Bible opens here. It works with e-books that have no lock. It also works with Word files and plain text. Bibles from e-Sword or MySword or MyBible work too. You are told why if a file can't be used. Open the list of Bibles and choose \"Your own Bible\".")],
   [_t("Your Logos library"), _t("Some lists saved from Logos were taken for a Bible and no titles came in. That is fixed. CSV and XML both work now. Big libraries work too. Logos has its own button and steps in the setup guide.")],
   [_t("The right name for your own Bible"), _t("A Bible in your vault could get the name of another version. One verse in common was enough. More verses are compared now. Wrong names are corrected. You can also change the name in the settings.")],
   ...(onPhone() ? [] : [[_t("More than one commentary at once"), onTouch() ? _t("Press the small button with two columns on a commentary in the menu. It opens beside the one you have open. Both follow your Bible.") : _t("Point at a commentary in the menu at the left and press the small button with two columns. It opens beside the one you have open. Both follow your Bible.")]]),
-  [_t("PDFs in two columns"), onTouch() ? _t("The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.") : _t("The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update. The button \"PDF page\" opens the PDF itself at the page you are on.")],
+  [_t("PDFs in two columns"), onTouch() ? _t("The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.") : _t("The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update.")],
   [_t("Your version number"), _t("It stands at the top of the plugin's settings now.")],
 ]], ["0.9.10", () => [
   [_t("Your own template for sermon notes"), _t("A sermon note can start from a note of yours, such as a worksheet. Choose it under \"Your own template for sermon notes\" in the settings.")],

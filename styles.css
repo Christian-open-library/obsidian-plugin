@@ -509,6 +509,18 @@ body:not(.is-mobile) .lib-has-beside:not(:hover, [aria-selected="true"]) .lib-be
 .lib-scan-acts a { margin-inline-start: auto; font-size: 13px; color: var(--accent); }
 @container pane (max-width: 500px) { .lib-scan-zoom ~ a span { display: none; } } /* the row stays one row */
 .lib-scan { display: block; box-sizing: border-box; width: 100%; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: #fff; -webkit-user-select: none; user-select: none; }
+/* The pages of a PDF, one under the other (src/pdfpage.js). Its row of buttons stays above them. */
+.lib-page:has(> .lib-pdf-page) { padding-top: 0; }
+.lib-root .lib-pdf-acts { top: 0; z-index: 3; margin: 0 0 8px; padding-block: 8px; background: var(--page); box-shadow: 0 0 0 2px var(--page); }
+@container pane (max-width: 380px) { .lib-root .lib-pdf-out { display: none; } } /* it is under the three dots too */
+.lib-pdf-n { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.lib-root input.lib-pdf-at { width: 4em; height: 28px; text-align: center; }
+.lib-root .lib-pdf-out { width: auto; margin: 0; margin-inline-start: auto; }
+.lib-pdf-p { position: relative; width: 100%; margin-bottom: 1.2%; border-radius: 2px; background: #fff; box-shadow: 0 0 0 1px var(--rule); overflow: hidden; }
+.lib-pdf-p canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lib-pdf-p .textLayer { --scale-round-x: 1px; --scale-round-y: 1px; }
+.lib-pdf-p .textLayer ::selection { background: color-mix(in srgb, var(--accent) 32%, transparent); color: transparent; }
+.lib-zoomed .lib-pdf-sheet { cursor: auto; }
 
 /* ---------- the books you own yourself (src/owned.js) */
 

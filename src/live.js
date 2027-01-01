@@ -2,12 +2,13 @@
 //
 // Nothing here keeps a book. Passages come a few at a time as they are read, stay in memory until Obsidian closes, and
 // are never written to disk. What does stay: the sign-in (in Obsidian's own secret store), the names of the books opened
-// lately and the place in each, and any quote the reader saves.
+// lately and the place in each, which passage a commentary has on a verse once it was found, and any quote the reader saves.
 
 const LIVE_HOST = "https://mcp.christianopenlibrary.org", MCP = "2026-07-28", KEYCHAIN = EDITION.keychain, METER = "library-live-meter";
 const INVITE = "library/invitation", INVITED = "org.christianopenlibrary/invitation", TESTERS = "https://christianopenlibrary.org/testers.html";
 const LIVE_LINK = "christian-library"; // obsidian://christian-library?ref=P…
 // Where the plugin stops by itself. Following the Bible stops sooner than reading does.
+const FOUND = "library-found", FOUND_MOST = 1500, FOUND_DAYS = 60; // places found in commentaries: how many are kept, and how long
 const LIVE_MAX = { minute: 24, calls: 380, read: 1400, auto: 400, words: 500 };
 const TRADITIONS = ["Anglican", "Baptist", "Catholic", "Congregational", "Lutheran", "Methodist", "Orthodox", "Presbyterian", "Reformed", "Quaker", "Moravian", "Anabaptist"];
 const PERIODS = [["early", _t("Early church, to 600"), 1, 600], ["middle", _t("Middle Ages, 600 to 1500"), 600, 1500], ["1500s", "1500s", 1500, 1599], ["1600s", "1600s", 1600, 1699], ["1700s", "1700s", 1700, 1799], ["1800s", _t("1800s and later"), 1800, 1935]];
@@ -23,6 +24,11 @@ const b64 = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").r
 const lasts = (t) => { try { const x = JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))), n = x.exp - x.iat; return n > 0 && n < 864e2 ? n : 0; } catch { return 0; } };
 const OWN_SIGN_IN = "https://api.workos.com/user_management";
 const random = () => b64(crypto.getRandomValues(new Uint8Array(32)));
+
+// A reference as the library reads it. In a book of one chapter "Jude 1" is its first verse, so the chapter is asked for as "Jude".
+const askRef = (r) => (oneChapter(r.book) && !r.from ? enName(r.book) : refText(r, enName).replace("–", "-"));
+// The beginning of a passage in a few letters, to know it again.
+const printOf = (text) => { let n = 5381; for (const c of plain(text).slice(0, 120)) n = ((n * 33) ^ c.charCodeAt(0)) >>> 0; return n.toString(36); };
 
 class Live {
   constructor(plugin) {
@@ -135,7 +141,7 @@ class Live {
       } catch (e) { if (e.kind === "signin" && this.key === k) { this.hold(null); this.tell(); } throw e; }
     })().finally(() => { this.renewing = null; }));
   }
-  signOut() { this.cancel?.(); this.finishing = null; if (byLink()) this.underWay(null); noteSignedIn(this.plugin, false); this.hold(null); this.kept.clear(); this.tocs = null; this.tell(); }
+  signOut() { this.cancel?.(); this.finishing = null; if (byLink()) this.underWay(null); noteSignedIn(this.plugin, false); this.hold(null); this.kept.clear(); this.tocs = null; keepIt(FOUND, null); this.tell(); }
 
   // ------------------------------------------------------------ asking
 
@@ -212,10 +218,33 @@ class Live {
     return { text, data: res.structuredContent || null };
   }
 
-  async writers(ref, filters, offset, { limit = 8, ...how } = {}) { return readHits((await this.ask("find_scripture_citations", { reference: refText(ref, enName).replace("–", "-"), limit, ...(offset ? { offset } : null), ...filters }, how)).text); }
+  async writers(ref, filters, offset, { limit = 8, ...how } = {}) { return readHits((await this.ask("find_scripture_citations", { reference: askRef(ref), limit, ...(offset ? { offset } : null), ...filters }, how)).text); }
   async search(q, filters, exact, offset, { limit = exact ? 20 : 12, ...how } = {}) { return readHits((await this.ask("search_library", { query: q.slice(0, 480), limit, ...(exact ? { mode: "exact", ...(offset ? { offset } : null) } : null), ...filters }, how)).text); }
   // Present-day church documents aren't shown for reading here. The churches have the official copies.
   async read(at, before, after, how) { const got = readPassages((await this.ask("read_passage", { ...at, before, after }, how)).text); if (got.book.permitted) { this.closed.add(got.book.work); throw this.closedWork(); } return got; }
+  // Where a commentary speaks of a verse is looked for once. After that it is known on this computer and opens at once. So is
+  // that it says nothing there.
+  foundKey({ work, find: r }) { return `${work} ${r.book}.${r.chapter}.${r.from || 0}${r.to > r.from ? `-${r.to}` : ""}`; }
+  founds() { const all = kept(FOUND), v = this.plugin.manifest?.version || ""; return all?.at ? { v, at: all.v === v ? all.at : Object.fromEntries(Object.entries(all.at).filter(([, x]) => !x[1])) } : { v, at: {} }; } // what was only near is looked for again by a newer version
+  found(p) {
+    const x = this.founds().at[this.foundKey(p)]; if (!x || today() - x[3] > FOUND_DAYS) return null;
+    const [ref, how, , , a, z] = x, hit = { ref, work: Math.floor(+ref.slice(1) / 1e5), known: true };
+    return how === "near" ? { ...hit, instead: { ...p.find, from: a, to: z } } : how ? { ...hit, [how]: true } : hit; // "none" has no passage
+  }
+  keepFound(p, x) {
+    const all = this.founds(), k = this.foundKey(p), how = !x ? "none" : x.instead ? "near" : x.mention ? "mention" : x.part ? "part" : ""; delete all.at[k];
+    all.at[k] = [x?.ref || "", how, "", today(), ...(x?.instead ? [x.instead.from, x.instead.to] : [])];
+    const keys = Object.keys(all.at); for (const old of keys.slice(0, Math.max(0, keys.length - FOUND_MOST))) delete all.at[old];
+    keepIt(FOUND, all);
+  }
+  // The passage as it was read: false when it isn't the one that was found, because the book was set anew. Its places are forgotten then.
+  sameFound(ref, text) {
+    const all = this.founds(), its = Object.entries(all.at).filter(([, x]) => x[0] === ref); if (!its.length) return true;
+    const now = printOf(text); if (its.some(([, x]) => x[2] && x[2] !== now)) { this.forgetFound(ref); return false; }
+    if (its.some(([, x]) => !x[2])) { for (const [, x] of its) x[2] = now; keepIt(FOUND, all); }
+    return true;
+  }
+  forgetFound(ref) { const all = this.founds(), work = ref.slice(0, -5); for (const [k, x] of Object.entries(all.at)) if (x[0].slice(0, -5) === work || k.startsWith(`${work.slice(1)} `)) delete all.at[k]; keepIt(FOUND, all); }
   closedWork() { return new LiveError("closed", _t("This church document isn't open for reading here. The church that wrote it has the official copy.")); }
   // Which picture of a scan has these words, by the search the Internet Archive's own book reader uses.
   async leafBySearch({ id, q }) {
@@ -560,18 +589,20 @@ Object.assign(Reader.prototype, {
     this.liveBar(p);
     if (!this.live.on) return void this.pageEl.replaceChildren(this.liveTrouble({ kind: "signin" }));
     this.liveWait(_t("Opening the book…"));
-    let got, note = "";
+    let got, note = "", known = false; const asked = p;
     if (p.find) { // opened at a passage: found first, then read there
       const named = refText(p.find);
-      try { const x = await this.placeInLive({ ...p, still: live }); if (!live()) return; if (x?.ref) { note = placeNote(x, p.find); p = { kind: "live", work: x.work, ref: x.ref, verse: x.mention || x.part ? 0 : (x.instead || p.find).from }; } else { p = { kind: "live", work: p.work, ref: p.ref, first: true }; note = _t("{0} couldn't be found in this book, so it opens at the beginning.", named); } } catch (e) { return void (live() && this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })))); }
+      try { const x = await this.placeInLive({ ...p, still: live }); if (!live()) return; known = x?.known; if (x?.ref) { note = placeNote(x, p.find); p = { kind: "live", work: x.work, ref: x.ref, verse: x.mention || x.part ? 0 : (x.instead || p.find).from }; } else { p = { kind: "live", work: p.work, ref: p.ref, first: true }; note = _t("{0} couldn't be found in this book, so it opens at the beginning.", named); } } catch (e) { return void (live() && this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })))); }
     }
     const first = p.first ? `P${p.work}00001` : p.ref;
     try { got = p.page ? await this.live.read({ work_id: p.work, page: p.page }, 0, 5) : await this.live.read({ ref: first }, p.first ? 0 : 1, p.first ? 5 : 4); } catch (e) {
       if (!live()) return;
+      if (e.kind === "no" && known) { this.live.forgetFound(first); return this.showLive(asked, live); } // the book has no such passage any more
       if (e.kind === "no" && p.page && !(this.live.shut?.until > Date.now())) { new Notice(_t("This book has no page {0}.", p.page)); return this.go({ kind: "live", work: p.work, ref: p.ref }, { keep: true }); }
       return void this.pageEl.replaceChildren(this.liveTrouble(e, () => this.go({ ...this.place }, { keep: true })));
     }
     if (!live()) return;
+    if (!p.first && !p.page && !this.live.sameFound(first, got.list.find((x) => x.ref === first)?.text || "") && known) return this.showLive(asked, live);
     const { book } = got, page = h("article.lib-doc.lib-live"), seen = new Map(), start = p.page || p.first ? got.list[0]?.ref : p.ref;
     this.lastSeen(book);
     this.view.plugin.catalog.askSends(book.work); // of several volumes, the one that opened
