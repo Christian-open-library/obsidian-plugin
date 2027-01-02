@@ -29,6 +29,7 @@ function usualSize(pairs) { let half = pairs.reduce((s, [, n]) => s + n, 0) / 2;
 // often not that order: with two columns some files give the left and the right line in turn.
 const RAISED = Object.fromEntries([..."0123456789abcdefghijklmnoprstuvwxyz"].map((c, i) => [c, [..."⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ"][i]]));
 function pdfLines(bits) {
+  bits = bits.filter((x) => Number.isFinite(x.x + x.y + x.end)); for (const x of bits) x.size = Math.min(x.size || 0, 500); // some files have letters of no size at all, or of a mile
   raise(bits);
   const size = usualSize(bits.map((x) => [x.size, x.str.length])), rows = setRows(bits, size), white = whiteOf(rows, size), runs = runsOf(rows, white), split = gutter(runs, size, white), lines = split ? inColumns(runs, split, size, white) : flow(bits);
   if (split) { // what stands highest and lowest may be a running head or a page number
@@ -76,13 +77,15 @@ function gutter(runs, size, wide) {
   const L = Math.min(...runs.map((r) => r.x)), R = Math.max(...runs.map((r) => r.end)), W = R - L; if (W < size * 18) return null;
   const rows = (rs) => { const out = []; for (const r of rs) { const o = out[out.length - 1]; if (o && o.y - r.y < size * 0.4) { o.w += r.end - r.x; o.n += r.n; } else out.push({ y: r.y, w: r.end - r.x, n: r.n }); } return out; };
   const middle = (xs) => xs.sort((a, b) => a - b)[xs.length >> 1] || 0;
+  // What stands between two heights. Both lists go down the page, so each is walked through once.
+  const between = (s) => { let j = 0; return (top, low) => { while (j < s.length && s[j].y >= top) j++; const a = j; while (j < s.length && s[j].y > low) j++; return s.slice(a, j); }; };
   let best = null;
-  for (let x = L + W * 0.25; x < L + W * 0.75; x += size / 4) {
+  for (let x = L + W * 0.25, step = Math.max(size / 4, W / 1000); x < L + W * 0.75; x += step) { // never a step of nothing: letters can have no size
     const over = runs.filter((r) => r.x < x + wide && r.end > x).map((r) => r.y), left = rows(runs.filter((r) => r.end <= x)), right = rows(runs.filter((r) => r.x >= x + wide)), on = [[], []];
     if (Math.min(left.length, right.length) < 5) continue;
-    let sum = 0;
+    let sum = 0; const walks = [left, right].map(between);
     for (let i = 0; i <= over.length; i++) {
-      const top = i ? over[i - 1] : Infinity, low = i < over.length ? over[i] : -Infinity, sides = [left, right].map((s) => s.filter((r) => r.y < top && r.y > low)), n = Math.min(sides[0].length, sides[1].length);
+      const top = i ? over[i - 1] : Infinity, low = i < over.length ? over[i] : -Infinity, sides = walks.map((f) => f(top, low)), n = Math.min(sides[0].length, sides[1].length);
       if (n >= 3) { sum += n; sides.forEach((s, k) => on[k].push(...s)); }
     }
     if (sum < 5 || [x - L, R - x - wide].some((w, k) => middle(on[k].map((r) => r.w)) < w * 0.5 || middle(on[k].map((r) => r.n)) < 12)) continue;
@@ -186,7 +189,7 @@ function lettersOn({ fnArray, argsArray }, OPS) {
 async function pdfText(buf, live = () => true) {
   const { getDocument, OPS } = await loadPdfJs(), pdf = await getDocument({ data: buf, isEvalSupported: false }).promise, pages = [];
   try {
-    let letters = 0;
+    let letters = 0, rested = performance.now();
     for (let n = 1; n <= pdf.numPages && live(); n++) {
       const page = await pdf.getPage(n), bits = [];
       for (const x of (await page.getTextContent()).items) {
@@ -196,15 +199,23 @@ async function pdfText(buf, live = () => true) {
       const close = OPS && spreadOut(bits) ? closeUp(bits, lettersOn(await page.getOperatorList(), OPS)) : bits, lines = pdfLines(close);
       letters += lines.reduce((s, l) => s + l.text.length, 0); pages.push(lines); page.cleanup?.();
       if (n === 25 && letters < 400) return ""; // pictures of pages, with no words in them
-      if (n % 10 === 0) await pause();
+      if (performance.now() - rested > 30) { await pause(); rested = performance.now(); }
     }
     return letters < Math.min(300, pdf.numPages * 30) ? "" : pdfPages(pages);
   } finally { pdf.destroy?.(); }
 }
+// Which PDF is being read stands in a small file, one for each computer, until it is done. If it still does at the next start, Obsidian stopped
+// while it was read: that one is left out, so that no PDF can stop Obsidian twice. Turning PDFs off and on in the settings tries them all again.
+// A file, because what goes into the local storage may reach the disk a minute later. That holds only which one was broken off in good order.
+const PDF_NOW = `${EDITION.id}-pdf-now`;
 const PDF_TIME = 3e5, PDF_WAY = 3; // counts up when the words are taken out in a better way: then each PDF is read anew
 class Pdfs {
   constructor(plugin) { this.plugin = plugin; this.here = new Map(); this.kept = null; this.later = new Set(); }
   get dir() { return this.plugin.lib.asset("pdf"); }
+  get nowFile() { return `${this.dir}/${this.plugin.app.appId || "vault"}.now`; }
+  async notNow() { this.now = null; await this.plugin.app.vault.adapter.remove(this.nowFile).catch(() => {}); }
+  // Obsidian is closing, or the plugin is turned off: the one being read is not to blame.
+  stop() { this.stopped = true; if (!this.now) return; this.plugin.app.saveLocalStorage?.(PDF_NOW, this.now); return this.notNow(); }
   nameOf(f) { let a = 0x811c9dc5, b = 7; for (const c of f.path) { a = Math.imul(a ^ c.charCodeAt(0), 0x01000193) >>> 0; b = (Math.imul(b, 31) + c.charCodeAt(0)) >>> 0; } return `${a.toString(36)}${b.toString(36)}-${Math.round(f.stat.mtime).toString(36)}-${PDF_WAY}`; }
   // The name its words are kept under: until they are read anew, the ones read the older way serve.
   nameHere(f) { const n = this.nameOf(f), old = n.replace(/-\d+$/, ""); return this.kept.has(n) || !this.kept.has(old) ? n : old; }
@@ -231,6 +242,9 @@ class Pdfs {
       const names = new Set(this.all().map((f) => this.nameHere(f)));
       const drop = async (n) => { await adapter.remove(`${this.dir}/${n}${this.kept.get(n) ? "" : ".none"}.txt`).catch(() => {}); this.kept.delete(n); };
       for (const n of [...this.kept.keys()]) if (!names.has(n)) await drop(n);
+      const fatal = (await adapter.exists(this.nowFile)) ? await adapter.read(this.nowFile).catch(() => "") : "", it = fatal && app.loadLocalStorage?.(PDF_NOW) !== fatal && this.all().find((f) => this.nameOf(f) === fatal);
+      if (it && !this.kept.has(fatal)) { await adapter.write(`${this.dir}/${fatal}.none.txt`, ""); this.kept.set(fatal, false); console.error("Library: PDF left out, Obsidian stopped while it was read", it.path); }
+      if (fatal) await this.notNow(); app.saveLocalStorage?.(PDF_NOW, null);
       const todo = this.all().filter((f) => !this.kept.has(this.nameOf(f)) && !this.later.has(this.nameOf(f))).sort((a, b) => a.stat.size - b.stat.size); let fresh = 0;
       if (todo.length && !(await adapter.exists(this.dir))) await adapter.mkdir(this.dir);
       for (const [i, f] of todo.entries()) {
@@ -238,7 +252,7 @@ class Pdfs {
         this.progress = todo.length > 2 ? { done: i, of: todo.length } : null; lib.tell();
         // One page may take five minutes and a whole book an hour. One that never finishes, broken or made to be so, is left, and
         // for good after the third time. The time a computer sleeps doesn't count.
-        const name = this.nameOf(f), old = this.nameHere(f), LATE = {}; let spent = 0, all = 0, was = Date.now(), clock;
+        const name = this.nameOf(f), old = this.nameHere(f), LATE = {}; let spent = 0, all = 0, was = Date.now(), clock; this.now = name; await adapter.write(this.nowFile, name).catch(() => {}); if (this.stopped) break;
         const words = app.vault.readBinary(f).then((b) => pdfText(new Uint8Array(b), () => { all += spent; spent = 0; return !this.stopped && !this.plugin.data.noPdfs && all < 12 * PDF_TIME; }));
         const text = await Promise.race([words, new Promise((ok) => { clock = window.setInterval(() => { const now = Date.now(); spent += Math.min(now - was, 5000); was = now; if (spent >= PDF_TIME) ok(LATE); }, 1000); })]).catch((e) => { console.error("Library: PDF not read", f.path, e); return ""; });
         window.clearInterval(clock);
@@ -250,11 +264,11 @@ class Pdfs {
           await adapter.write(`${this.dir}/${name}.none.txt`, ""); this.kept.set(name, false); continue;
         }
         await adapter.write(`${this.dir}/${name}${text ? "" : ".none"}.txt`, text); this.kept.set(name, !!text); if (old !== name) await drop(old);
-        if (text && ++fresh % 8 === 0) await lib.refresh();
+        await this.notNow(); if (text && ++fresh % 8 === 0) await lib.refresh();
         await new Promise((r) => setTimeout(r, 150));
       }
       if (fresh || todo.length) await lib.refresh();
-    } finally { this.running = false; this.progress = null; lib.tell(); }
+    } finally { if (this.now) await this.notNow(); this.running = false; this.progress = null; lib.tell(); }
     if (this.plugin.data.noPdfs && !this.stopped) return this.clear();
     if (this.more && !this.stopped) { this.more = false; return this.run(); }
   }
@@ -279,7 +293,7 @@ EDITION.parts.push({
   },
 });
 function setUpPdfs(plugin) {
-  plugin.pdfs = new Pdfs(plugin); plugin.register(() => { plugin.pdfs.stopped = true; });
+  plugin.pdfs = new Pdfs(plugin); plugin.register(() => { plugin.pdfs.stop(); }); plugin.registerEvent(plugin.app.workspace.on("quit", (tasks) => { const gone = plugin.pdfs.stop(); if (gone) tasks.add(() => gone); }));
   let soon; const again = (f) => { if (f && PDF.test(f.path)) { clearTimeout(soon); soon = setTimeout(() => plugin.pdfs.run(), 4000); } };
   plugin.app.workspace.onLayoutReady(() => { soon = setTimeout(() => plugin.pdfs.run(), 15000); for (const ev of ["create", "modify", "delete", "rename"]) plugin.registerEvent(plugin.app.vault.on(ev, again)); });
 }

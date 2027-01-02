@@ -1361,6 +1361,9 @@ const ES = {
   "PDFs in two columns": "PDF a dos columnas",
   "The words of a PDF set in two columns are now in the right order. The Library on your computer has to read it again first.": "Las palabras de un PDF a dos columnas están ahora en su orden. Antes la Biblioteca de tu computadora tiene que leerlo otra vez.",
   "The words of a PDF set in two columns are now in the right order. Each PDF is read once more after this update.": "Las palabras de un PDF a dos columnas están ahora en su orden. Cada PDF se lee una vez más después de esta actualización.",
+  // news.js: 0.9.16
+  "Some PDFs could stop Obsidian": "Algunos PDF podían detener Obsidian",
+  "With certain PDFs in the vault, Obsidian stopped answering a while after it started. That is fixed. If a PDF ever stops Obsidian again, the Library leaves that one out from then on.": "Con ciertos PDF en la bóveda, Obsidian dejaba de responder un rato después de abrirse. Ya está corregido. Si algún PDF vuelve a detener Obsidian, la Biblioteca lo deja fuera desde entonces.",
   // news.js: 0.9.15
   "Joel, Nahum and the Song of Songs": "Joel, Nahúm y el Cantar de los Cantares",
   "A Bible of your own may name its notes JOL, NAM and SNG. Those books were missing. They are known now, and so is a whole book in a note called 1SA or 2KI. You can type these short names and write them in your notes too.": "Una Biblia tuya puede llamar a sus notas JOL, NAM y SNG. Esos libros faltaban. Ahora se reconocen, y también un libro entero en una nota llamada 1SA o 2KI. También puedes escribir estos nombres cortos al buscar y en tus notas.",

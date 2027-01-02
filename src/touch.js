@@ -120,7 +120,7 @@ function leaveNothing(plugin) {
       await Sources.set(app, false).catch((e) => console.error("Library: AGENTS.md", e)); // its links would lead nowhere now
       live.underWay(null); live.hold(null); for (const k of new Set([...lib.online.values()].map((x) => x.about.secret))) app.secretStorage?.deleteSecret?.(k);
       for (const k of [KEYCHAIN, PENDING]) app.secretStorage?.deleteSecret?.(k);
-      for (const k of [SCREEN_KEY, HAD, "christian-library-bibles-read", "christian-open-library-bible-device"]) app.saveLocalStorage?.(k, null);
+      for (const k of [SCREEN_KEY, HAD, "christian-library-bibles-read", "christian-open-library-bible-device", PDF_NOW]) app.saveLocalStorage?.(k, null);
       for (const k of [LANGUAGE_KEPT, FOUND]) window.localStorage.removeItem(k);
     } catch (e) { console.error("Library: something was left behind", e); }
   }, 10000);
